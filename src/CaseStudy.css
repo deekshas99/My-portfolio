@@ -26,8 +26,9 @@
   padding: var(--cs-edge);
   background: #000;
   color: #141e1a;
-  font-family: Inter, Arial, sans-serif;
-  user-select: text;
+  font-family: 'Neue Haas Grotesk Display Pro', 'Inter Tight', Arial, sans-serif;
+  -webkit-user-select: none;
+  user-select: none; /* no text on the site can be selected */
 }
 .cs-case *{box-sizing:border-box}
 .cs-case button:focus-visible,.cs-case select:focus-visible,.cs-case [tabindex]:focus-visible{outline:2px solid #76af8e;outline-offset:4px}
@@ -54,6 +55,18 @@
   background: var(--cs-paper);
 }
 .cs-image-panel { background: #d6e0d8; }
+/* a spread chapter: the two panels become one picture. The image panel
+   runs under both columns; the writing panel stays in place but clears,
+   keeping only its back button, index and Previous / Next */
+.cs-paged[data-spread="true"] .cs-image-panel { grid-column: 1 / -1; grid-row: 1; }
+.cs-paged[data-spread="true"] .cs-writing-panel {
+  grid-column: 1; grid-row: 1; z-index: 2;
+  background: transparent; pointer-events: none;
+}
+.cs-paged[data-spread="true"] .cs-copy-stage { opacity: 0; }
+.cs-paged[data-spread="true"] .cs-copy-stage .cs-slide { visibility: hidden; }
+.cs-paged[data-spread="true"] .cs-topbar { background: transparent; box-shadow: none; border-color: transparent; }
+.cs-paged[data-spread="true"] .cs-topbar > * { pointer-events: auto; }
 .cs-copy-stage { min-height: 0; min-width: 0; position: relative; overflow: hidden; outline: none; }
 .cs-slide {
   position: absolute;
@@ -75,7 +88,7 @@
   will-change: transform;
 }
 .cs-paged .cs-copy { background: transparent; }
-.cs-visual-slide > .cs-visual, .cs-visual-slide > .cs-related-grid { width: 100%; height: 100%; }
+.cs-visual-slide > .cs-visual { width: 100%; height: 100%; }
 /* Matched motion on both panels: the next contents push the previous
    contents out of their fixed, clipped stage. No overlapping text or
    crossfaded screenshots, and no moving frame edges. */
@@ -108,7 +121,7 @@
   color: #141e1a;
 }
 .cs-topbar .bl-case-back { grid-column: 1; grid-row: 1; justify-self: start; }
-.cs-topbar .bl-case-contact { display: flex; grid-column: 3; grid-row: 1; justify-self: end; }
+.cs-menu-dock { position: relative; grid-column: 3; grid-row: 1; justify-self: end; min-width: 0; pointer-events: auto; }
 .cs-wordmark {
   grid-column: 2;
   grid-row: 1;
@@ -117,7 +130,7 @@
   align-items: center;
   gap: 8px;
   font-size: 28px;
-  letter-spacing: -1.5px;
+  letter-spacing: 0;
   font-weight: 500;
 }
 .cs-wordmark-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -165,10 +178,10 @@
   margin: auto;
   align-self: center;
 }
-.cs-title{font-size:clamp(26px,3.05vw,50px);line-height:1.13;font-weight:400;letter-spacing:-.052em;margin:0 0 25px;overflow-wrap:break-word}.cs-title-cover{font-size:clamp(46px,7vw,112px);letter-spacing:-.07em;line-height:1;margin-bottom:20px}
+.cs-title{font-size:clamp(26px,3.05vw,50px);line-height:1.13;font-weight:400;letter-spacing:0;margin:0 0 25px;overflow-wrap:break-word}.cs-title-cover{font-size:clamp(46px,7vw,112px);letter-spacing:0;line-height:1;margin-bottom:20px}
 .cs-subtitle { font-size: clamp(21px, 2vw, 30px); font-weight: 500; line-height: 1.2; }
 .cs-quote { margin: 22px 0; padding-left: 16px; border-left: 2px solid #75a487; color: #365647; font-size: 16px; line-height: 1.6; }
-.cs-copy p{font-size:clamp(16px,1.16vw,18px);line-height:1.65;color:#536258;max-width:none;margin:0 0 16px}.cs-copy .cs-lead{font-size:clamp(23px,2.35vw,36px);line-height:1.25;letter-spacing:-.035em;color:#283d30;max-width:none}
+.cs-copy p{font-size:clamp(16px,1.16vw,18px);line-height:1.65;color:#536258;max-width:none;margin:0 0 16px}.cs-copy .cs-lead{font-size:clamp(23px,2.35vw,36px);line-height:1.25;letter-spacing:0;color:#283d30;max-width:none}
 .cs-copy-overview .cs-copy-scroll { display: flex; flex-direction: column; flex: 1; margin: 0; }
 .cs-overview-intro { flex: 0 0 auto; margin-block: auto; }
 .cs-paged .cs-copy-overview .cs-copy-scroll {
@@ -189,11 +202,11 @@
   background: transparent;
 }
 .cs-overview-details .cs-stats :is(span, strong, small) {
-  font-family: Poppins, Inter, Arial, sans-serif;
+  font-family: 'Neue Haas Grotesk Display Pro', 'Inter Tight', Arial, sans-serif;
 }
 .cs-overview-details .cs-stats strong {
   font-size: clamp(23px, 2.3vw, 36px);
-  letter-spacing: -.045em;
+  letter-spacing: 0;
 }
 .cs-overview-details .cs-stats small {
   margin-top: 8px;
@@ -215,16 +228,21 @@
   .cs-overview-details .cs-stats strong { grid-column: 1; margin-top: 0; }
   .cs-overview-details .cs-stats small { grid-column: 2; grid-row: 1 / span 2; align-self: center; margin-top: 0; }
 }
-.cs-facts{display:grid;grid-template-columns:1fr 1fr;gap:21px 24px;margin:18px 0 0;padding-top:18px;border-top:1px solid #dae2db}.cs-facts dt{font-size:12px;letter-spacing:.02em;color:#748078;margin-bottom:6px}.cs-facts dd{font-size:14px;line-height:1.5;margin:0;color:#34483a}
+.cs-facts{display:grid;grid-template-columns:1fr 1fr;gap:21px 24px;margin:18px 0 0;padding-top:18px;border-top:1px solid #dae2db}.cs-facts dt{font-size:12px;letter-spacing:0;color:#748078;margin-bottom:6px}.cs-facts dd{font-size:14px;line-height:1.5;margin:0;color:#34483a}
 .cs-visual{margin:0;position:relative;overflow:hidden;border-radius:0;background:radial-gradient(ellipse at 50% 40%,#ebf0e9,#d6e0d8);min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;padding:64px 22px}
 .cs-visual>img{display:block;width:100%;height:100%;object-fit:contain}.cs-visual-cover{padding:0;background:#03150e}.cs-visual-cover>img{object-fit:cover;filter:none}
+/* a chapter picture marked fill covers the whole panel, edge to edge */
+.cs-visual.cs-visual-fill{padding:0}.cs-visual-fill>img{object-fit:cover}
+.cs-visual-fill figcaption{color:#eef3f0;text-shadow:0 1px 10px rgba(0,0,0,0.55)}
 .cs-visual-empty {
   background:
     linear-gradient(154deg, transparent 22%, #ffffff26 40%, transparent 58%),
     radial-gradient(ellipse at 65% 15%, var(--case-accent, #6d8a93), #243a34 75%, #12201c);
 }
 .cs-expand{position:absolute;border:0;font:inherit;cursor:pointer;right:var(--cs-chrome-inset);top:var(--cs-chrome-block-inset);border-radius:999px;padding:11px 16px;background:#fbfdf6e8;color:#243d2c;font-size:12px;box-shadow:0 2px 8px #00150a0a}
-.cs-visual figcaption{position:absolute;bottom:24px;left:25px;right:25px;display:flex;justify-content:space-between;align-items:end;gap:14px;color:#546b5b;font-size:12px}.cs-visual figcaption span:last-child{font-size:11px;letter-spacing:.2em}.cs-visual-cover figcaption{color:#e0efe6;text-shadow:0 1px 10px #000}
+.cs-visual-contact-slot{position:absolute;right:var(--cs-chrome-inset);top:var(--cs-chrome-block-inset);z-index:3;display:flex}
+.cs-visual-contact-slot .bl-case-contact{display:flex}
+.cs-visual figcaption{position:absolute;bottom:24px;left:25px;right:25px;display:flex;justify-content:space-between;align-items:end;gap:14px;color:#546b5b;font-size:12px}.cs-visual figcaption span:last-child{font-size:11px;letter-spacing:0}.cs-visual-cover figcaption{color:#e0efe6;text-shadow:0 1px 10px #000}
 .cs-visual figcaption span:last-child { text-transform: uppercase; text-align: right; }
 .cs-visual-empty figcaption { color: #f2f8f3; }
 .cs-outcomes{padding:0;list-style:none;margin:0;max-width:none}.cs-outcomes li{font-size:16px;line-height:1.5;padding:13px 0;border-bottom:1px solid #dce4dd;color:#465d4e}.cs-outcomes li:last-child{border-bottom:0}
@@ -249,6 +267,7 @@ ol.cs-outcomes { list-style: decimal; padding-left: 1.4em; }
   align-items: center;
   gap: 10px;
 }
+.cs-chapter-controls-ends { grid-template-columns: 1fr 1fr; }
 .cs-chapter-controls > button { pointer-events: auto; }
 .cs-step {
   min-height: 44px;
@@ -299,6 +318,24 @@ ol.cs-outcomes { list-style: decimal; padding-left: 1.4em; }
   border-right: 1px solid #fff8f0;
   border-bottom: 1px solid #fff8f0;
   pointer-events: none;
+}
+/* the slide-index control now lives in the top bar as the menu button:
+   a star, the current slide name, and the chevron */
+.cs-menu { display: inline-flex; align-items: center; gap: 9px; max-width: 22rem; padding: 0 30px 0 15px; }
+.cs-index-project { flex: 0 0 auto; font-weight: 600; white-space: nowrap; color: #fff8f0; }
+.cs-index-sep { flex: 0 0 auto; width: 1px; height: 14px; background: rgba(255,248,240,.38); }
+.cs-menu .cs-index-name { color: rgba(255,248,240,.78); }
+.cs-menu .cs-star { font-size: 15px; line-height: 1; color: #fff8f0; }
+.cs-menu .cs-index-name { line-height: 34px; }
+/* opens downward from the top bar, right-aligned under the button */
+.cs-index-panel.cs-menu-panel {
+  inset-inline: auto;
+  right: 0;
+  left: auto;
+  bottom: auto;
+  top: calc(100% + 10px);
+  margin-inline: 0;
+  width: min(305px, 78vw);
 }
 .cs-index-panel {
   position: absolute;
@@ -357,55 +394,126 @@ ol.cs-outcomes { list-style: decimal; padding-left: 1.4em; }
 .cs-chapter-progress::-webkit-progress-value { background: #639375; border-radius: 2px; }
 .cs-chapter-progress::-moz-progress-bar { background: #639375; border-radius: 2px; }
 
-.cs-related-grid {
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: var(--cs-panel-gap);
+/* ------------------------------------------------------------------
+   The last page. The two light panels lift away to nothing and one
+   black page rises in their place, holding the way back, the
+   invitation to work together and the other case studies.
+   ------------------------------------------------------------------ */
+.cs-case.cs-paged {
+  grid-template-rows: minmax(0, 1fr) 0fr;
+  transition: grid-template-rows 860ms cubic-bezier(.22,.72,.2,1);
 }
-.cs-study-tile {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: end;
-  gap: 4px;
-  padding: clamp(16px, 2.3vw, 36px);
-  border: 0;
-  border-radius: 0;
-  background: radial-gradient(ellipse at 74% 5%, var(--study-accent), #1b2e29 78%);
-  color: #fafcf7;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+.cs-case.cs-paged[data-finale="true"] { grid-template-rows: minmax(0, 0fr) 1fr; }
+.cs-paged .cs-desktop-shell { transition: opacity 420ms ease; }
+.cs-paged[data-finale="true"] .cs-desktop-shell { opacity: 0; transition-delay: 220ms; }
+
+.cs-finale {
+  position: relative; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center;
+  color: #fff; text-align: center;
 }
-.cs-study-tile:first-child { grid-column: 1 / -1; }
-.cs-study-tile::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(0deg, #08160fe8, transparent 80%);
+/* everything rises in after the panels have started to lift */
+.cs-finale > * {
+  opacity: 0; transform: translateY(32px);
+  transition: opacity 460ms ease, transform 820ms cubic-bezier(.22,.72,.2,1);
 }
-.cs-study-tile img {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 42%;
+.cs-case[data-finale="true"] .cs-finale > *,
+.cs-continuous .cs-finale > * { opacity: 1; transform: none; }
+.cs-case[data-finale="true"] .cs-finale > :nth-child(1) { transition-delay: 300ms; }
+.cs-case[data-finale="true"] .cs-finale > :nth-child(2) { transition-delay: 380ms; }
+.cs-case[data-finale="true"] .cs-finale > :nth-child(3) { transition-delay: 480ms; }
+
+.cs-finale-bar {
+  align-self: stretch; display: flex; justify-content: space-between;
+  padding: clamp(14px, 2vh, 22px) clamp(14px, 1.6vw, 26px) 0;
 }
-.cs-study-name { font-size: clamp(23px, 3vw, 46px); line-height: 1.05; letter-spacing: -.045em; }
-.cs-study-role { font-size: 13px; color: #e3eae1; }
-.cs-study-tile:hover .cs-study-name { text-decoration: underline; text-underline-offset: .16em; }
-.cs-case .cs-study-tile:focus-visible { outline-offset: -5px; }
+.cs-finale-nav {
+  display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(255,255,255,.04);
+  color: rgba(255,255,255,.8); font: inherit; font-size: 12.5px; cursor: pointer;
+  transition: background 180ms ease, color 180ms ease;
+}
+.cs-finale-nav i { font-style: normal; }
+.cs-finale-nav:hover { background: rgba(255,255,255,.1); color: #fff; }
+
+.cs-finale-body {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(12px, 2vh, 20px); padding: 0 24px;
+}
+.cs-finale-title {
+  margin: 0; max-width: 16ch; font-size: clamp(32px, 3.6vw, 60px); font-weight: 600;
+  line-height: 1.04; letter-spacing: 0;
+}
+.cs-finale-title span { color: #8d938f; }
+.cs-finale-line { margin: 0; max-width: 44ch; font-size: 14px; line-height: 1.55; color: rgba(255,255,255,.55); }
+.cs-finale-contact {
+  display: inline-flex; align-items: center; gap: 12px; height: 56px; margin-top: 6px; padding: 0 6px;
+  border: 1px solid rgba(255,255,255,.16); border-radius: 999px; background: rgba(255,255,255,.06);
+  color: #fff; font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+.cs-finale-contact img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
+.cs-finale-contact span { padding: 0 4px; }
+.cs-finale-contact i {
+  display: grid; place-items: center; border-radius: 50%; background: #fff; color: #0d0f0e;
+  font-style: normal; transition: transform 260ms cubic-bezier(.2,.8,.3,1);
+}
+.cs-finale-contact i { width: 44px; height: 44px; font-size: 17px; }
+.cs-finale-contact:hover { background: rgba(255,255,255,.11); border-color: rgba(255,255,255,.3); }
+.cs-finale-contact:hover i { transform: translateX(3px); }
+
+/* the other case studies: soft rounded capsules (big, generous corners on
+   every side) with the writing set on the card itself. The picture sits
+   softly blurred behind the words and sharpens when you hover. */
+.cs-finale-more {
+  align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 14px;
+  margin-top: clamp(18px, 4vh, 40px);
+}
+.cs-finale-more-label { font-size: 10.5px; letter-spacing: 0; text-transform: uppercase; color: rgba(255,255,255,.42); }
+.cs-finale-more ul {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(8px, .8vw, 12px);
+  margin: 0; padding: 0; list-style: none;
+}
+.cs-finale-study {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: clamp(190px, 15.5vw, 250px); aspect-ratio: 4 / 5; padding: 24px 20px;
+  border: 0; border-radius: 30% / 24%; background: #111; color: #fff;
+  font: inherit; text-align: center; cursor: pointer;
+  transition: transform 420ms cubic-bezier(.2,.8,.3,1);
+}
+.cs-finale-study:hover { transform: translateY(-6px); }
+.cs-finale-study-img {
+  position: absolute; inset: -12px; z-index: -2;
+  background: radial-gradient(ellipse at 70% 12%, var(--study-accent, #5a7a68), #15211d 82%);
+  filter: blur(7px) saturate(1.05);
+  transition: filter 700ms cubic-bezier(.2,.8,.3,1), transform 1100ms cubic-bezier(.2,.8,.3,1);
+}
+.cs-finale-study-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cs-finale-study:hover .cs-finale-study-img { filter: blur(0) saturate(1.05); transform: scale(1.04); }
+/* a soft shade behind the words so they read on any picture */
+.cs-finale-study::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(ellipse 80% 55% at 50% 50%, rgba(0,0,0,.34), transparent 75%);
+}
+.cs-finale-study-text { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.cs-finale-study-text span:first-child {
+  font-size: clamp(20px, 1.8vw, 28px); font-weight: 400; letter-spacing: 0; line-height: 1.05;
+}
+.cs-finale-study-text span + span {
+  font-size: 11.5px; line-height: 1.4; color: rgba(255,255,255,.78); max-width: 18ch;
+}
+.cs-case .cs-finale button:focus-visible { outline-color: #fff; }
+
+/* narrow screens read as one scroll: the black page closes it */
+.cs-continuous .cs-finale { padding: 56px 0 24px; gap: 40px; }
+.cs-continuous .cs-finale-more ul { flex-direction: column; align-items: center; align-self: stretch; }
+.cs-continuous .cs-finale-study { width: min(100%, 300px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-case.cs-paged, .cs-paged .cs-desktop-shell { transition: none; }
+  .cs-finale > * { transition: none; transform: none; }
+}
 
 .cs-lightbox{position:absolute;inset:0;z-index:10;background:#10261ff5;display:flex;align-items:center;justify-content:center;padding:80px 32px 32px;backdrop-filter:blur(20px)}.cs-lightbox>img{max-width:100%;max-height:100%;object-fit:contain}.cs-lightbox>button{position:absolute;border:0;font:inherit;cursor:pointer;right:30px;top:24px;padding:12px 20px;border-radius:99px;background:#f2f6f0;color:#243e2e;font-size:14px}
 @media (max-height: 750px) and (min-width: 761px) {
@@ -461,7 +569,6 @@ ol.cs-outcomes { list-style: decimal; padding-left: 1.4em; }
   }
   .cs-chapter-controls { gap: 6px; }
   .cs-chapter-progress { margin-top: 3px; }
-  .cs-related-grid { border-radius: var(--cs-panel-radius); grid-template-rows: minmax(170px, 1.2fr) minmax(134px, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {

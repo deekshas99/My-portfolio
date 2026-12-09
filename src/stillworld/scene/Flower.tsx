@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Html } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Group, MathUtils, Vector3 } from 'three';
+
+const toViewer = new Vector3();
+/** Stems run this far below the ground so they rise from the bottom edge of
+    the frame rather than stopping in mid-air. */
+const STEM_SINK = 6;
 import type { Finish, Person } from '../lib/types';
 import { dampAngle } from '../lib/core.mjs';
-import FlowerHoverCard from '../components/FlowerHoverCard';
 import { createBlossomGeometry, createPollenGeometry, createSeedHeadGeometry, createSeedTipGeometry, createStemGeometry } from './plants';
 import { createBloomMaterial, createFilamentMaterial, createFoliageMaterial, createPollenMaterial, createTipMaterial, leafPalette } from './materials';
 
-const finishes: Record<Finish, string> = { blue: '#b8d1da', silver: '#e4e0d6', ink: '#82939e' };
+const finishes: Record<Finish, string> = { blue: '#e4f0f4', silver: '#ffffff', ink: '#cfe0e6' };
 
 export type FlowerForm = 'blossom' | 'seed';
 export type FlowerProps = {
@@ -21,23 +24,8 @@ export type FlowerProps = {
 
 type Handlers = Pick<FlowerProps, 'person' | 'onMeshEnter' | 'onMeshLeave' | 'onSelect'>;
 
-const tooltipHtml = (
-  person: Person, open: boolean, reduced: boolean,
-  onCardEnter: (id: string) => void, onCardLeave: (id: string) => void,
-  position: [number, number, number],
-) => (
-  <Html position={position} center distanceFactor={15} zIndexRange={[40, 0]} occlude={false} style={{ pointerEvents: open ? 'auto' : 'none' }}>
-    <FlowerHoverCard
-      person={person}
-      open={open}
-      reduced={reduced}
-      onEnter={() => onCardEnter(person.id)}
-      onLeave={() => onCardLeave(person.id)}
-    />
-  </Html>
-);
-
-/** An invisible sphere is the target: the plant itself is far too fine to hit. */
+/** An invisible sphere is the target: the plant itself is far too fine to hit.
+    It lets a flower react to the cursor (glow, turn, still) without any message. */
 function Target({ radius, person, onMeshEnter, onMeshLeave, onSelect }: Handlers & { radius: number }) {
   const inside = useRef(false);
   return <mesh
@@ -79,7 +67,8 @@ function useStance(seed: number, chosen: boolean, paused: boolean, reduced: bool
   return { root, step };
 }
 
-function Blossom({ position, scale = 1, seed, person, activeId, paused, reduced, onMeshEnter, onMeshLeave, onCardEnter, onCardLeave, onSelect }: Omit<FlowerProps, 'form'>) {
+/* Flowers react to the cursor but carry no message card. */
+function Blossom({ position, scale = 1, seed, person, activeId, paused, reduced, onMeshEnter, onMeshLeave, onSelect }: Omit<FlowerProps, 'form'>) {
   const head = useRef<Group>(null!);
   const { size, gl } = useThree();
   const chosen = activeId === person.id;
@@ -91,13 +80,13 @@ function Blossom({ position, scale = 1, seed, person, activeId, paused, reduced,
   }, [seed, scale]);
 
   const geometry = useMemo(() => ({
-    stem: createStemGeometry(shape.height, shape.lean),
+    stem: createStemGeometry(shape.height + STEM_SINK, shape.lean),
     petals: createBlossomGeometry(32),
     pollen: createPollenGeometry(),
   }), [shape]);
   const materials = useMemo(() => ({
     petals: createBloomMaterial(finishes[person.finish ?? 'silver']),
-    stem: createFoliageMaterial(leafPalette, { sway: 0, root: .55, grid: [4, 30] }),
+    stem: createFoliageMaterial(leafPalette, { sway: 0, root: .55, grid: [4, 30], rise: 2 }),
     pollen: createPollenMaterial(),
   }), [person.finish]);
 
@@ -109,7 +98,10 @@ function Blossom({ position, scale = 1, seed, person, activeId, paused, reduced,
   useFrame(({ camera }, delta) => {
     const dt = Math.min(delta, .05);
     materials.stem.uniforms.uTime.value = step(dt);
-    const target = chosen ? Math.atan2(camera.position.x - position.x, camera.position.z - position.z) : Math.sin(seed * 2.17) * .55;
+    // Measured in the flower's own frame, so it still turns to face the viewer
+    // when it is carried by the garland rather than standing in the world.
+    const viewer = chosen ? root.current.parent!.worldToLocal(toViewer.copy(camera.position)) : toViewer;
+    const target = chosen ? Math.atan2(viewer.x, viewer.z) : Math.sin(seed * 2.17) * .55;
     head.current.rotation.y = reduced ? target : dampAngle(head.current.rotation.y, target, 3, dt);
     head.current.rotation.x = MathUtils.damp(head.current.rotation.x, chosen ? -.05 : -.23 + Math.sin(seed) * .09, 3, dt);
     const glow = MathUtils.damp(materials.petals.uniforms.uGlow.value, chosen ? 1 : 0, 3.5, dt);
@@ -119,19 +111,18 @@ function Blossom({ position, scale = 1, seed, person, activeId, paused, reduced,
 
   return <group position={position}>
     <group ref={root}>
-      <mesh geometry={geometry.stem} material={materials.stem} />
+      <mesh geometry={geometry.stem} material={materials.stem} position-y={-STEM_SINK} />
       <group ref={head} position={[shape.lean, shape.height, shape.lean * .4]} scale={shape.bloom}
         rotation={[-.23, Math.sin(seed * 2.17) * .55, Math.sin(seed) * .16]}>
         <mesh geometry={geometry.petals} material={materials.petals} />
         <points geometry={geometry.pollen} material={materials.pollen} />
         <Target radius={1.32} person={person} onMeshEnter={onMeshEnter} onMeshLeave={onMeshLeave} onSelect={onSelect} />
       </group>
-      {tooltipHtml(person, chosen, reduced, onCardEnter, onCardLeave, [shape.lean + 0.38, shape.height + 0.82, shape.lean * 0.4 + 0.32])}
     </group>
   </group>;
 }
 
-function SeedHead({ position, scale = 1, seed, person, activeId, paused, reduced, onMeshEnter, onMeshLeave, onCardEnter, onCardLeave, onSelect }: Omit<FlowerProps, 'form'>) {
+function SeedHead({ position, scale = 1, seed, person, activeId, paused, reduced, onMeshEnter, onMeshLeave, onSelect }: Omit<FlowerProps, 'form'>) {
   const head = useRef<Group>(null!);
   const { size, gl } = useThree();
   const chosen = activeId === person.id;
@@ -143,14 +134,14 @@ function SeedHead({ position, scale = 1, seed, person, activeId, paused, reduced
   }, [seed]);
 
   const geometry = useMemo(() => ({
-    stem: createStemGeometry(shape.height, shape.lean),
+    stem: createStemGeometry(shape.height + STEM_SINK, shape.lean),
     filaments: createSeedHeadGeometry(),
     tips: createSeedTipGeometry(),
   }), [shape]);
   const materials = useMemo(() => {
     const edge = finishes[person.finish ?? 'silver'];
     return {
-      stem: createFoliageMaterial(leafPalette, { sway: 0, root: .55, grid: [4, 30] }),
+      stem: createFoliageMaterial(leafPalette, { sway: 0, root: .55, grid: [4, 30], rise: 2 }),
       filaments: createFilamentMaterial(edge),
       tips: createTipMaterial(edge),
     };
@@ -172,13 +163,12 @@ function SeedHead({ position, scale = 1, seed, person, activeId, paused, reduced
 
   return <group position={position} scale={scale}>
     <group ref={root}>
-      <mesh geometry={geometry.stem} material={materials.stem} />
+      <mesh geometry={geometry.stem} material={materials.stem} position-y={-STEM_SINK} />
       <group ref={head} position={[shape.lean, shape.height, shape.lean * .4]} scale={shape.head}>
         <mesh geometry={geometry.filaments} material={materials.filaments} />
         <points geometry={geometry.tips} material={materials.tips} />
         <Target radius={1.58} person={person} onMeshEnter={onMeshEnter} onMeshLeave={onMeshLeave} onSelect={onSelect} />
       </group>
-      {tooltipHtml(person, chosen, reduced, onCardEnter, onCardLeave, [shape.lean + 0.32, shape.height + 0.92, shape.lean * 0.4 + 0.32])}
     </group>
   </group>;
 }

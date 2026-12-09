@@ -32,6 +32,8 @@ export function buildCaseStudyChapters(project) {
       }
       if (block.type === 'image') {
         if (block.src) chapter.images.push(block.src);
+        // spread: the chapter is one picture across both panels, no writing
+        if (block.src && block.spread) chapter.spread = true;
       } else if (block.type === 'h' && !chapter.blocks.length && chapter.title === chapter.label) {
         chapter.title = block.text;
       } else {

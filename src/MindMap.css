@@ -1,0 +1,726 @@
+/* Ideation mind map — glass and metal floating in a blue-to-brown sky. */
+
+.mm {
+  --mm-ink: #2a3540;
+  --mm-ink2: #5d6670;
+  --mm-ink3: #8f959a;
+  --mm-rule: rgba(42, 53, 64, 0.12);
+  --mm-glass: rgba(250, 246, 240, 0.58);
+  --mm-glass-edge: rgba(255, 250, 243, 0.8);
+  --mm-accent: #e6d264; /* the lamp yellow, as on the lights */
+  --mm-sans: "Neue Haas Grotesk Display Pro", "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  /* dusty blue sky; the sandy bronze curves in from below on its own
+     heavily blurred layer (.mm-sky::before) */
+  background:
+    linear-gradient(in oklab 180deg, #7b91a6 0%, #7f95a9 12%, #8499ad 24%, #899fb1 36%, #8fa4b5 48%, #95a9b9 60%, #9badbd 72%, #a0b2c0 84%, #a5b5c2 100%);
+  color: var(--mm-ink);
+  font-family: var(--mm-sans);
+  border-radius: 0;
+  overflow: hidden;
+  isolation: isolate;
+  transform: translateY(101%);
+  transition: transform 420ms cubic-bezier(0.22, 0.72, 0.24, 1);
+}
+.mm[data-open="true"] { transform: translateY(0); }
+.mm ::selection { background: rgba(230, 210, 100, 0.35); color: var(--mm-ink); }
+.mm button { font-family: inherit; color: inherit; }
+.mm :focus-visible { outline: 1.5px solid var(--mm-accent); outline-offset: 2px; }
+
+/* ---------- sky ---------- */
+/* the sky repaints the blue so one brightness filter dims blue and brown alike */
+.mm-sky { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: inherit; filter: brightness(0.93); }
+/* fine grain over the whole sky so the long gradient never shows steps */
+.mm-sky::after {
+  content: ""; position: absolute; inset: 0; opacity: 0.06; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.mm-sky::before {
+  /* the brown rising up the corners, dipping lowest in the middle. A deep
+     blur turns the arc into a soft glow with no line where blue ends */
+  content: ""; position: absolute; inset: -14%;
+  background:
+    /* a richer blue pooling at the top, dipping lowest in the middle,
+       the mirror of the brown below */
+    radial-gradient(in oklab 84% 104% at 50% 100%,
+      rgba(86, 124, 168, 0) 0%,
+      rgba(86, 124, 168, 0) 46%,
+      rgba(86, 124, 168, 0.001) 48.25%,
+      rgba(86, 124, 168, 0.005) 50.5%,
+      rgba(86, 124, 168, 0.016) 52.75%,
+      rgba(86, 124, 168, 0.035) 55%,
+      rgba(86, 124, 168, 0.065) 57.25%,
+      rgba(86, 124, 168, 0.104) 59.5%,
+      rgba(86, 124, 168, 0.152) 61.75%,
+      rgba(86, 124, 168, 0.21) 64%,
+      rgba(86, 124, 168, 0.275) 66.25%,
+      rgba(86, 124, 168, 0.347) 68.5%,
+      rgba(86, 124, 168, 0.422) 70.75%,
+      rgba(86, 124, 168, 0.5) 73%,
+      rgba(86, 124, 168, 0.578) 75.25%,
+      rgba(86, 124, 168, 0.653) 77.5%,
+      rgba(86, 124, 168, 0.725) 79.75%,
+      rgba(86, 124, 168, 0.79) 82%,
+      rgba(86, 124, 168, 0.848) 84.25%,
+      rgba(86, 124, 168, 0.896) 86.5%,
+      rgba(86, 124, 168, 0.935) 88.75%,
+      rgba(86, 124, 168, 0.965) 91%,
+      rgba(86, 124, 168, 0.984) 93.25%,
+      rgba(86, 124, 168, 0.995) 95.5%,
+      rgba(86, 124, 168, 0.999) 97.75%,
+      rgba(86, 124, 168, 1) 100%),
+    /* a deeper, warmer brown sitting under the light brown, only near the
+       bottom edge */
+    radial-gradient(in oklab 84% 104% at 50% 0%,
+      rgba(168, 118, 82, 0) 0%,
+      rgba(168, 118, 82, 0) 78%,
+      rgba(168, 118, 82, 0.002) 79.38%,
+      rgba(168, 118, 82, 0.016) 80.75%,
+      rgba(168, 118, 82, 0.049) 82.13%,
+      rgba(168, 118, 82, 0.104) 83.5%,
+      rgba(168, 118, 82, 0.18) 84.88%,
+      rgba(168, 118, 82, 0.275) 86.25%,
+      rgba(168, 118, 82, 0.384) 87.63%,
+      rgba(168, 118, 82, 0.5) 89%,
+      rgba(168, 118, 82, 0.616) 90.38%,
+      rgba(168, 118, 82, 0.725) 91.75%,
+      rgba(168, 118, 82, 0.82) 93.13%,
+      rgba(168, 118, 82, 0.896) 94.5%,
+      rgba(168, 118, 82, 0.951) 95.88%,
+      rgba(168, 118, 82, 0.984) 97.25%,
+      rgba(168, 118, 82, 0.998) 98.63%,
+      rgba(168, 118, 82, 1) 100%),
+    radial-gradient(in oklab 84% 104% at 50% 0%,
+      rgba(166, 180, 192, 0) 0%,
+      rgba(166, 180, 192, 0) 46%,
+      rgba(166, 180, 192, 0.001) 48.25%,
+      rgba(166, 180, 192, 0.005) 50.5%,
+      rgba(166, 180, 191, 0.016) 52.75%,
+      rgba(167, 179, 190, 0.035) 55%,
+      rgba(167, 179, 189, 0.065) 57.25%,
+      rgba(168, 178, 187, 0.104) 59.5%,
+      rgba(169, 178, 185, 0.152) 61.75%,
+      rgba(171, 177, 182, 0.21) 64%,
+      rgba(172, 176, 179, 0.275) 66.25%,
+      rgba(174, 174, 176, 0.347) 68.5%,
+      rgba(175, 173, 173, 0.422) 70.75%,
+      rgba(177, 172, 169, 0.5) 73%,
+      rgba(179, 171, 165, 0.578) 75.25%,
+      rgba(180, 170, 162, 0.653) 77.5%,
+      rgba(182, 168, 159, 0.725) 79.75%,
+      rgba(183, 167, 156, 0.79) 82%,
+      rgba(185, 166, 153, 0.848) 84.25%,
+      rgba(186, 166, 151, 0.896) 86.5%,
+      rgba(187, 165, 149, 0.935) 88.75%,
+      rgba(187, 165, 148, 0.965) 91%,
+      rgba(188, 164, 147, 0.984) 93.25%,
+      rgba(188, 164, 146, 0.995) 95.5%,
+      rgba(188, 164, 146, 0.999) 97.75%,
+      rgba(188, 164, 146, 1) 100%),
+    linear-gradient(180deg, rgba(30, 40, 52, 0.12), rgba(30, 40, 52, 0.03) 60%, rgba(30, 40, 52, 0.05));
+  filter: blur(70px) brightness(1.12); /* brown a touch lighter than the blue */
+  transform: translateZ(0);
+}
+/* mist: wide, soft banks of pale cloud, blurred until they have no edge,
+   drifting very slowly. They sit over the blue and fade out before the
+   brown so the warm ground stays clear */
+.mm-fog {
+  position: absolute; inset: -20% -15%; pointer-events: none;
+  filter: blur(60px);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 86%);
+          mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 86%);
+  animation: mm-fog-drift 90s ease-in-out infinite alternate;
+}
+.mm-fog-a {
+  background:
+    radial-gradient(38% 26% at 30% 34%, rgba(236, 242, 246, 0.55), transparent 70%),
+    radial-gradient(30% 22% at 70% 22%, rgba(228, 236, 242, 0.42), transparent 70%),
+    radial-gradient(44% 30% at 58% 58%, rgba(232, 238, 243, 0.38), transparent 72%);
+}
+.mm-fog-b {
+  background:
+    radial-gradient(26% 34% at 18% 62%, rgba(240, 244, 247, 0.4), transparent 70%),
+    radial-gradient(34% 24% at 84% 48%, rgba(226, 234, 240, 0.45), transparent 70%),
+    radial-gradient(22% 18% at 46% 14%, rgba(245, 248, 250, 0.5), transparent 70%);
+  animation-duration: 120s;
+  animation-direction: alternate-reverse;
+}
+@keyframes mm-fog-drift {
+  from { transform: translate3d(-3%, 1%, 0) scale(1); }
+  to { transform: translate3d(3%, -2%, 0) scale(1.06); }
+}
+@media (prefers-reduced-motion: reduce) { .mm-fog { animation: none; } }
+
+/* faint specks of light, drifting and breathing very slowly */
+.mm-mote {
+  position: absolute; border-radius: 50%; background: #fff; opacity: var(--o);
+  box-shadow: 0 0 2px rgba(255, 255, 255, 0.6);
+  animation-name: mm-mote-drift, mm-mote-breathe;
+  animation-timing-function: ease-in-out, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  animation-direction: alternate, alternate;
+}
+@keyframes mm-mote-drift { from { transform: translate(0, 0); } to { transform: translate(10px, -22px); } }
+@keyframes mm-mote-breathe { from { opacity: calc(var(--o) * 0.35); } to { opacity: var(--o); } }
+
+.mm-body { position: relative; flex: 1; min-height: 0; display: flex; }
+
+/* type marks shared by map, legend, panel and card */
+.mm-shape { fill: rgba(255, 255, 255, 0.8); stroke: var(--mm-ink); stroke-width: 1.2; }
+.mm-shape.is-open { stroke: var(--mm-ink3); stroke-dasharray: 2 2; }
+
+
+/* ---------- left: the glass pill ---------- */
+.mm-panel {
+  position: relative; width: 372px; flex-shrink: 0; padding: 16px 0 16px 16px;
+  display: flex; flex-direction: column; min-height: 0; z-index: 3;
+}
+/* the case-study back button, parked on the pill's top-left corner */
+.mm-back { position: absolute !important; top: 24px; left: 24px; z-index: 4; }
+
+/* warm smoky glass, with two fine rims that catch the light: bright along
+   the top, fading away down the sides, like the bevel of a thick slab */
+.mm-pill {
+  position: relative; flex: 1; min-height: 0; overflow: hidden;
+  border-radius: 999px; color: #fff; border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 22%, rgba(0, 0, 0, 0) 60%),
+    linear-gradient(165deg, rgba(122, 104, 98, 0.52) 0%, rgba(92, 78, 72, 0.56) 50%, rgba(70, 60, 56, 0.62) 100%);
+  backdrop-filter: blur(14px) saturate(1.25) brightness(0.92);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25) brightness(0.92);
+  box-shadow:
+    inset 0 0 0 10px rgba(255, 255, 255, 0.035),
+    inset 0 0 36px rgba(255, 255, 255, 0.06),
+    0 34px 70px -34px rgba(40, 28, 22, 0.6),
+    0 10px 22px -16px rgba(40, 28, 22, 0.35);
+}
+/* a whisper of grain so the blur never bands */
+.mm-pill::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+/* both rims are 1px rings cut out of a gradient, so the light can run
+   round them: brightest at the top, a soft return at the bottom */
+.mm-pill-sheen, .mm-pill::after {
+  content: ""; position: absolute; border-radius: inherit; pointer-events: none; padding: 1px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* the outer rim */
+.mm-pill-sheen {
+  display: block; inset: 0;
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.26) 14%, rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.10) 86%, rgba(255, 255, 255, 0.3) 100%);
+}
+/* the inner rim, 10px in: quieter, lit from above the same way */
+.mm-pill::after {
+  inset: 10px;
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.12) 18%, rgba(255, 255, 255, 0.06) 55%,
+    rgba(0, 0, 0, 0.08) 85%, rgba(255, 255, 255, 0.14) 100%);
+}
+
+/* lights pinned to the top, button pinned to the bottom, words between */
+.mm-pill { --edge: clamp(30px, 4.4vh, 44px); }
+.mm-pill-body {
+  height: 100%; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center;
+  padding: var(--edge) 34px;
+  overflow: hidden;
+}
+.mm-pill-mini { display: none; }
+.mm-say { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
+/* type like frosted lettering: thin, light, centred, a little apart */
+.mm-say-text {
+  flex: 1; min-height: 0; width: 100%; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: safe center; align-items: stretch; gap: 0;
+  padding: clamp(16px, 2.4vh, 26px) 0;
+  /* starts large; on desktops it steps down only as far as it must to fit */
+  font-family: "Neue Haas Grotesk Display Pro", "Inter Tight", var(--mm-sans); font-size: clamp(19px, 3vh, 28px); font-weight: 300;
+  text-align: left; color: rgba(255, 255, 255, 0.94);
+}
+.mm-say-text > p {
+  margin: 0; font-size: 1em; line-height: 1.45; letter-spacing: 0;
+  text-wrap: pretty; text-shadow: 0 1px 10px rgba(20, 14, 10, 0.35);
+}
+.mm-say b { font-weight: 600; }
+
+/* the seven lights: the same lamp as the dashboard card's */
+.mm-orbit { position: relative; display: block; flex-shrink: 0; }
+.mm-orbit span {
+  position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+  margin: -4px 0 0 -4px; border-radius: 999px; transform-origin: 4px 4px;
+  background: rgba(0, 0, 0, 0.46);
+  box-shadow: inset 0 1.5px 2.2px rgba(0, 0, 0, 0.88), inset 0 -1px 1.2px rgba(255, 255, 255, 0.13), 0 1px 0 rgba(255, 255, 255, 0.13);
+}
+.mm-pill:hover .mm-orbit span { animation: mm-chase 1.4s linear infinite; }
+.mm-orbit.is-lit span, .mm-pill:hover .mm-orbit.is-lit span {
+  animation: mm-light-up 600ms ease-out both, mm-glow 2.8s ease-in-out 900ms infinite alternate;
+}
+.mm-pill-mini .mm-orbit span { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; transform-origin: 2.5px 2.5px; }
+@keyframes mm-chase {
+  0%, 38%, 100% {
+    background: rgba(0, 0, 0, 0.46);
+    box-shadow: inset 0 1.5px 2.2px rgba(0, 0, 0, 0.88), inset 0 -1px 1.2px rgba(255, 255, 255, 0.13), 0 1px 0 rgba(255, 255, 255, 0.13);
+  }
+  12% {
+    background: #e6d264;
+    box-shadow: inset 0 1.5px 2.2px rgba(110, 88, 10, 0.65), inset 0 -1px 1.2px rgba(255, 255, 255, 0.4), 0 1px 0 rgba(255, 255, 255, 0.13), 0 0 10px rgba(230, 210, 100, 0.5);
+  }
+}
+@keyframes mm-light-up {
+  from { background: rgba(0, 0, 0, 0.46); box-shadow: inset 0 1.5px 2.2px rgba(0, 0, 0, 0.88); }
+  to {
+    background: #e6d264;
+    box-shadow: inset 0 1.5px 2.2px rgba(110, 88, 10, 0.65), inset 0 -1px 1.2px rgba(255, 255, 255, 0.4), 0 0 10px rgba(230, 210, 100, 0.5);
+  }
+}
+@keyframes mm-glow {
+  from { background: #e6d264; box-shadow: inset 0 1.5px 2.2px rgba(110, 88, 10, 0.65), inset 0 -1px 1.2px rgba(255, 255, 255, 0.4), 0 0 8px rgba(230, 210, 100, 0.4); }
+  to { background: #ecdc7c; box-shadow: inset 0 1.5px 2.2px rgba(110, 88, 10, 0.55), inset 0 -1px 1.2px rgba(255, 255, 255, 0.45), 0 0 16px rgba(230, 210, 100, 0.8); }
+}
+
+/* blanks to fill in: white while you type, yellow once filled */
+.mm-blank {
+  font: inherit; color: #fff; letter-spacing:0;
+  background: transparent; border: 0; border-bottom: 1.5px solid rgba(255, 255, 255, 0.8); border-radius: 0;
+  padding: 0 2px; margin: 0 1px; line-height: 1.2;
+  field-sizing: content; min-width: 6ch; max-width: 100%;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+.mm-blank::placeholder { color: rgba(255, 255, 255, 0.5); }
+.mm-blank[data-filled="true"] { color: #e6d264; border-bottom: 1px solid rgba(230, 210, 100, 0.4); }
+.mm-blank:focus { outline: none; color: #fff; border-bottom: 1.5px solid #fff; }
+.mm-blank-email { min-width: 10ch; }
+/* browser autofill paints its own box; keep the blank see-through */
+.mm-blank:-webkit-autofill, .mm-blank:autofill {
+  -webkit-text-fill-color: #e6d264; caret-color: #fff;
+  -webkit-box-shadow: 0 0 0 1000px transparent inset;
+  transition: background-color 600000s 0s, color 600000s 0s;
+}
+.mm-blank:-webkit-autofill:focus { -webkit-text-fill-color: #fff; }
+/* a blank left empty: a soft coral underline and a small nudge, no message */
+.mm-blank.is-missing { border-bottom: 1.5px solid var(--mm-accent); animation: mm-nudge 360ms ease; }
+@keyframes mm-nudge { 20% { transform: translateX(-3px); } 60% { transform: translateX(3px); } }
+.mm-said { color: #e6d264; font-weight: 300; }
+.mm .mm-say-link {
+  display: inline; font: inherit; font-weight: 400; color: #e6d264; letter-spacing:0;
+  background: none; border: 0; padding: 0; cursor: pointer;
+  text-decoration: underline; text-decoration-color: rgba(230, 210, 100, 0.6); text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+}
+.mm .mm-say-link:hover { color: #fff; text-decoration-color: #fff; }
+.mm .mm-say-reset { display: inline; font: inherit; font-size: 0.75em; background: none; border: 0; padding: 0; cursor: pointer; color: rgba(255, 255, 255, 0.6); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ---------- folded: after connecting the pill folds down to its button ----------
+   Everything stays on the page and eases between the two states: the pill
+   softens away while the sidebar narrows, then the button settles in. */
+@media (min-width: 901px) { .mm-pill { min-width: 356px; } }
+.mm-pill {
+  transition: opacity 520ms ease 220ms, transform 720ms cubic-bezier(0.22, 0.72, 0.24, 1), filter 520ms ease 220ms;
+  transform-origin: 20% 100%;
+}
+.mm-panel[data-docked="true"] .mm-pill {
+  opacity: 0; transform: scale(0.9) translateY(12px); filter: blur(8px); pointer-events: none;
+  transition: opacity 420ms ease, transform 720ms cubic-bezier(0.65, 0, 0.35, 1), filter 420ms ease;
+}
+/* folded: the empty sidebar lets clicks through to the map underneath */
+.mm-panel[data-docked="true"] { pointer-events: none; }
+.mm-panel[data-docked="true"] .mm-back { pointer-events: auto; }
+.mm-dock {
+  --disc: 118px; position: absolute; left: 28px; bottom: 28px; z-index: 4;
+  opacity: 0; transform: scale(0.86) translateY(10px); pointer-events: none;
+  transition: opacity 260ms ease, transform 320ms ease;
+}
+.mm-panel[data-docked="true"] .mm-dock {
+  opacity: 1; transform: none; pointer-events: auto;
+  transition: opacity 520ms ease 380ms, transform 680ms cubic-bezier(0.22, 0.72, 0.24, 1) 320ms;
+}
+.mm-dock .mm-disc { cursor: pointer; }
+.mm-dock .mm-disc:hover .mm-disc-dome { transform: translateY(-1.5px) scale(1.03); }
+.mm-say .mm-disc.is-done { cursor: pointer; }
+
+/* ---------- the Connect button: silver plate, engraved rim, domed centre ----------
+   Small, sitting the same distance from the bottom as the lights sit
+   from the top. */
+.mm-pill { --disc: 150px; }
+.mm-disc {
+  position: relative; flex-shrink: 0; z-index: 1;
+  width: var(--disc); aspect-ratio: 1;
+  display: block; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  /* brushed silver: a fine radial grain over a soft conic sheen */
+  background:
+    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.10) 0deg 0.8deg, rgba(0, 0, 0, 0.035) 0.8deg 1.6deg),
+    conic-gradient(from 215deg, #f6f5f1, #d6d4ce 12%, #fbfaf7 26%, #c9c6bf 42%, #efeee9 56%, #d2cfc8 70%, #fdfcf9 84%, #f6f5f1);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 1px rgba(90, 84, 74, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.25),
+    0 18px 30px -16px rgba(20, 14, 10, 0.7);
+  transition: transform 260ms cubic-bezier(0.22, 0.72, 0.24, 1), filter 200ms ease;
+}
+.mm-disc:hover:not(:disabled):not(.is-done) { filter: brightness(1.04); }
+.mm-disc:active:not(:disabled):not(.is-done) { transform: scale(0.97); }
+.mm-disc:disabled { cursor: default; }
+.mm-disc:focus-visible { outline: 2px solid #e6d264; outline-offset: 4px; }
+
+.mm-disc-ring { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mm-disc-groove { fill: none; stroke: rgba(110, 104, 94, 0.45); stroke-width: 0.8; }
+.mm-disc-cut, .mm-disc-glow {
+  font-family: "Neue Haas Grotesk Display Pro", "Inter Tight", var(--mm-sans); font-size: 13px; font-weight: 600; letter-spacing: 0;
+}
+/* the floor of the cut: a darker, duller metal than the polished plate */
+.mm-disc-cut { fill: #77726a; }
+.mm-disc-glow { fill: #f2e27c; opacity: 0; filter: blur(1.6px); }
+.mm-disc.is-done .mm-disc-cut { fill: #b39a2e; }
+
+/* the dome: a matte, finely grained bulge rising from the plate */
+.mm-disc-dome {
+  position: absolute; inset: 19%; border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 34%),
+    radial-gradient(circle at 50% 50%, #ece7dd 0%, #ddd6c8 46%, #bdb4a3 78%, #9c917f 100%);
+  box-shadow:
+    0 8px 14px -4px rgba(40, 32, 22, 0.45),
+    0 2px 3px rgba(40, 32, 22, 0.3),
+    inset 0 -6px 10px rgba(90, 78, 60, 0.3),
+    inset 0 2px 2px rgba(255, 255, 255, 0.8);
+  transition: transform 260ms cubic-bezier(0.22, 0.72, 0.24, 1), box-shadow 260ms ease;
+}
+/* a fine pebbled grain over the dome */
+.mm-disc-dome::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; mix-blend-mode: multiply; opacity: 0.35;
+  background: radial-gradient(rgba(80, 70, 56, 0.55) 0.6px, transparent 0.9px) 0 0 / 3px 3px,
+              radial-gradient(rgba(80, 70, 56, 0.4) 0.6px, transparent 0.9px) 1.5px 1.5px / 3px 3px;
+}
+/* hover: light comes up from inside the engraving. The cut letters fill
+   with the lamp yellow and glow softly in their grooves; the dome and the
+   plate stay exactly as they are */
+.mm-disc-cut { transition: fill 360ms ease; }
+.mm-disc-glow { transition: opacity 360ms ease; }
+/* hover: the floor of each cut fills with lamp light; the engraving's own
+   shading stays on top, so the letters read as lit grooves */
+.mm-disc:hover:not(:disabled):not(.is-done) .mm-disc-cut { fill: #eed664; }
+.mm-disc:hover:not(:disabled):not(.is-done) .mm-disc-glow { opacity: 0.7; }
+.mm-disc:hover:not(:disabled):not(.is-done) .mm-disc-dome { transform: translateY(-1px); }
+/* connected: the dome stays plain silver; only the engraved word turns gold */
+
+.mm-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.mm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- comments on a thread card ---------- */
+.mm-comments { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--mm-rule); }
+.mm-comments-head { margin: 0 0 10px; font-size: 11px; letter-spacing: 0; text-transform: uppercase; color: var(--mm-ink2); }
+.mm-comments-head i { font-style: normal; color: var(--mm-ink3); margin-left: 4px; }
+.mm-comment-form { display: flex; flex-direction: column; gap: 8px; }
+.mm-comment-form input, .mm-comment-form textarea {
+  font: inherit; font-size: 13.5px; color: var(--mm-ink); box-sizing: border-box; width: 100%;
+  background: rgba(255, 255, 255, 0.6); border: 1px solid var(--mm-rule); border-radius: 12px; padding: 9px 12px;
+  resize: vertical;
+}
+.mm-comment-form input:focus, .mm-comment-form textarea:focus { outline: none; border-color: var(--mm-ink); }
+.mm-comment-form button {
+  align-self: flex-start; height: 34px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  background: #111; color: #fff !important; font-size: 13px; font-weight: 500;
+}
+.mm-comment-form button:hover:not(:disabled) { background: var(--mm-accent); }
+.mm-comment-form button:disabled { opacity: 0.45; cursor: default; }
+.mm-comment-form small { font-size: 11px; color: var(--mm-ink3); }
+.mm-comment-as { margin: 0; font-size: 12.5px; color: var(--mm-ink2); }
+.mm-comment-as b { color: var(--mm-ink); font-weight: 600; }
+.mm-comment-error { margin: 0; font-size: 12.5px; color: #b3341a; }
+.mm-comment-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.mm-comment-list li { background: rgba(255, 255, 255, 0.5); border-radius: 14px; padding: 10px 12px; }
+.mm-comment-meta { margin: 0 0 3px; font-size: 11.5px; color: var(--mm-ink3); }
+.mm-comment-meta b { color: var(--mm-ink); font-weight: 600; }
+.mm-comment-body { margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--mm-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mm-comment-empty { margin: 12px 0 0; font-size: 12.5px; color: var(--mm-ink3); }
+
+/* ---------- map ---------- */
+.mm-mapwrap { position: relative; flex: 1; min-width: 0; }
+.mm-stage { position: absolute; inset: 0; }
+/* the map may draw past its own edge into the sidebar space, so nothing is
+   clipped once the pill has folded away */
+.mm-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; cursor: grab; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.mm-svg:active { cursor: grabbing; }
+.mm-world { transform-origin: 0 0; }
+.mm-world.is-gliding { transition: transform 600ms cubic-bezier(0.22, 0.72, 0.24, 1); }
+
+.mm-link { stroke: #fff; stroke-opacity: 0.95; stroke-width: 1.2; vector-effect: non-scaling-stroke; transition: opacity 240ms; }
+.mm-link.is-dashed { stroke-dasharray: 3 4; stroke-opacity: 0.75; }
+.mm-link.is-dim { opacity: 0.25; }
+
+.mm-node { cursor: pointer; outline: none; transition: opacity 240ms; }
+.mm-node.is-dim { opacity: 0.3; }
+.mm-hit { fill: transparent; }
+.mm-node .mm-shape { fill: rgba(255, 255, 255, 0.12); stroke: #fff; stroke-width: 1.3; transition: fill 160ms; }
+.mm-node .mm-shape.is-open { stroke: #fff; stroke-opacity: 0.75; stroke-dasharray: 2 2; }
+.mm-node:hover .mm-shape, .mm-node:focus-visible .mm-shape { fill: #fff; }
+.mm-node.is-selected .mm-shape { fill: var(--mm-accent); stroke: #fff; stroke-dasharray: none; stroke-opacity: 1; }
+.mm-node:focus-visible .mm-hit { stroke: var(--mm-accent); stroke-width: 1.2; }
+
+/* a thread on the map: a small white card holding its picture, with a
+   serif caption and a tiny uppercase label set underneath, outside it */
+.mm-tile-card { fill: #fbfbf9; filter: drop-shadow(0 10px 18px rgba(20, 30, 40, 0.22)); }
+.mm-tile-ph { fill: #e9ece8; }
+.mm-tile-title {
+  font-family: "Neue Haas Grotesk Display Pro", "Inter Tight", serif; font-size: 15px; font-weight: 400;
+  fill: #fff; letter-spacing: 0; pointer-events: none;
+  paint-order: stroke; stroke: rgba(20, 30, 40, 0.18); stroke-width: 2.4px;
+}
+.mm-tile-sub {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 7.5px;
+  letter-spacing: 0; text-transform: uppercase; fill: rgba(255, 255, 255, 0.82); pointer-events: none;
+}
+.mm-tile-hit { fill: transparent; }
+/* a thin white ring around the card on hover, firmer when selected */
+.mm-tile-halo { fill: none; stroke: #fff; stroke-width: 0; opacity: 0; pointer-events: none; transition: opacity 200ms, stroke-width 200ms; }
+.mm-tile:hover .mm-tile-halo, .mm-tile:focus-visible .mm-tile-halo { opacity: 0.8; stroke-width: 1.2; }
+.mm-tile.is-selected .mm-tile-halo { opacity: 1; stroke-width: 1.8; }
+.mm-thread-dot { fill: #111; transition: fill 160ms; }
+.mm-thread.is-selected .mm-thread-dot, .mm-thread:hover .mm-thread-dot { fill: var(--mm-accent); }
+.mm-num { font-size: 10.5px; font-weight: 600; fill: #fff; pointer-events: none; }
+
+.mm-label {
+  font-family: "Neue Haas Grotesk Display Pro", "Inter Tight", var(--mm-sans); font-size: 12.5px; font-weight: 600; fill: #fff; letter-spacing: 0; pointer-events: none;
+}
+.mm-label-strong { font-weight: 700; font-size: 14px; }
+.mm-node.is-open .mm-label { fill: rgba(255, 255, 255, 0.8); }
+.mm-node.is-selected .mm-label { fill: #fff; font-weight: 700; }
+
+/* the one sphere: you */
+.mm-center { cursor: pointer; }
+.mm-sphere { fill: url(#mm-sun); stroke: rgba(255, 255, 255, 0.85); stroke-width: 1.4; filter: url(#mm-lift); transition: stroke-width 200ms; }
+.mm-center:hover .mm-sphere, .mm-center.is-selected .mm-sphere { stroke: #fff; stroke-width: 3; }
+.mm-sphere-text { font-family: "Neue Haas Grotesk Display Pro", "Inter Tight", var(--mm-sans); font-size: 15px; font-weight: 600; letter-spacing: 0; fill: #fff; pointer-events: none; }
+
+/* bottom right: the key, who's here and zoom in one quiet strip. It sits
+   back in the sky: barely-there glass, no shadow, soft ink. */
+.mm-foot {
+  position: absolute; right: 22px; bottom: 22px; z-index: 2;
+  display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 4px 0 14px; box-sizing: border-box;
+  border-radius: 999px; color: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  font-family: "Neue Haas Grotesk Display Pro", "Inter Tight", var(--mm-sans); font-size: 11.5px; font-weight: 300; letter-spacing: 0;
+}
+.mm-foot-rule { width: 1px; height: 12px; background: rgba(255, 255, 255, 0.3); flex-shrink: 0; }
+
+.mm-legend { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 12px; }
+.mm-legend li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.mm-legend .mm-shape { fill: none; stroke: rgba(255, 255, 255, 0.88); stroke-width: 1.2; }
+.mm-legend-dash { stroke: rgba(255, 255, 255, 0.8); stroke-width: 1.1; stroke-dasharray: 2.5 2.5; }
+
+.mm-members { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.mm-members b { color: #fff; font-weight: 500; }
+.mm-faces { display: flex; }
+.mm-face {
+  width: 20px; height: 20px; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  margin-left: -5px; border: 0;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tone) 82%, #fff), var(--tone) 70%);
+  box-shadow: -1px 0 2px rgba(0, 0, 0, 0.14);
+  color: rgba(255, 255, 255, 0.95); font-size: 9.5px; font-weight: 600; font-family: var(--mm-sans);
+}
+.mm-face:first-child { margin-left: 0; box-shadow: none; }
+.mm-face img { width: 100%; height: 100%; object-fit: cover; }
+
+.mm-zoom { display: flex; align-items: center; gap: 0; }
+.mm-zoom button {
+  width: 26px; height: 26px; border-radius: 50%; border: 0; background: none; cursor: pointer;
+  display: grid; place-items: center; color: rgba(255, 255, 255, 0.85) !important;
+  transition: background 160ms ease, color 160ms ease;
+}
+.mm-zoom button:hover { background: rgba(255, 255, 255, 0.2); color: #fff !important; }
+
+/* ---------- the card on the right ----------
+   A black card: a two-tone heading, small facts, a short body, a big
+   picture, and a footer that steps to the next one of the same kind. */
+.mm-card {
+  position: absolute; top: 22px; right: 22px; z-index: 4; width: 340px; box-sizing: border-box;
+  max-height: calc(100% - 44px - 46px);
+  display: flex; flex-direction: column;
+  border-radius: 28px; background: #0b0b0b; color: #fff;
+  box-shadow: 0 30px 60px -30px rgba(10, 8, 6, 0.65);
+  font-family: "Neue Haas Grotesk Display Pro", "Inter Tight", var(--mm-sans);
+  animation: mm-card-in 340ms cubic-bezier(0.22, 0.72, 0.24, 1);
+}
+.mm-card.is-sheet {
+  top: auto; left: 12px; right: 12px; bottom: 12px; width: auto; max-height: 56%;
+  animation-name: mm-sheet-in;
+}
+@keyframes mm-card-in { from { opacity: 0; transform: translateX(18px); } }
+@keyframes mm-sheet-in { from { opacity: 0; transform: translateY(18px); } }
+
+.mm-card-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 26px 22px 6px;
+  scrollbar-width: none;
+}
+.mm .mm-card-scroll { scrollbar-width: none; }
+.mm .mm-card-scroll::-webkit-scrollbar { display: none; width: 0; }
+.mm .mm-card-close {
+  position: absolute; top: 14px; right: 14px; z-index: 1;
+  width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.7);
+}
+.mm .mm-card-close:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+/* heading: the name in white, the rest in grey, one sentence */
+.mm-card-h {
+  margin: 0 26px 18px 0; font-size: 25px; font-weight: 400; line-height: 1.12; letter-spacing: 0; color: #fff;
+}
+.mm-card-h span { color: rgba(255, 255, 255, 0.42); }
+.mm-card-value { font-weight: 400; color: #e6d264; }
+
+/* small facts in two columns */
+.mm-card-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin: 0 0 18px; }
+.mm-card-facts dt { font-size: 11.5px; color: #fff; margin: 0 0 3px; }
+.mm-card-facts dd { margin: 0; font-size: 10.5px; line-height: 1.4; color: rgba(255, 255, 255, 0.45); }
+
+.mm-card-body { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: rgba(255, 255, 255, 0.62); font-weight: 300; }
+
+/* the picture: a soft white panel, like the product shot */
+.mm-card-img {
+  display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; box-sizing: border-box;
+  border-radius: 18px; margin: 6px 0 14px; background: #f3f2ef;
+}
+.mm-card-ph { display: grid; place-items: center; }
+.mm-card-ph svg { width: 34%; height: auto; }
+.mm-card-ph-mark { fill: none; stroke: #111; stroke-width: 1; }
+.mm-card-ph-num { font-size: 9px; font-weight: 500; fill: #111; font-family: "Neue Haas Grotesk Display Pro", "Inter Tight", var(--mm-sans); }
+
+/* key observations: numbered, one line each */
+.mm-card-points { list-style: none; margin: 0 0 14px; padding: 0; }
+.mm-card-points li {
+  display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 14px; line-height: 1.4; color: #fff; font-weight: 300;
+}
+.mm-card-points li:last-child { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.mm-card-points span { flex-shrink: 0; font-size: 11px; color: rgba(255, 255, 255, 0.4); padding-top: 2px; }
+.mm-card-state { margin: -4px 0 12px; font-size: 11px; letter-spacing: 0; text-transform: uppercase; color: #e6d264; }
+
+/* links and articles: plain rows with an arrow */
+.mm-card-rows { list-style: none; margin: 0 0 14px; padding: 0; }
+.mm-card-rows li { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.mm-card-rows li:last-child { border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.mm-card-rows a, .mm .mm-card-rows button {
+  display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 12px 0;
+  background: none; border: 0; text-align: left; cursor: pointer; text-decoration: none;
+  font: inherit; font-size: 14px; font-weight: 300; color: #fff;
+  transition: color 160ms ease;
+}
+.mm-card-rows a i { margin-left: auto; font-style: normal; color: rgba(255, 255, 255, 0.45); }
+.mm-card-rows button span { font-size: 11px; color: rgba(255, 255, 255, 0.4); }
+.mm-card-rows a:hover, .mm .mm-card-rows button:hover { color: #e6d264; }
+
+.mm-card-gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
+.mm-card-gallery.is-one { grid-template-columns: 1fr; }
+.mm-card-gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; background: #f3f2ef; display: block; }
+.mm-card-gallery.is-one img { aspect-ratio: 4 / 3; }
+
+/* footer: what's next on the left, a pill on the right */
+.mm-card-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px 14px 22px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mm-card-foot:empty { display: none; }
+.mm-card-foot-name { display: flex; flex-direction: column; min-width: 0; font-size: 13.5px; color: #fff; }
+.mm-card-foot-name small { font-size: 10.5px; color: rgba(255, 255, 255, 0.42); }
+.mm-card-foot-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm .mm-card-pill {
+  flex-shrink: 0; height: 38px; padding: 0 16px; border-radius: 999px; cursor: pointer;
+  background: transparent; border: 1px solid rgba(255, 255, 255, 0.22); color: #fff;
+  font: inherit; font-size: 12.5px; white-space: nowrap;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+.mm .mm-card-pill:hover { background: #fff; color: #0b0b0b; border-color: #fff; }
+
+/* comments, dark to match */
+.mm-card .mm-comments { margin-top: 4px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.mm-card .mm-comments-head { color: rgba(255, 255, 255, 0.5); }
+.mm-card .mm-comments-head i { color: rgba(255, 255, 255, 0.35); }
+.mm-card .mm-comment-form input, .mm-card .mm-comment-form textarea {
+  background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.12); color: #fff; font-family: inherit;
+}
+.mm-card .mm-comment-form input::placeholder, .mm-card .mm-comment-form textarea::placeholder { color: rgba(255, 255, 255, 0.35); }
+.mm-card .mm-comment-form input:focus, .mm-card .mm-comment-form textarea:focus { border-color: rgba(255, 255, 255, 0.5); }
+.mm .mm-card .mm-comment-form button { background: #fff; color: #0b0b0b !important; }
+.mm .mm-card .mm-comment-form button:hover:not(:disabled) { background: #e6d264; }
+.mm-card .mm-comment-form small, .mm-card .mm-comment-empty { color: rgba(255, 255, 255, 0.4); }
+.mm-card .mm-comment-as { color: rgba(255, 255, 255, 0.55); }
+.mm-card .mm-comment-as b, .mm-card .mm-comment-meta b { color: #fff; }
+.mm-card .mm-comment-list li { background: rgba(255, 255, 255, 0.06); }
+.mm-card .mm-comment-meta { color: rgba(255, 255, 255, 0.4); }
+.mm-card .mm-comment-body { color: rgba(255, 255, 255, 0.85); }
+.mm-card .mm-comment-error { color: #ffb59c; }
+
+/* ---------- responsive ----------
+   Laptops and wide tablets keep the sidebar pill. Narrow tablets and
+   phones (900px and under) get the whole width for the map, a slim bar
+   at the top, and the same pill (lights, sentence, button) opening over
+   the map when tapped. */
+@media (max-width: 900px) {
+  .mm-body { flex-direction: column; }
+  .mm-panel {
+    width: auto; padding: 12px 14px 0; flex-direction: row; align-items: center; gap: 10px;
+    transition: none;
+  }
+  .mm-back { position: static !important; flex-shrink: 0; }
+
+  /* folded to a slim bar */
+  .mm-panel[data-collapsed="true"] .mm-pill { flex: 1; min-width: 0; border-radius: 999px; }
+  .mm-panel[data-collapsed="true"] .mm-pill-body { display: none; }
+  .mm-panel[data-collapsed="true"] .mm-pill::after { display: none; }
+  .mm-pill-mini {
+    display: flex; align-items: center; gap: 10px; padding: 7px 7px 7px 12px; position: relative; z-index: 1;
+    font-family: "Neue Haas Grotesk Display Pro", "Inter Tight", var(--mm-sans); font-size: 14px; font-weight: 400; color: #fff;
+  }
+  .mm .mm-pill-mini button {
+    margin-left: auto; border: 0; border-radius: 999px; padding: 8px 15px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.92); color: #2a211c; font-size: 12px; font-weight: 600;
+  }
+
+  /* opened: the same pill as on a laptop, over the map */
+  .mm-panel[data-collapsed="false"] { position: absolute; inset: 0; z-index: 6; padding: 14px; flex-direction: column; align-items: center; }
+  .mm-panel[data-collapsed="false"] .mm-back { display: none; }
+  .mm-panel[data-collapsed="false"] .mm-pill {
+    flex: 1; width: 100%; max-width: 420px; border-radius: 999px; display: flex; flex-direction: column;
+  }
+  .mm-panel[data-collapsed="false"] .mm-pill-body { height: auto; flex: 1; min-height: 0; }
+  /* only the close button stays from the bar, tucked into the top corner */
+  .mm-panel[data-collapsed="false"] .mm-pill-mini {
+    position: absolute; top: 50%; right: 0; left: 0; padding: 0; justify-content: center; pointer-events: none;
+    top: auto; bottom: 10px;
+  }
+  .mm-panel[data-collapsed="false"] .mm-pill-mini > :not(button) { display: none; }
+  .mm-panel[data-collapsed="false"] .mm-pill-mini button {
+    margin: 0; pointer-events: auto; background: transparent; color: rgba(255, 255, 255, 0.75);
+    font-weight: 400; padding: 6px 12px;
+  }
+  .mm-panel[data-collapsed="false"] .mm-pill-body { padding-bottom: calc(var(--edge) + 18px); }
+
+  .mm-pill { --disc: 128px; }
+  .mm-dock { position: fixed; left: 16px; bottom: 16px; --disc: 96px; }
+  /* hidden but still holding its row, so the map below doesn't jump up */
+  .mm-panel[data-docked="true"] .mm-pill { visibility: hidden; }
+
+  .mm-foot { right: 14px; bottom: 14px; }
+}
+@media (max-width: 640px) {
+  .mm-legend, .mm-legend + .mm-foot-rule { display: none; }
+  .mm-foot { padding-left: 10px; gap: 10px; }
+  .mm-dock ~ * .mm-foot { right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mm { transition: none; }
+  .mm-mote, .mm-card, .mm-orbit span, .mm-orbit.is-lit span, .mm-pill:hover .mm-orbit span, .mm-blank.is-missing { animation: none !important; }
+  .mm-orbit.is-lit span { background: #e6d264; box-shadow: 0 0 10px rgba(230, 210, 100, 0.5); }
+  .mm-world.is-gliding, .mm-panel, .mm-pill, .mm-dock { transition: none !important; }
+}

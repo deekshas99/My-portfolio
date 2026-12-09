@@ -1,4 +1,5 @@
-import { BufferGeometry, Float32BufferAttribute, Matrix3, Matrix4, Vector3 } from 'three';
+import { BufferGeometry, CatmullRomCurve3, Float32BufferAttribute, Matrix3, Matrix4, Quaternion, TubeGeometry, Vector3 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Deterministic layout: the same garden grows on every visit. */
 export type Random = () => number;
@@ -13,8 +14,10 @@ export function makeRandom(seed: number): Random {
 }
 
 type Point = [number, number, number];
-export type MeshData = { position: number[]; normal: number[]; uv: number[]; sway: number[]; tint: number[]; seed: number[]; index: number[] };
-export const meshData = (): MeshData => ({ position: [], normal: [], uv: [], sway: [], tint: [], seed: [], index: [] });
+/** `lift` is each vertex's height above its own plant's root, so root-to-tip
+    shading survives plants that grow sideways or hang down. */
+export type MeshData = { position: number[]; normal: number[]; uv: number[]; sway: number[]; tint: number[]; seed: number[]; lift: number[]; index: number[] };
+export const meshData = (): MeshData => ({ position: [], normal: [], uv: [], sway: [], tint: [], seed: [], lift: [], index: [] });
 
 /** Parametric strip. Normals come from the surface itself, so leaves catch light
     along their curl, and the uv grid is what the glyph surface is drawn into. */
@@ -38,6 +41,7 @@ function addSurface(mesh: MeshData, cols: number, rows: number, tint: number, st
       mesh.sway.push(Math.pow(Math.max(0, p[1]), 1.35) * stiffness);
       mesh.tint.push(tint);
       mesh.seed.push(seed);
+      mesh.lift.push(p[1]);
     }
   }
   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
@@ -47,7 +51,7 @@ function addSurface(mesh: MeshData, cols: number, rows: number, tint: number, st
 }
 
 const bakePoint = new Vector3(), bakeNormal = new Vector3(), bakeBasis = new Matrix3();
-function bake(target: MeshData, local: MeshData, matrix: Matrix4, swayScale = 1, tintShift = 0, seedShift = 0) {
+function bake(target: MeshData, local: MeshData, matrix: Matrix4, swayScale = 1, tintShift = 0, seedShift = 0, liftScale = swayScale) {
   const offset = target.position.length / 3;
   bakeBasis.getNormalMatrix(matrix);
   for (let i = 0; i < local.position.length; i += 3) {
@@ -55,6 +59,7 @@ function bake(target: MeshData, local: MeshData, matrix: Matrix4, swayScale = 1,
     bakeNormal.set(local.normal[i], local.normal[i + 1], local.normal[i + 2]).applyMatrix3(bakeBasis).normalize();
     target.position.push(bakePoint.x, bakePoint.y, bakePoint.z);
     target.normal.push(bakeNormal.x, bakeNormal.y, bakeNormal.z);
+    target.lift.push(local.position[i + 1] * liftScale);
   }
   for (let i = 0; i < local.sway.length; i++) {
     target.sway.push(local.sway[i] * swayScale);
@@ -73,6 +78,7 @@ export function toGeometry(mesh: MeshData): BufferGeometry {
   geometry.setAttribute('aSway', new Float32BufferAttribute(mesh.sway, 1));
   geometry.setAttribute('aTint', new Float32BufferAttribute(mesh.tint, 1));
   geometry.setAttribute('aSeed', new Float32BufferAttribute(mesh.seed, 1));
+  geometry.setAttribute('aLift', new Float32BufferAttribute(mesh.lift, 1));
   geometry.setIndex(mesh.index);
   geometry.computeBoundingSphere();
   return geometry;
@@ -293,6 +299,320 @@ export function buildGarden(mobile: boolean): GardenGeometry {
 }
 
 /* ----------------------------------------------------------------
+   the garland
+   A twisted trunk of brown, iced bark with moss and sprigs growing on it,
+   cradling the heading and slide pill from below: down the left side, a
+   long rolling run beneath the pill, and a short climb on the right to a
+   level run out to the edge.
+   Built in a camera-facing frame (metres, +z toward the viewer) sized for a
+   view 2.4 m tall either side of centre; Undergrowth keeps it in front of the
+   camera and scales it to the viewport.
+---------------------------------------------------------------- */
+
+export const GARLAND_HALF_HEIGHT = 2.4, GARLAND_HALF_WIDTH = 3.84;
+
+const garlandPath = new CatmullRomCurve3([
+  // Traced from the line drawn over the page on a wide (about 2.1:1) screen,
+  // where the frame shows roughly x ±5 and y ±2.4.
+  // In at the upper left, falling steeply down the left side...
+  new Vector3(-5.6, 1.55, -.3), new Vector3(-4.8, 1.3, -.1), new Vector3(-4.1, .9, .1),
+  new Vector3(-3.5, -.1, .1), new Vector3(-2.8, -.9, 0),
+  // ...a long, gently rolling run along the bottom, under the slide pill...
+  new Vector3(-2, -1.38, -.2), new Vector3(-1.1, -1.5, -.3), new Vector3(-.3, -1.25, -.4),
+  new Vector3(.4, -1.28, -.4), new Vector3(1.15, -1.5, -.3), new Vector3(1.75, -1.4, -.1),
+  // ...a short climb on the right to the pill's height, a level run out to
+  // the edge, and a lift away off the right side.
+  new Vector3(2.15, -.7, .1), new Vector3(2.6, -.25, .1), new Vector3(3.3, -.1, 0),
+  new Vector3(4, -.25, -.1), new Vector3(4.55, -.25, -.2), new Vector3(4.95, .3, -.3),
+  new Vector3(5.6, 1.1, -.5),
+], false, 'centripetal');
+
+const yAxis = new Vector3(0, 1, 0), turn = new Quaternion(), align = new Quaternion();
+const unit = new Vector3(1, 1, 1);
+
+/** The trunk's frame at t: `up` is the side that faces the sky, `side` the
+    side that faces the viewer. */
+function trunkFrame(t: number) {
+  const centre = garlandPath.getPointAt(t, new Vector3());
+  const along = garlandPath.getTangentAt(t, new Vector3());
+  const up = yAxis.clone().addScaledVector(along, -along.dot(yAxis)).normalize();
+  const side = new Vector3().crossVectors(along, up).normalize();
+  return { centre, along, up, side };
+}
+
+/** Thicker through the middle, slimmer where it leaves the frame. */
+const trunkRadius = (t: number) => .16 + .06 * Math.sin(Math.PI * t);
+
+/** Moss grows in patches, so stretches of bare bark show between them. */
+const mossy = (t: number) => Math.sin(t * 37) * .6 + Math.sin(t * 91 + 1.3) * .4 > -.2;
+
+type Facing = 'top' | 'around' | 'hang';
+
+/** A root on the trunk's skin. Moss sits on the sky side, sprigs stand up off
+    it or hang beneath, and the plant grows straight out of the bark. */
+function trunkSpot(r: Random, facing: Facing) {
+  let t = r();
+  if (facing === 'top') for (let i = 0; i < 6 && !mossy(t); i++) t = r();
+  const { centre, up, side } = trunkFrame(t);
+  // 'top' wraps over the crown and down the face toward the viewer, where moss shows.
+  const angle = facing === 'top' ? (r() - .35) * 3.4
+    : facing === 'hang' ? Math.PI + (r() - .5) * 1.5
+    : r() * Math.PI * 2;
+  const outward = up.clone().multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle)).normalize();
+  const position = centre.clone().addScaledVector(outward, trunkRadius(t) * .8);
+  align.setFromUnitVectors(yAxis, outward);
+  turn.setFromAxisAngle(yAxis, r() * Math.PI * 2);
+  return { position, rotation: align.clone().multiply(turn) };
+}
+
+function trunkPlace(r: Random, grow: (r: Random) => MeshData, into: MeshData, facing: Facing, base: number, vary: number) {
+  const { position, rotation } = trunkSpot(r, facing);
+  const scale = base + r() * vary;
+  const matrix = new Matrix4().compose(position, rotation, unit.clone().multiplyScalar(scale));
+  bake(into, grow(r), matrix, scale, (r() - .5) * .42, Math.floor(r() * 64));
+}
+
+/* ----------------------------------------------------------------
+   growth on the trunk
+   Read as a few clear masses rather than a fuzz of blades: rounded moss
+   cushions packed together, heather sprigs beaded with florets, and small
+   mushrooms tucked along the sides.
+---------------------------------------------------------------- */
+
+/** One lumpy moss cushion: a squashed dome with a knobbly surface, its rim
+    tucked just under the bark. Unit radius; placed at moss scale. */
+function mossCushion(r: Random): MeshData {
+  const mesh = meshData();
+  const p1 = r() * 6, p2 = r() * 6, p3 = r() * 6, squash = .55 + r() * .25;
+  addSurface(mesh, 14, 8, .2 + r() * .3, .12, (u, v) => {
+    const az = u * Math.PI * 2, pol = (1 - v) * (Math.PI / 2 + .25);
+    const lump = 1 + .14 * Math.sin(az * 5 + p1) * Math.sin(pol * 4 + p2) + .07 * Math.sin(az * 11 + p3) * Math.sin(pol * 9);
+    return [Math.sin(pol) * Math.cos(az) * lump, Math.cos(pol) * squash * lump, Math.sin(pol) * Math.sin(az) * lump];
+  }, 3 + Math.floor(r() * 12));
+  return mesh;
+}
+
+/** A packed bed of cushions, large in the middle, small at the edges. */
+function mossBed(r: Random): MeshData {
+  const mesh = meshData();
+  const count = 3 + Math.floor(r() * 4);
+  for (let i = 0; i < count; i++) {
+    const a = r() * Math.PI * 2, d = i === 0 ? 0 : .5 + r() * .7;
+    const s = i === 0 ? 1 : .45 + r() * .45;
+    bake(mesh, mossCushion(r), transform(Math.cos(a) * d, -.1, Math.sin(a) * d, s, r() * Math.PI * 2), 1, 0, 0);
+  }
+  return mesh;
+}
+
+/** A heather sprig: a fine stem beaded along its upper half with small round
+    florets, thickest a little below the tip. The florets go to the bloom layer. */
+function heatherSprig(r: Random): { stem: MeshData; florets: MeshData } {
+  const stem = meshData(), florets = meshData();
+  const height = .3 + r() * .28, lean = (r() - .5) * .22, curl = (r() - .5) * .12;
+  const spine = (t: number): Point => [lean * t * t, height * t, curl * t * t];
+  addSurface(stem, 1, 6, .1 + r() * .15, 1, (u, v) => {
+    const s = u * 2 - 1, p = spine(v);
+    return [p[0] + s * .004, p[1], p[2]];
+  }, 23);
+  const count = 34 + Math.floor(r() * 26);
+  for (let i = 0; i < count; i++) {
+    const t = .42 + Math.pow(r(), .8) * .58;
+    const base = spine(t);
+    const reach = .034 * Math.sin(Math.PI * Math.min(1, (t - .38) / .66)) * (.5 + r() * .7);
+    const a = r() * Math.PI * 2, size = .007 + r() * .006;
+    const c: Point = [base[0] + Math.cos(a) * reach, base[1] + (r() - .5) * .02, base[2] + Math.sin(a) * reach];
+    addSurface(florets, 4, 3, .4 + r() * .6, 1, (u, v) => {
+      const az = u * Math.PI * 2, pol = v * Math.PI;
+      return [c[0] + Math.sin(pol) * Math.cos(az) * size, c[1] - Math.cos(pol) * size, c[2] + Math.sin(pol) * Math.sin(az) * size];
+    }, 29 + (i % 9));
+  }
+  return { stem, florets };
+}
+
+/** A small mushroom: a slender, slightly bent stalk and a smooth domed cap. */
+function mushroom(r: Random): MeshData {
+  const mesh = meshData();
+  const height = .08 + r() * .1, lean = (r() - .5) * .05, cap = .025 + r() * .03, rise = .35 + r() * .35;
+  addSurface(mesh, 6, 4, .08, .5, (u, v) => {
+    const az = u * Math.PI * 2, w = .005 * (1.2 - v * .4);
+    return [lean * v * v + Math.cos(az) * w, height * v, Math.sin(az) * w];
+  }, 7);
+  addSurface(mesh, 12, 4, .3 + r() * .3, .5, (u, v) => {
+    const az = u * Math.PI * 2, pol = (1 - v) * Math.PI / 2;
+    const flare = 1 + .12 * (1 - v);
+    return [lean + Math.sin(pol) * Math.cos(az) * cap * flare, height + Math.cos(pol) * cap * rise - cap * .15, Math.sin(pol) * Math.sin(az) * cap * flare];
+  }, 17);
+  return mesh;
+}
+
+/** Place a plant on the trunk; `lift` stretches its root-to-tip shading so
+    even a low cushion turns from white at the bark to blue at the crown. */
+function trunkGrow(r: Random, mesh: MeshData, into: MeshData, facing: Facing, scale: number, lift: number) {
+  const { position, rotation } = trunkSpot(r, facing);
+  const matrix = new Matrix4().compose(position, rotation, unit.clone().multiplyScalar(scale));
+  bake(into, mesh, matrix, scale, (r() - .5) * .3, Math.floor(r() * 64), lift);
+}
+
+export function buildGarland(mobile: boolean): GardenGeometry {
+  const r = makeRandom(20261129);
+  const density = mobile ? .45 : 1;
+  const foliage = meshData(), blooms = meshData(), backdrop = meshData();
+  const many = (n: number) => Math.round(n * density);
+
+  // Moss: packed cushion beds over the crown and face of the bark, in patches.
+  for (let i = 0; i < many(700); i++) trunkGrow(r, mossBed(r), foliage, 'top', .08 + r() * .07, .55);
+
+  // Heather: beaded sprigs rising out of the moss in drifts, a few trailing below.
+  for (let i = 0; i < many(330); i++) {
+    const { position, rotation } = trunkSpot(r, r() < .8 ? 'top' : 'hang');
+    const scale = .55 + r() * .5;
+    const matrix = new Matrix4().compose(position, rotation, unit.clone().multiplyScalar(scale));
+    const sprig = heatherSprig(r);
+    bake(foliage, sprig.stem, matrix, scale);
+    bake(blooms, sprig.florets, matrix, scale, (r() - .5) * .5, Math.floor(r() * 64));
+  }
+
+  // Mushrooms in small troops along the sides.
+  for (let i = 0; i < many(70); i++) {
+    const troop = 2 + Math.floor(r() * 4);
+    const { position, rotation } = trunkSpot(r, 'around');
+    for (let k = 0; k < troop; k++) {
+      const scale = .7 + r() * .6;
+      const offset = new Vector3((r() - .5) * .06, 0, (r() - .5) * .06).applyQuaternion(rotation);
+      const matrix = new Matrix4().compose(position.clone().add(offset), rotation, unit.clone().multiplyScalar(scale));
+      bake(foliage, mushroom(r), matrix, scale, (r() - .5) * .3, Math.floor(r() * 64), 1.4);
+    }
+  }
+
+  // A few ferns and trailing sprigs to break the line.
+  for (let i = 0; i < many(70); i++) trunkPlace(r, fernClump, foliage, 'around', .26, .16);
+  for (let i = 0; i < many(70); i++) trunkPlace(r, umbelPlant, foliage, 'hang', .55, .4);
+
+  return { foliage: toGeometry(foliage), blooms: toGeometry(blooms), backdrop: toGeometry(backdrop) };
+}
+
+/** A tube that narrows from root to tip, so a climber reads as grown, not cut. */
+function taperedTube(curve: CatmullRomCurve3, segments: number, rootRadius: number, tipRadius: number, sides: number): BufferGeometry {
+  const { normals, binormals } = curve.computeFrenetFrames(segments, false);
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
+  const point = new Vector3(), dir = new Vector3();
+  for (let i = 0; i <= segments; i++) {
+    const s = i / segments;
+    curve.getPointAt(s, point);
+    const radius = rootRadius + (tipRadius - rootRadius) * Math.pow(s, .8);
+    for (let j = 0; j <= sides; j++) {
+      const a = (j / sides) * Math.PI * 2;
+      dir.copy(normals[i]).multiplyScalar(Math.cos(a)).addScaledVector(binormals[i], Math.sin(a)).normalize();
+      position.push(point.x + dir.x * radius, point.y + dir.y * radius, point.z + dir.z * radius);
+      normal.push(dir.x, dir.y, dir.z);
+      uv.push(s, j / sides);
+    }
+  }
+  for (let i = 0; i < segments; i++) for (let j = 0; j < sides; j++) {
+    const a = i * (sides + 1) + j, b = a + sides + 1;
+    index.push(a, b, a + 1, a + 1, b, b + 1);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(normal, 3));
+  geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index);
+  return geometry;
+}
+
+/** The trunk: several strands of bark twisted round one another along the S,
+    and brown climbers growing off it. */
+export function buildTrunk(mobile: boolean): BufferGeometry {
+  const r = makeRandom(20261130);
+  const steps = mobile ? 160 : 320;
+  const parts: BufferGeometry[] = [];
+
+  const helix = (count: number, turns: number, phase: number, reach: number, from = 0, to = 1) => {
+    const points: Vector3[] = [];
+    for (let i = 0; i <= count; i++) {
+      const t = from + (to - from) * (i / count);
+      const { centre, up, side } = trunkFrame(t);
+      const a = t * turns * Math.PI * 2 + phase;
+      points.push(centre.addScaledVector(up, Math.cos(a) * trunkRadius(t) * reach).addScaledVector(side, Math.sin(a) * trunkRadius(t) * reach));
+    }
+    return new CatmullRomCurve3(points);
+  };
+
+  // A solid heart, then five strands twisting slowly round it, like an old
+  // branch rather than a tight rope.
+  parts.push(new TubeGeometry(garlandPath, steps, .15, 12, false));
+  for (let k = 0; k < 5; k++) {
+    parts.push(new TubeGeometry(helix(steps, 2.6 + (k % 3) * .5, (k / 5) * Math.PI * 2, .42 + r() * .12), steps, .1 + r() * .03, 9, false));
+  }
+  // Climbers: wiry brown vines that belong to the trunk. Some wind round it,
+  // some leave it and loop back on underneath, a few arch up over it, and the
+  // rest hang free and curl at the tip. All taper from root to tip.
+  const count = (n: number) => (mobile ? Math.ceil(n / 2) : n);
+  const skin = (t: number, angle: number) => {
+    const { centre, along, up, side } = trunkFrame(t);
+    const out = up.clone().multiplyScalar(Math.cos(angle)).addScaledVector(side, Math.sin(angle));
+    return { point: centre.addScaledVector(out, trunkRadius(t) * .95), along, up, side };
+  };
+
+  for (let k = 0; k < count(4); k++) {
+    const from = r() * .6, to = Math.min(1, from + .2 + r() * .3);
+    parts.push(taperedTube(helix(160, 18 + r() * 8, r() * 6, 1.06, from, to), 160, .02, .007, 5));
+  }
+
+  for (let k = 0; k < count(14); k++) {
+    const t0 = .04 + r() * .84, t1 = Math.min(.99, t0 + .04 + r() * .09);
+    const a0 = Math.PI * (.55 + r() * .4), a1 = Math.PI * (.55 + r() * .4);
+    const sag = .22 + r() * .5, sway = (r() - .5) * .16, phase = r() * 6;
+    const points: Vector3[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const s = i / 8;
+      const { point, up, side } = skin(t0 + (t1 - t0) * s, a0 + (a1 - a0) * s);
+      points.push(point.addScaledVector(up, -Math.sin(Math.PI * s) * sag).addScaledVector(side, Math.sin(Math.PI * s) * sway + Math.sin(s * 9 + phase) * .025));
+    }
+    parts.push(taperedTube(new CatmullRomCurve3(points), 70, .017, .01, 5));
+  }
+
+  for (let k = 0; k < count(5); k++) {
+    const t0 = .08 + r() * .8, t1 = Math.min(.98, t0 + .05 + r() * .07);
+    const rise = .25 + r() * .35, phase = r() * 6;
+    const points: Vector3[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const s = i / 8;
+      const { point, up, side } = skin(t0 + (t1 - t0) * s, (r() - .5) * .3);
+      points.push(point.addScaledVector(up, Math.sin(Math.PI * s) * rise).addScaledVector(side, Math.sin(s * 7 + phase) * .04));
+    }
+    parts.push(taperedTube(new CatmullRomCurve3(points), 60, .014, .008, 5));
+  }
+
+  for (let k = 0; k < count(18); k++) {
+    const t = .05 + r() * .9;
+    const { point: root, along, up, side } = skin(t, Math.PI * (.7 + r() * .6));
+    const fall = .35 + r() * .9, drift = (r() - .5) * .5, p1 = r() * 6, p2 = r() * 6;
+    const points: Vector3[] = [];
+    for (let i = 0; i <= 10; i++) {
+      const s = i / 10;
+      points.push(root.clone()
+        .addScaledVector(along, drift * s + Math.sin(s * 5 + p1) * .05)
+        .addScaledVector(up, -fall * s)
+        .addScaledVector(side, Math.sin(s * 4 + p2) * .07));
+    }
+    // A tight curl at the tip, winding inward like a tendril feeling for a hold.
+    const tip = points[points.length - 1], hand = r() < .5 ? -1 : 1;
+    for (let i = 1; i <= 10; i++) {
+      const a = (i / 10) * Math.PI * 3, radius = .07 * (1 - i / 12);
+      points.push(tip.clone()
+        .addScaledVector(along, hand * (Math.sin(a) * radius))
+        .addScaledVector(up, (1 - Math.cos(a)) * radius * .9 - .02 * i / 10));
+    }
+    parts.push(taperedTube(new CatmullRomCurve3(points), 90, .015, .0025, 5));
+  }
+
+  const trunk = mergeGeometries(parts);
+  parts.forEach(p => p.dispose());
+  return trunk;
+}
+
+/* ----------------------------------------------------------------
    message flowers
 ---------------------------------------------------------------- */
 
@@ -311,6 +631,7 @@ export function createStemGeometry(height: number, lean: number): BufferGeometry
       mesh.sway.push(Math.pow(v, 1.5));
       mesh.tint.push(.18);
       mesh.seed.push(41);
+      mesh.lift.push(y);
     }
   }
   for (let j = 0; j < rows; j++) for (let i = 0; i < sides; i++) {
@@ -486,11 +807,26 @@ export function createSkeletonStemGeometry(height: number, lean: number): Buffer
   return done();
 }
 
-/** Where each message flower stands. Index 0 is the host, nearest the camera. */
-export function flowerPosition(index: number, mobile: boolean): Vector3 {
-  const desktop: [number, number][] = [[-1.1, 1.9], [2.2, .7], [-3.1, -.4], [3.9, -1.9], [-4.9, -2.6], [.9, -3.2], [-1.7, -4.4], [5.3, -4.9]];
-  const small: [number, number][] = [[-.7, 1.9], [1.6, .3], [-2, -1.5], [2.2, -3.2]];
+/** Where each message flower stands, and how large. Blossoms are even indices,
+    seed heads odd. They are spread over the whole frame at very different
+    depths, like the poppies in a still life: small blooms at the upper
+    right, low on the left and far off by the pill, with slender seed heads
+    standing between. None comes close enough to crowd the view.
+    Each spot is [x, y, z, scale]; y raises or sinks the flower so its head
+    lands where it should in frame. */
+export function flowerSpot(index: number, mobile: boolean): { position: Vector3; scale: number } {
+  const desktop: [number, number, number, number][] = [
+    [3.9, .8, .5, .5],       // blossom: small, upper right
+    [4.5, -.4, -2, .9],      // seed head: far right, mid height
+    [-3.65, -1.75, 1, .48],  // blossom: small, low on the left
+    [-4.4, .45, 1, .85],     // seed head: upper left
+    [-4.4, -.4, -4, .5],     // blossom: small and far, left of the pill
+    [1.4, -1.6, 2.2, .7],    // seed head: low, right of centre
+    [5.4, -1, -6, .45],      // blossom: distant, right
+    [-1.6, -1.2, -5, .75],   // seed head: distant, left of centre
+  ];
+  const small: [number, number, number, number][] = [[-1.7, 0, 1.9, .5], [1.9, 0, .3, .84], [-2.6, 0, -1.5, .58], [2.8, 0, -3.2, .9]];
   const spots = mobile ? small : desktop;
-  const spot = spots[index % spots.length];
-  return new Vector3(spot[0], 0, spot[1]);
+  const [x, y, z, scale] = spots[index % spots.length];
+  return { position: new Vector3(x, y, z), scale };
 }

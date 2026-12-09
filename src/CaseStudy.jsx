@@ -15,67 +15,53 @@ function chapterName(chapter) {
   return chapter.visualCount > 1 ? `${title} · ${chapter.visualIndex + 1}` : title;
 }
 
-function ChapterNavigation({ chapters, index, goTo, onFinish, indexOpen, setIndexOpen, navigationRef, triggerRef }) {
-  const last = index === chapters.length - 1;
-  const currentName = chapterName(chapters[index]);
-
-  const chooseSlide = id => {
-    triggerRef.current?.focus({ preventScroll: true });
-    goTo(chapters.findIndex(chapter => chapter.id === id));
-  };
-
+/* The last page. The two light panels lift away and one black page rises in
+   their place, holding everything: the way back, an invitation to work
+   together, and the other case studies (see .cs-finale in the CSS). */
+function Finale({ titleId, active, studies, projectTitle, onOpen, onContact, onBack, onFinish }) {
   return (
-    <div className="cs-navigation-dock" ref={navigationRef}>
-      <div className="cs-chapter-navigation">
-        <nav className="cs-chapter-controls" aria-label="Slide navigation">
-          <button className="cs-step" type="button" onClick={() => goTo(index - 1)} disabled={index === 0}>Previous</button>
-          <button
-            ref={triggerRef}
-            className="cs-index bl-index-copper"
-            type="button"
-            aria-label={`Slide index: ${currentName}`}
-            aria-expanded={indexOpen}
-            aria-controls="case-study-slide-index"
-            onClick={() => setIndexOpen(!indexOpen)}
-          >
-            <span className="bl-index-sheen" aria-hidden="true" />
-            <span className="bl-index-pit" data-lit="true" aria-hidden="true" />
-            <span className="cs-index-name">{currentName}</span>
-          </button>
-          <button className="cs-step" type="button" onClick={last ? onFinish : () => goTo(index + 1)}>{last ? 'Finish' : 'Next'}</button>
-        </nav>
-        <progress className="cs-chapter-progress" value={index + 1} max={chapters.length} aria-label="Case study progress" />
-        {indexOpen && (
-          <nav className="cs-index-panel bl-index-copper" id="case-study-slide-index" aria-label="Slide index">
-            <span className="bl-index-sheen" aria-hidden="true" />
-            <div className="bl-float-index-label">Index</div>
-            <CaseStudyIndexRows
-              items={chapters.map(chapter => ({ id: chapter.id, name: chapterName(chapter) }))}
-              activeId={chapters[index].id}
-              onSelect={chooseSlide}
-              vertical
-            />
-          </nav>
-        )}
+    <section className="cs-finale" aria-labelledby={titleId} inert={active ? undefined : true}>
+      {onBack && <div className="cs-finale-bar">
+        <button type="button" className="cs-finale-nav" onClick={onBack}>
+          <i aria-hidden="true">←</i> {projectTitle}
+        </button>
+        <button type="button" className="cs-finale-nav" onClick={onFinish}>Finish</button>
+      </div>}
+      <div className="cs-finale-body">
+        <h2 id={titleId} className="cs-finale-title">
+          Let's make <span>the next one</span> together
+        </h2>
+        <p className="cs-finale-line">
+          Brand identity, digital product and the occasional room. Tell me what you are building.
+        </p>
+        <button type="button" className="cs-finale-contact" onClick={onContact}>
+          <img src="/headshot.jpg" alt="" />
+          <span>Get in touch</span>
+          <i aria-hidden="true">→</i>
+        </button>
+      {studies.length > 0 && <div className="cs-finale-more">
+        <span className="cs-finale-more-label">More case studies</span>
+        <ul>
+          {studies.map(({ project, image }) => (
+            <li key={project.id}>
+              <button type="button" className="cs-finale-study" onClick={() => onOpen(project)}
+                style={{ '--study-accent': project.accent }}>
+                <span className="cs-finale-study-img">
+                  {image && <img {...getCaseStudyImageProps(image)} alt="" loading="lazy" decoding="async" />}
+                </span>
+                <span className="cs-finale-study-text">
+                  <span>{project.title}</span>
+                  {project.role && <span>{project.role}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>}
       </div>
-    </div>
+    </section>
   );
 }
-
-const RelatedStudies = memo(function RelatedStudies({ studies, onOpen }) {
-  return (
-    <div className="cs-related-grid">
-      {studies.map(({ project, image }) => (
-        <button type="button" className="cs-study-tile" key={project.id} onClick={() => onOpen(project)}
-          style={{ '--study-accent': project.accent }}>
-          {image && <img {...getCaseStudyImageProps(image)} alt="" loading="lazy" decoding="async" />}
-          <span className="cs-study-name">{project.title}</span>
-          {project.role && <span className="cs-study-role">{project.role}</span>}
-        </button>
-      ))}
-    </div>
-  );
-});
 
 function ChapterBlock({ block }) {
   if (block.type === 'list') {
@@ -113,21 +99,21 @@ function Overview({ project, chapter }) {
   </>;
 }
 
-const ChapterVisual = memo(function ChapterVisual({ project, chapter, eager, priority, onExpand }) {
+const ChapterVisual = memo(function ChapterVisual({ project, chapter, eager, priority, renderContact }) {
   const caption = chapter.visualCount > 1 ? `${chapter.label}, visual ${chapter.visualIndex + 1}` : chapter.label;
 
   return (
-    <figure className={`cs-visual${chapter.overview ? ' cs-visual-cover' : ''}${!chapter.image ? ' cs-visual-empty' : ''}`}>
+    <figure className={`cs-visual${chapter.overview ? ' cs-visual-cover' : ''}${chapter.spread ? ' cs-visual-fill' : ''}${!chapter.image ? ' cs-visual-empty' : ''}`}>
       {chapter.image && <>
         <img {...getCaseStudyImageProps(chapter.image)} alt={`${project.title} — ${caption}`} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={priority} />
-        <button type="button" className="cs-expand" onClick={event => onExpand(event, chapter)} aria-label={`Enlarge ${caption} image`}>View image</button>
+        {renderContact && <span className="cs-visual-contact-slot">{renderContact()}</span>}
       </>}
       <figcaption><span>{chapter.label}</span><span>{project.title}</span></figcaption>
     </figure>
   );
 });
 
-export default function CaseStudy({ project, onClose, onOpen, relatedStudies, renderActions }) {
+export default function CaseStudy({ project, onClose, onOpen, onContact, relatedStudies, renderActions, renderContact }) {
   const chapters = useMemo(() => [...buildCaseStudyChapters(project), relatedChapter], [project]);
   const [active, setActive] = useState(0);
   const [continuous, setContinuous] = useState(() => window.matchMedia(narrowViewport).matches);
@@ -430,28 +416,47 @@ export default function CaseStudy({ project, onClose, onOpen, relatedStudies, re
 
   const slideState = index => active === index ? 'active' : motion?.previous === index ? 'outgoing' : 'inactive';
 
+  const currentName = chapterName(chapters[active]);
+  const chooseSlide = id => {
+    indexTriggerRef.current?.focus({ preventScroll: true });
+    goTo(chapters.findIndex(chapter => chapter.id === id));
+  };
+
   const header = (
     <header className="cs-topbar">
       {renderActions(closeRef)}
-      <span className="cs-wordmark">
-        <span className="cs-wordmark-name">{project.wordmark || project.title}</span>
-        <span className="cs-star" aria-hidden="true">✳</span>
-      </span>
+      <div className="cs-menu-dock" ref={navigationRef}>
+        <button
+          ref={indexTriggerRef}
+          className="cs-index cs-menu bl-index-copper"
+          type="button"
+          aria-label={`Slide index: ${currentName}`}
+          aria-expanded={indexOpen}
+          aria-controls="case-study-slide-index"
+          onClick={() => setIndexOpen(!indexOpen)}
+        >
+          <span className="bl-index-sheen" aria-hidden="true" />
+          {/* the project's name sits where the star was, ahead of the chapter */}
+          <span className="cs-index-project">{project.wordmark || project.title}</span>
+          <span className="cs-index-sep" aria-hidden="true" />
+          <span className="cs-index-name">{currentName}</span>
+        </button>
+        {indexOpen && (
+          <nav className="cs-index-panel cs-menu-panel bl-index-copper" id="case-study-slide-index" aria-label="Slide index">
+            <span className="bl-index-sheen" aria-hidden="true" />
+            <div className="bl-float-index-label">Index</div>
+            <CaseStudyIndexRows
+              items={chapters.map(chapter => ({ id: chapter.id, name: chapterName(chapter) }))}
+              activeId={chapters[active].id}
+              onSelect={chooseSlide}
+              vertical
+            />
+          </nav>
+        )}
+      </div>
     </header>
   );
 
-  const navigation = (
-    <ChapterNavigation
-      chapters={chapters}
-      index={active}
-      goTo={goTo}
-      onFinish={onClose}
-      indexOpen={indexOpen}
-      setIndexOpen={setIndexOpen}
-      navigationRef={navigationRef}
-      triggerRef={indexTriggerRef}
-    />
-  );
 
   const renderCopy = (chapter, index, desktop) => (
     <div
@@ -471,14 +476,15 @@ export default function CaseStudy({ project, onClose, onOpen, relatedStudies, re
     </div>
   );
 
+  // the last chapter's panels are empty: the black page above them holds it
   const renderVisual = (chapter, index) => chapter.related
-    ? <RelatedStudies studies={relatedStudies} onOpen={onOpen} />
+    ? <div className="cs-visual" />
     : <ChapterVisual
       project={project}
       chapter={chapter}
       eager={!continuous || Math.abs(index - active) <= 1}
       priority={index === active ? 'high' : 'low'}
-      onExpand={expandChapter}
+      renderContact={renderContact}
     />;
 
   return createPortal(<div
@@ -489,6 +495,8 @@ export default function CaseStudy({ project, onClose, onOpen, relatedStudies, re
     aria-label={`${project.title} case study`}
     data-open="true"
     data-motion={motion ? 'moving' : 'idle'}
+    data-finale={chapters[active]?.related ? 'true' : 'false'}
+    data-spread={chapters[active]?.spread ? 'true' : 'false'}
     data-motion-engine={compositorMotion ? 'compositor' : 'css'}
     style={{ '--case-accent': project.accent, '--cs-motion-ms': `${CHAPTER_MOTION_MS}ms`, '--cs-motion-offset': `${(motion?.direction || 1) * 100}%` }}
     onKeyDown={onKeyDown}
@@ -498,21 +506,22 @@ export default function CaseStudy({ project, onClose, onOpen, relatedStudies, re
       {header}
       <div className="cs-scroll" ref={scrollRef} tabIndex={0} aria-label="Case study chapters">
         {chapters.map((chapter, index) => <section className="cs-chapter" key={chapter.id} aria-labelledby={`${chapter.id}-title`}>
-          <div className="cs-frame">
-            {renderCopy(chapter, index, false)}
-            {renderVisual(chapter, index)}
-          </div>
+          {chapter.related
+            ? <Finale titleId={`${chapter.id}-title`} active studies={relatedStudies}
+              onOpen={onOpen} onContact={onContact} />
+            : <div className="cs-frame">
+              {renderCopy(chapter, index, false)}
+              {renderVisual(chapter, index)}
+            </div>}
         </section>)}
       </div>
-      {navigation}
     </> : (
-      <div className="cs-desktop-shell">
+      <div className="cs-desktop-shell" inert={chapters[active]?.related ? true : undefined}>
         <section className="cs-writing-panel" aria-label="Case study writing">
           {header}
           <div className="cs-copy-stage" tabIndex={0} aria-label="Case study chapters">
             {desktopIndices.map(index => renderCopy(chapters[index], index, true))}
           </div>
-          {navigation}
         </section>
         <section className="cs-image-panel" aria-label="Case study images">
           {desktopIndices.map(index => <div
@@ -526,6 +535,16 @@ export default function CaseStudy({ project, onClose, onOpen, relatedStudies, re
         </section>
       </div>
     )}
+    {!continuous && <Finale
+      titleId="cs-finale-title"
+      active={Boolean(chapters[active]?.related)}
+      studies={relatedStudies}
+      projectTitle={project.title}
+      onOpen={onOpen}
+      onContact={onContact}
+      onBack={() => goTo(chapters.length - 2)}
+      onFinish={onClose}
+    />}
     {expanded && <div className="cs-lightbox" role="dialog" aria-modal="true" aria-label={`${expanded.label} image`}>
       <button autoFocus onClick={closeImage}>Close image</button><img src={expanded.image} alt={`${project.title} — ${expanded.title}`}/>
     </div>}

@@ -48,10 +48,11 @@ export default function GardenReadout({ animate }: { animate: boolean }) {
       <dl className="garden-readout">
         {fields.map((field, index) => (
           <div className={`garden-field garden-field--${field.id}`} key={field.id}>
-            <dt>{field.label}</dt>
+            <dt className="sr-only">{field.label}</dt>
             <dd>
               <span className="sr-only">{field.value}{'suffix' in field ? field.suffix : ''}</span>
               <span className="garden-field__display" aria-hidden="true">
+                <span className="garden-field__label">{field.label}</span>
                 {field.id === 'rating' && <span className="garden-field__stars">★★★★★</span>}
                 <span className="garden-field__value">
                   {animate ? rollValue(field.value, frame, index) : field.value.toUpperCase()}

@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef, useId } from "react";
+import React, { useState, useEffect, useRef, useId, useMemo } from "react";
 import * as THREE from "three";
+import SilverArrow from "./SilverArrow.jsx";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import {
-  Search,
   SlidersHorizontal,
   MoreHorizontal,
   ArrowLeft,
@@ -11,38 +11,43 @@ import {
   X,
   StickyNote,
   Plus,
-  Minus,
-  Trash2,
-  Pencil,
-  Type,
-  Image as ImageIcon,
-  Eraser,
-  MousePointer2,
-  ChevronLeft,
+  ChevronDown,
+  FileText,
+  Palette,
+  MessagesSquare,
+  Mic,
+  Presentation,
+  Users,
+  ClipboardCheck,
 } from "lucide-react";
+import { siMiro, siDovetail, siRhinoceros, siSketchup, siBlender } from "simple-icons";
 import StillworldHome from "./StillworldHome";
+import { COVER } from "./stillworld/cover";
 import { supportsWebGL2 } from "./lib/webgl";
 import CaseStudy from "./CaseStudy";
+import MindMap, { mindMapThreadCount } from "./MindMap";
 import { caseStudyCover } from "./caseStudyChapters.mjs";
 
 /* ----------------------------------------------------------------
    tokens
 ---------------------------------------------------------------- */
 
+/* The surface and text colours are CSS variables with the dark values as
+   fallbacks, so a theme (see the ?light preview) can swap them in one place. */
 const t = {
-  shell: "#000000",
-  rail: "#000000",
-  card: "#000000",
-  cardUp: "#0C0F13",
-  line: "rgba(255,255,255,0.07)",
-  lineUp: "rgba(255,255,255,0.14)",
-  fg: "rgba(255,255,255,0.93)",
-  fg2: "rgba(255,255,255,0.62)",
-  fg3: "rgba(255,255,255,0.34)",
-  fg4: "rgba(255,255,255,0.18)",
+  shell: "var(--bl-shell, #000000)",
+  rail: "var(--bl-rail, #000000)",
+  card: "var(--bl-card, #000000)",
+  cardUp: "var(--bl-card-up, #0C0F13)",
+  line: "var(--bl-line, rgba(255,255,255,0.07))",
+  lineUp: "var(--bl-line-up, rgba(255,255,255,0.14))",
+  fg: "var(--bl-fg, rgba(255,255,255,0.93))",
+  fg2: "var(--bl-fg2, rgba(255,255,255,0.62))",
+  fg3: "var(--bl-fg3, rgba(255,255,255,0.34))",
+  fg4: "var(--bl-fg4, rgba(255,255,255,0.18))",
   accent: "#E6D264",
-  serif: "'Inter', 'Helvetica Neue', Arial, sans-serif",
-  sans: "'Inter', 'Helvetica Neue', Arial, sans-serif",
+  serif: "'Neue Haas Grotesk Display Pro', 'Inter Tight', 'Helvetica Neue', Arial, sans-serif",
+  sans: "'Neue Haas Grotesk Display Pro', 'Inter Tight', 'Helvetica Neue', Arial, sans-serif",
 };
 
 const grain =
@@ -60,6 +65,7 @@ const TODO = "";
 const projects = [
   {
     id: "mayfair",
+    sector: "Luxury hospitality",
     client: "Mayfair Hotels & Resorts",
     title: "Mayfair",
     disciplines: ["branding"],
@@ -82,76 +88,256 @@ const projects = [
     ],
   },
   {
-    id: "ibasho",
-    client: "Ibasho",
-    title: "Ibasho",
-    disciplines: ["branding", "spatial"],
-    year: 2026,
-    role: "Identity & spatial direction",
-    timeline: "10 weeks",
-    deliverables: "Identity, interior concept, menu",
-    accent: "#B08968",
-    brief:
-      "A cafe built around the idea of a third place, somewhere that belongs to you without being yours.",
-    approach:
-      "Identity and room designed together rather than in sequence, so the type, the light and the seating plan carry the same idea of quiet occupancy.",
-    outcome:
-      "A space where the branding is mostly invisible, and the few places it appears feel earned.",
-  },
-  {
-    id: "lamps",
-    client: "LAMPS",
-    title: "LAMPS",
-    disciplines: ["branding"],
-    year: null,
-    role: TODO,
-    timeline: TODO,
-    deliverables: TODO,
-    accent: "#A45D52",
-    brief: TODO,
-    approach: TODO,
-    outcome: TODO,
-  },
-  {
-    id: "crustys",
-    client: "Crustys",
-    title: "Crustys",
-    disciplines: ["branding"],
-    year: null,
-    role: TODO,
-    timeline: TODO,
-    deliverables: TODO,
-    accent: "#C08A4A",
-    brief: TODO,
-    approach: TODO,
-    outcome: TODO,
-  },
-  {
     id: "border-wallets",
+    sector: "DeFi",
+    layout: "article", // reads as one long article with a side index
+    nextId: "aurora",
     client: "Border Wallets",
     title: "Border Wallets",
-    disciplines: ["branding", "web", "tool"],
+    disciplines: ["tool", "branding"],
     year: 2024,
-    role: "Product designer",
-    timeline: "Jun to Sep 2024",
-    deliverables: "Identity, site, product",
+    widget: "/borderwallets-cover.webp",
+    role: "UX designer",
+    timeline: "Apr–Aug 2024",
+    deliverables: "Website, onboarding, docs, donations, feedback, design system",
+    team: "4 members",
     accent: "#8F9A6B",
+    tagline: "A Bitcoin security tool that feels calm enough to trust",
+    articleTitle: "Making a serious Bitcoin security tool feel calm enough to trust",
     brief:
-      "A multi-platform Bitcoin tool that needed the brand, the site and the product to stop contradicting each other.",
-    approach:
-      "Ran UX audits across platforms first, then rebuilt outward, so product patterns settled before the site and the identity were drawn around them.",
-    outcome:
-      "Over a hundred screens shipped, donation tiers and badges added, and a 7% lift in donor engagement.",
+      "Border Wallets lets people protect their Bitcoin seed phrase with memorable visual patterns instead of paper or metal backups. The product was strong; everything around it made people feel it wasn’t for them. I redesigned the whole user-facing experience: the site, onboarding, documentation, donations and feedback.",
     figures: [
-      { label: "Screens shipped", value: "100+", note: "Screens shipped across the product." },
-      { label: "Donor engagement", value: "+7%", note: "Lift in donor engagement after the redesign." },
+      { label: "Screens designed and shipped across the experience", value: "100+" },
+      { label: "Lift in donor engagement after the redesign", value: "+7%" },
+      { label: "Of first-time visitors found it too technical, before", value: "75%" },
+      { label: "Completed key tasks on the first try, before", value: "30%" },
+    ],
+    story: [
+      {
+        type: "label",
+        text: "Context",
+        heading: "A strong product inside a weak outer shell.",
+      },
+      {
+        type: "lede",
+        text: "Border Wallets encrypts a seed phrase into a pattern on a grid, so you can remember it rather than store it somewhere it can be found.",
+      },
+      {
+        type: "p",
+        text: "The cryptography was sound and the idea was clever. But the website, onboarding and docs were written by and for developers. My job, in a team of four, was to redesign the entire user-facing layer so that a highly technical security tool could feel understandable, trustworthy and usable for everyday Bitcoiners, without dumbing down what it does.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/fruBTlhWA7MJfanY0SKuNPj2HjE.png",
+        caption: "The redesigned site, here on the donations page.",
+      },
+
+      {
+        type: "label",
+        text: "Problem",
+        heading: "People didn’t doubt the product. They doubted it was for them.",
+      },
+      { type: "lede", text: "Before the redesign, first-time visitors told us:" },
+      {
+        type: "list",
+        items: [
+          "75% felt the interface and language were too technical.",
+          "60% felt bombarded with information and didn’t know where to start.",
+          "45% lacked confidence, because the security claims weren’t clearly explained.",
+          "Only 30% completed key tasks, like understanding how Border Wallets works, on their first try.",
+        ],
+      },
+      {
+        type: "aside",
+        label: "The challenge",
+        text: "Turn a complex Bitcoin security product into a clear, calm and trustworthy experience, without dumbing down the cryptography underneath.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/hozaANCM03NDhIvftgQchyigc8.png",
+        caption: "Before and after: the old site against the redesign.",
+      },
+
+      {
+        type: "label",
+        text: "Research",
+        heading: "Instead of guessing what security should look like, I studied how it’s perceived.",
+      },
+      {
+        type: "p",
+        text: "I spoke with Bitcoin users who had tried or considered tools like Border Wallets. Their worries were always emotional before they were technical.",
+      },
+      {
+        type: "quote",
+        text: "This looks like a developer tool, it’s not for me. The only button I felt was safe to click was “Learn more”.",
+        cite: "A Bitcoin user",
+      },
+      {
+        type: "quote",
+        text: "Too many links in one space. Every time I visit, I have to search for the release link to get to downloads.",
+        cite: "A Bitcoin user",
+      },
+      {
+        type: "quote",
+        text: "There’s no place to clear my doubts. Can I generate the 12 words on an air-gapped hardware wallet and still apply them to a grid without touching my device?",
+        cite: "A Bitcoin user",
+      },
+      {
+        type: "p",
+        text: "In parallel I audited competitors and other security-heavy sites. Nearly all of them leaned on dense jargon, dark hacker aesthetics and scattered documentation, and nearly all of them made people feel small or anxious rather than in control.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/Bi0Z4H2WE9ct4bHMENodbrt3w.png",
+        caption: "Personas built from the interviews.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/guLZy9ngrcg8YKM1VRXhz2TfEI.png",
+        caption: "The UX audit across the home, learn, FAQ, download, donate and media pages.",
+      },
+      {
+        type: "aside",
+        label: "North star",
+        text: "Border Wallets should feel like a serious tool but talk like a calm guide: stepwise flows, human copy, and a clear path from “What is this?” to “I trust this enough to use it.”",
+      },
+
+      {
+        type: "label",
+        text: "Approach",
+        heading: "Four stacked layers, not a website re-skin.",
+      },
+      {
+        type: "list",
+        ordered: true,
+        items: [
+          "Lead with the story. Explain what Border Wallets is and why it exists before how it works.",
+          "Turn complexity into steps. Break technical actions into small guided screens, so no one feels they might break their backup.",
+          "Build learning into the product. Media, docs and feedback are part of the core experience, not side content.",
+          "Unify it with one system. Shared components, type and spacing make the site, onboarding, donations, docs and feedback read as one product.",
+        ],
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/7E5yfMbvIfihgtZrLe5mYN3SM.png",
+        caption: "Step 1 of 3: memorise your seed phrase visually, with a short video beside it.",
+      },
+
+      {
+        type: "label",
+        text: "Solution",
+        heading: "Every page answers one question at a time.",
+      },
+      { type: "lede", text: "What is this? Why should I care? How does it work? What do I do next?" },
+      { type: "sub", text: "Onboarding and first understanding" },
+      {
+        type: "p",
+        text: "The first task wasn’t to get someone to sign up. It was to make them understand. A simpler narrative explains why you’d use Border Wallets over a normal seed backup, step-based pages introduce pattern-based backups before any dense cryptography, and the microcopy says what’s happening, why it matters and how risky each step is.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/s9D4AW7hSF42iOAdtH0epDz1SQ.png",
+        caption: "Onboarding as a guided tour instead of a cryptography lecture.",
+      },
+      { type: "sub", text: "Learning and media" },
+      {
+        type: "p",
+        text: "The content was powerful but scattered. I restructured it into curated hubs for announcements, blogs and video tutorials, with a consistent layout and scannable titles, summaries and tags, so people can find “How it works”, threat models or best practices in seconds.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/9MXBAs8ojag9c4Gke2zC7dEQ.png",
+        caption: "Blogs, videos and podcasts, the download tools and the project’s sponsors.",
+      },
+      { type: "sub", text: "Documentation" },
+      {
+        type: "p",
+        text: "A full knowledge base with sections, search and FAQs answers the “what if” and edge-case questions that used to send people into forums.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/3Ok69uKe29ASctOVIVAGKZV5Crc.png",
+        caption: "The user guide, with an index to every section on the right.",
+      },
+      { type: "sub", text: "Donations and feedback" },
+      {
+        type: "p",
+        text: "For an open-source Bitcoin project, community trust is everything. Donation pages got clear calls to action and a plain explanation of where the money goes, with transparency over hype. Feedback pages became structured forms about usability, clarity and pain points, turning vague impressions into something the team could act on.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/W9j98SYpGD0G3yzr6nfvT1Y086A.png",
+        caption: "Donation and feedback flows, each ending in a thank-you.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/Rna3I2C1UGsOxBsjQzirnH7mAIg.png",
+        caption: "The feedback form: short scales, one question at a time.",
+      },
+
+      {
+        type: "label",
+        text: "Design system",
+        heading: "Security without paranoia.",
+      },
+      {
+        type: "list",
+        items: [
+          "Trust-first layout: clean, spacious type and calm colours lower the cognitive load of security topics.",
+          "Serious, not scary: nothing cartoonish, and no fear-based patterns. The tone is confident and educational.",
+          "Consistent components: buttons, cards, headings and info blocks reused across every page.",
+          "Scannable content: short sections, bullets and highlighted key phrases, so skimming still lands the idea.",
+          "Developer-ready: tokens, components and page templates documented for whoever builds next.",
+        ],
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/SAmfvmntP7DO00GqyKmAFadsKYo.png",
+        caption: "The design system: logo, type, colour, imagery and components.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/border-wallets/32HhLfyDbpZALoRKSsoyK4gAEM.png",
+        caption: "The new home page, leading with the story before the grid.",
+      },
+
+      {
+        type: "label",
+        text: "Constraints",
+        heading: "The first UX audit the project ever had.",
+      },
+      {
+        type: "list",
+        items: [
+          "No usage data. There was no analytics or history, so decisions rested on competitor analysis, UX principles and close work with the Border Wallets and Bitcoin Design stakeholders.",
+          "Outer layers only. The cryptographic product logic stayed untouched; the redesign covered the site, flows, messaging and documentation around it.",
+          "No earlier audits or structured feedback. This became the first one, so the structure had to be something future teams could keep iterating on.",
+        ],
+      },
+
+      {
+        type: "label",
+        text: "Result",
+        heading: "The outer shell finally matches the strength of the product underneath.",
+      },
+      {
+        type: "p",
+        text: "Over a hundred screens shipped across the site, onboarding, media, documentation, donations and feedback, with donation tiers and supporter badges added along the way. Donor engagement rose 7% after the redesign.",
+      },
+      {
+        type: "p",
+        text: "A dense, highly technical security product became something ordinary Bitcoin users can approach, understand and trust, and Border Wallets moved from an experimental project to a serious, reliable tool for Bitcoin security.",
+      },
     ],
   },
   {
     id: "tookitaki",
+    sector: "Fintech",
+    href: "https://www.tookitaki.com/",
+    cardCover: "/tookitaki-cover.webp",
     client: "Tookitaki",
     title: "Tookitaki",
-    disciplines: ["web"],
+    disciplines: ["tool", "website"],
     year: 2024,
     role: "Design lead",
     timeline: "2 months",
@@ -164,11 +350,30 @@ const projects = [
     outcome: "A site and dashboard designed to convert and then retain, built with internal management.",
   },
   {
+    id: "raya",
+    sector: "Beauty",
+    href: "https://courteous-garlic-152208.framer.app/",
+    client: "Raya",
+    title: "Raya",
+    disciplines: ["website"],
+    year: 2026,
+    role: TODO,
+    timeline: TODO,
+    deliverables: TODO,
+    accent: "#C98BA6",
+    brief: TODO,
+    approach: TODO,
+    outcome: TODO,
+  },
+  {
     id: "nexion",
+    sector: "AI SaaS",
+    href: "https://nexion.fun/",
     client: "Nexion",
     title: "Nexion",
-    disciplines: ["web", "tool"],
+    disciplines: ["web"],
     year: 2026,
+    widget: "/nexion-cover.webp",
     role: "Design & front-end",
     timeline: "Ongoing",
     deliverables: "Landing page, UI kit, components",
@@ -182,6 +387,8 @@ const projects = [
   },
   {
     id: "thoughtculture",
+    sector: "VC",
+    href: "https://thoughtculture.co/",
     client: "Thoughtculture",
     title: "Thoughtculture",
     disciplines: ["web"],
@@ -196,24 +403,88 @@ const projects = [
   },
   {
     id: "vyomaan",
-    client: "Vyomaan",
+    sector: "Government environment",
+    client: "IIT Delhi",
     title: "Vyomaan",
     disciplines: ["web"],
-    year: null,
-    role: TODO,
-    timeline: TODO,
-    deliverables: TODO,
-    accent: "#9A7BA8",
-    brief: TODO,
-    approach: TODO,
-    outcome: TODO,
+    year: 2024,
+    cardCover: "/vyomaan-cover.webp", // dashboard card only; not the case-study interior
+    cardHover: false, // the case-study shots are wide, so the card only zooms
+    hero: "/case-studies/vyomaan/wGHjeelxgDyxc86OitHcn5RyV8c.png",
+    role: "UI/UX designer, internship",
+    timeline: "2024",
+    deliverables: "UI/UX redesign, interaction design, 3D design, brand strategy, front-end development",
+    subject: "Outdoor air quality research portal",
+    accent: "#5E7590",
+    tagline: "A modern home for outdoor air quality research at IIT Delhi",
+    brief:
+      "Vyoman.org is the platform of IIT Delhi’s environment department: a one-stop portal for its air quality monitoring research and the team behind it. The redesign set out to meet global standards and make it stand out as a modern research hub: clean, minimal and function first, judged by how well information is distributed and how well it is sorted.",
+    story: [
+      {
+        type: "label",
+        text: "The brief",
+        heading: "One clean, minimal portal for the research, the sensors and the people behind them",
+      },
+      // one page, no writing: the collage across the whole case study
+      { type: "image", src: "/case-studies/vyomaan/oiih9pSErrdz5yp9f71oqmeTNI.png", ratio: "58.7%", spread: true },
+
+      {
+        type: "label",
+        text: "Interactive 3D",
+        heading: "Air you can almost touch",
+      },
+      {
+        type: "p",
+        text: "An interactive 3D model lets visitors feel like they are handling real air particles: ozone, black carbon and particulate matter, each with its size, source and health effect. It adds depth, meaning and engagement to research that is otherwise invisible.",
+      },
+      { type: "image", src: "/case-studies/vyomaan/ZrBXYVsmgIuWodEoJL1IhGH1Vg.png", ratio: "44%" },
+      { type: "image", src: "/case-studies/vyomaan/xW6FYXZgQiJKqildqYZPMyOAlQ.png", ratio: "64.4%" },
+
+      {
+        type: "label",
+        text: "Design to the details",
+        heading: "Every page designed, down to the error state",
+      },
+      {
+        type: "p",
+        text: "Dedicated loading and error pages with their own writing keep the experience seamless, even when something goes wrong. Small interactions carry the rest:",
+      },
+      {
+        type: "list",
+        items: [
+          "Swipe-up event and scroll-down indicator",
+          "Dark and light toggle",
+          "3D interaction",
+          "Responsive design",
+          "Interactive contact form",
+        ],
+      },
+      { type: "image", src: "/case-studies/vyomaan/Oa8Wj6ex8d1OaZZRtAXuhl8ZREs.png", ratio: "71.1%" },
+      { type: "image", src: "/case-studies/vyomaan/nX0CuH0lvFoTlJCh5OV828xlsM.png", ratio: "71.1%" },
+      { type: "image", src: "/case-studies/vyomaan/ag0UJr5B7eEPkaSB8y2xQwfkyxA.png", ratio: "75%" },
+
+      {
+        type: "label",
+        text: "Design system",
+        heading: "A design system built for what comes next",
+      },
+      {
+        type: "p",
+        text: "A complete design system covers typography, colour, buttons, headers, footers and the team and project cards, so the site can keep growing with the research. Designed and built in Framer, with the 3D in Spline.",
+      },
+      { type: "image", src: "/case-studies/vyomaan/DOPZU93QlD4q9STp7J8sQuHJSo.png", ratio: "51.7%" },
+    ],
   },
   {
     id: "bitcoin-research-day",
+    sector: "Bitcoin",
+    href: "https://brd.chaincode.com/",
     client: "Chaincode Labs",
     title: "Bitcoin Research Day",
     disciplines: ["web"],
     year: 2024,
+    cardCover: "/brd-cover.webp", // dashboard card only; not the case-study interior
+
     role: "Designer",
     timeline: "1 month",
     deliverables: "Marketing site",
@@ -226,6 +497,9 @@ const projects = [
   },
   {
     id: "aurora",
+    sector: "DeFi",
+    layout: "article", // reads as one long article with a side index
+    nextId: "podcaster",
     wordmark: "aurora",
     hideOverviewClient: true,
     relatedCaseStudyIds: ["podcaster", "border-wallets", "mayfair"],
@@ -238,128 +512,262 @@ const projects = [
     deliverables: "Product design, strategy, prototyping",
     team: "2-person team",
     figures: [
-      {
-        label: "Challenge",
-        value: "10+ mins.",
-        note: "Average Bitcoin block confirmation time (up to ~60 mins. for full settlement).",
-      },
-      {
-        label: "Opportunity",
-        value: "50M+",
-        note: "Professional and semi-professional creators worldwide (out of 200M+ total creators).",
-      },
-      {
-        label: "Impact",
-        value: "40%",
-        note: "Reduction in manual payout complexity (alongside 85%+ task completion and a 30% lift in user confidence).",
-      },
+      { label: "Bitcoin block confirmation, the delay every tip had to survive", value: "10+ min" },
+      { label: "Professional and semi-professional creators worldwide", value: "50M+" },
+      { label: "Less manual payout work for creator teams", value: "40%" },
+      { label: "Task completion in usability testing", value: "85%+" },
     ],
     subject: "Bitcoin payment distribution app",
     accent: "#E0A44A",
     hero: "/aurora-cover.jpg",
     widget: "/aurora-widget.jpg",
     tagline: "Making one-to-many Bitcoin payment easy",
-    brief: "",
+    articleTitle: "Designing how Bitcoin gets shared, not just sent",
+    brief:
+      "Aurora is a Bitcoin payment distribution app from Bitshala. One payment comes in, and everyone behind the work is paid their share, instantly and in the open. I designed it end to end over nine months, from research to 20+ interactive prototypes.",
     story: [
       {
         type: "label",
         text: "Context",
-        heading:
-          "What if payments weren’t just sent but fairly distributed, instantly, and without friction?",
+        heading: "What if a payment wasn’t just sent, but fairly distributed, instantly and without friction?",
+      },
+      {
+        type: "lede",
+        text: "At first glance Aurora sounds like another wallet. It was built around a different question: how money should move once more than one person made the thing being paid for.",
       },
       {
         type: "p",
-        text: "For the last six months, I’ve been working on Aurora, a Bitcoin-based payment distribution app that aims to make multi-party payouts effortless and transparent.",
+        text: "I was the product designer in a team of two. I owned the research, the information architecture, every flow, the visual system and the prototypes we tested and pitched with. Every decision came back to one goal: make Bitcoin more usable for people, not just for protocols.",
       },
       {
-        type: "p",
-        text: "Bitshala builds open-source Bitcoin tooling. The creator economy runs on splits: a podcast has a host, a guest and an editor; a hackathon has a team. Bitcoin has no native concept of \"divide this payment\". Every existing tool solved the transfer and left the division to spreadsheets.",
-      },
-      { type: "image", src: "/aurora/4nPPC1yQYITjhmhM2NfGtQEuv8.png", ratio: "56%" },
-
-      { type: "label", text: "The problem" },
-      {
-        type: "p",
-        text: "We audited how creator teams were actually handling it: one person receives, screenshots the total, and pays everyone else manually, often weeks later. Three failures compound. The recipient carries the tax and trust burden alone, collaborators have no visibility into what came in, and sponsors who want to pay once end up chasing five people.",
-      },
-      {
-        type: "p",
-        text: "The design question wasn't how to send Bitcoin faster. It was how to make a single incoming payment fan out to everyone behind the work, instantly and visibly.",
-      },
-      { type: "image", src: "/aurora/5VG9n553XudQe7TiYiNtX6OlBSE.png", ratio: "56%" },
-
-      { type: "label", text: "Constraints that shaped every decision" },
-      {
-        type: "p",
-        text: "Bitcoin confirmations aren't instant, but tipping is emotional and moment-driven. A spinner kills the impulse. Transparent receipts build trust between collaborators but risk publishing people's income. And the category had no UX precedent: existing distribution tools were command-line, so there was nothing to benchmark against.",
+        type: "image",
+        src: "/aurora/YqYMErJcD3yDdwohBA9N322JIU.jpg",
+        caption: "The Aurora dashboard. Balances, live prisms and every payment in one place.",
       },
 
-      { type: "label", text: "Research" },
       {
-        type: "p",
-        text: "With no users yet, I ran indirect research: a competitive matrix across Patreon, Ko-fi, Buy Me a Coffee and YouTube SuperChat, plus creator-economy reports and Reddit threads. Patreon owns recurring support, Ko-fi owns spontaneity, and none of them offer split visibility.",
+        type: "label",
+        text: "Problem",
+        heading: "Bitcoin made one-to-one payments elegant. Add a second recipient and it falls apart.",
+      },
+      { type: "lede", text: "Almost all creative income is earned by more than one person." },
+      {
+        type: "list",
+        items: [
+          "A podcast team splitting ad revenue between host, guest and editor.",
+          "A YouTuber sharing sponsorship tips with an editor.",
+          "Streamers and musicians rewarding guest collaborators.",
+          "A conference stall collecting shared revenue between partners.",
+          "A creator collective managing sponsorship payouts.",
+        ],
       },
       {
         type: "p",
-        text: "Four motivations kept recurring: validation, setup-once simplicity, transparency, and spontaneity. Those became the criteria every screen was judged against.",
+        text: "Today these splits run on manual payouts, screenshots and trust. One person receives the money, carries the tax and trust burden alone, and pays everyone else days or weeks later. Collaborators never see what actually came in, and a sponsor who wants to pay once ends up chasing five people.",
       },
-      { type: "image", src: "/aurora/eYsMvjdDBNbWc2IgULnxG5BBUE.png", ratio: "56%" },
+      {
+        type: "aside",
+        label: "The reframe",
+        text: "Most Bitcoin products compete on transaction speed or wallet security. The design question here wasn’t how to send Bitcoin faster. It was how to make one incoming payment fan out to everyone behind the work, visibly. Adoption grows from payments that mean something, not just faster ones.",
+      },
 
-      { type: "label", text: "Decisions" },
-      { type: "sub", text: "Splits are defined once and reused" },
+      {
+        type: "label",
+        text: "Research",
+        heading: "With no users yet, I studied the people who already tip, and the places they tip.",
+      },
       {
         type: "p",
-        text: "A 70/30 is a saved object, not a per-payment task. This is what removes the dropout at setup.",
+        text: "Aurora was too early for usability studies with real customers, so I ran indirect research. A competitive analysis of tipping platforms showed each one owns a single behaviour: Patreon owns recurring support, Ko-fi and Buy Me a Coffee own spontaneity, and YouTube SuperChat owns gamification. None of them offer split visibility or work across platforms.",
       },
-      { type: "image", src: "/aurora/GVyx0Wwl3bcLlN4CEbgPNZSwD78.png", ratio: "56%" },
-      { type: "image", src: "/aurora/GHkOs9L5wZdCqfqcgEb0K5AaWY.png", ratio: "56%" },
-      { type: "sub", text: "Soft confirmations" },
       {
         type: "p",
-        text: "The interface acknowledges the tip immediately and resolves the network state behind it. This required careful copy and iconography to stay honest without killing momentum.",
+        text: "I added creator-economy reports, Reddit threads and the UX patterns of PayPal and Wallet of Satoshi, and synthesised it all into a comparison matrix. The gap was consistent: no product combined visual trust with collaborative fairness. That defined the MVP as a human bridge between appreciation and transparent payouts.",
       },
-      { type: "image", src: "/aurora/1c6U7yEnZhb6mUOYyVpu7nRWu4.png", ratio: "56%" },
-      { type: "sub", text: "Layered transparency" },
       {
-        type: "p",
-        text: "Receipts are public to the payer, amounts private between collaborators. Trust without exposure.",
+        type: "image",
+        src: "/aurora/eYsMvjdDBNbWc2IgULnxG5BBUE.png",
+        caption: "What users asked for: simple setup, a clear view of where money flows, and room for multiple projects and people.",
       },
-      { type: "image", src: "/aurora/Ua89AmOAoTBT2MTK8seJbNBENvc.png", ratio: "56%" },
-      { type: "sub", text: "Human language" },
+      { type: "h", text: "Four motivations kept coming back" },
       {
-        type: "p",
-        text: "Tip, Share, Split, Confirm. No wallet jargon anywhere in the flow.",
+        type: "list",
+        items: [
+          "Validation: every tip is social proof that the work landed.",
+          "Simplicity: set it up once, then get back to the craft.",
+          "Transparency: audiences trust creators who show where money goes.",
+          "Spontaneity: tips happen in the moment, right after something good.",
+        ],
       },
-      { type: "image", src: "/aurora/NqdBTpPzDPwDvefGVhgIkyvBVQM.png", ratio: "56%" },
+      { type: "p", text: "These four became the criteria every screen was judged against." },
+      {
+        type: "image",
+        src: "/aurora/5VG9n553XudQe7TiYiNtX6OlBSE.png",
+        caption: "Jobs to be done, mapped into the MVP’s pages and flows.",
+      },
 
-      { type: "label", text: "Validation" },
+      {
+        type: "label",
+        text: "Approach",
+        heading: "Clarity over complexity.",
+      },
       {
         type: "p",
-        text: "Rather than user-testing screens, we built Podcaster at a hackathon: a working podcast app where each episode's tips distributed automatically between host, guest and editor. The concept held up in a real workflow, and it reframed Aurora. Not a wallet, but the invisible layer under creator platforms.",
+        text: "We named the core object a Prism: one rule set that takes a single payment and splits it into its parts. Each facet is a member, with a role, a Bitcoin address and a share. Everything in the product is built around creating, sharing and reading prisms.",
       },
-      { type: "image", src: "/aurora/ZY1VYKltzWzpkxyuyRAGrV4s.png", ratio: "56%" },
+      {
+        type: "list",
+        items: [
+          "Lean MVP scope. One segment, online creators, instead of everyone. Multi-currency and deep analytics wait, which kept feedback loops short and tech debt low.",
+          "Design for trust. Bitcoin feels abstract, so confirmations, receipts and split visibility are first-class, for creators and tippers alike.",
+          "Human-first language. Crypto jargon is replaced with a small, plain vocabulary.",
+        ],
+      },
+      {
+        type: "image",
+        src: "/aurora/NqdBTpPzDPwDvefGVhgIkyvBVQM.png",
+        caption: "The product vocabulary. No wallet jargon anywhere in the flow.",
+      },
 
-      { type: "label", text: "Outcomes" },
+      {
+        type: "label",
+        text: "Solution",
+        heading: "Three flows carry the whole product: create a prism, run it, and see every payment.",
+      },
+      { type: "sub", text: "Create a prism" },
+      {
+        type: "p",
+        text: "A split is defined once, say 70/30, and reused every time money arrives. It is a saved object, not a task you repeat per payment, which is what removes the drop-off at setup.",
+      },
+      {
+        type: "aside",
+        label: "Key decision",
+        text: "My first prototype split prism creation into three separate steps, which felt safer for a money product. But 42% of the people we asked said setting up a prism had to be simple, and three steps meant three places to drop off. The final design collapses it into one screen, with members and shares visible as you type.",
+      },
+      {
+        type: "image",
+        src: "/aurora/GHkOs9L5wZdCqfqcgEb0K5AaWY.png",
+        caption: "Prototype 1’s three-step setup against the final one-screen version.",
+      },
+      { type: "sub", text: "Run a prism" },
+      {
+        type: "p",
+        text: "Each prism gets a simple public page. A payment that lands on it is distributed to every member’s Bitcoin address in real time, with nothing to approve and no one holding the money in between.",
+      },
+      {
+        type: "image",
+        src: "/aurora/TtBnQo78ckdrat9yJ3p4az3QaQ.png",
+        caption: "All prisms, each with its total, its members and the account that owns it.",
+      },
+      {
+        type: "image",
+        src: "/aurora/GVyx0Wwl3bcLlN4CEbgPNZSwD78.png",
+        caption: "Inside a prism. The balance fans out to each member by share, and every distribution is logged below.",
+      },
+      { type: "sub", text: "See every payment" },
+      {
+        type: "p",
+        text: "Every split and every contributor has the full history: each payment, each distribution event and the Bitcoin transaction ID behind it, filterable by date, prism, member and payment mode.",
+      },
+      {
+        type: "image",
+        src: "/aurora/Ua89AmOAoTBT2MTK8seJbNBENvc.png",
+        caption: "Transactions, with the totals on top and the on-chain record underneath.",
+      },
+
+      {
+        type: "label",
+        text: "Tradeoffs",
+        heading: "Designing for instant gratification on a network that isn’t instant.",
+      },
+      {
+        type: "p",
+        text: "A Bitcoin confirmation takes ten minutes or more, and full settlement can take an hour. Tipping is emotional and moment-driven, and a spinner kills the impulse. We introduced soft confirmations: the interface acknowledges the tip immediately and resolves the network state quietly behind it.",
+      },
+      {
+        type: "p",
+        text: "We couldn’t show the “one tap, done” animation people expect from fintech, so the work moved into micro-interactions that communicate intent: subtle haptics, fading progress states and positive reinforcement. The copy and iconography had to stay honest about what was still pending without draining the moment.",
+      },
+      { type: "sub", text: "Transparency without exposure" },
+      {
+        type: "p",
+        text: "Creators loved public split receipts, because their audience could see everyone getting paid. The same visibility risked publishing people’s income. The answer was layered transparency: receipts are public to the payer, while the detailed amounts stay private between collaborators.",
+      },
+      {
+        type: "image",
+        src: "/aurora/O7wpfXufkJay7vHaUmPdnxht1G8.png",
+        caption: "Privacy against transparency, the balance every receipt had to strike.",
+      },
+      { type: "sub", text: "A category with no UX precedent" },
+      {
+        type: "p",
+        text: "Bitcoin distribution tools were command-line or developer-only, so there was nothing to benchmark against. I borrowed mental models from Splitwise and PayPal and reinterpreted them for a trust-minimised system, constantly trading familiarity against decentralisation.",
+      },
+
+      {
+        type: "label",
+        text: "Validation",
+        heading: "We tested the idea by building a real product on top of it.",
+      },
+      {
+        type: "p",
+        text: "Rather than test screens in isolation, we joined the Bitcoin Design Hackathon and built Podcaster: a small podcast app where every episode has a tipping link powered by Aurora’s split engine. When a listener tips, the payment divides between host, guest and editor on its own.",
+      },
+      {
+        type: "p",
+        text: "It held up in a real workflow, it won the hackathon, and it changed how we saw Aurora: not another wallet, but the invisible layer that makes payouts fair underneath creator platforms.",
+      },
+      {
+        type: "image",
+        src: "/aurora/ZY1VYKltzWzpkxyuyRAGrV4s.png",
+        caption: "Podcaster’s subscription flow, running on Aurora’s split engine.",
+      },
+
+      {
+        type: "label",
+        text: "Result",
+        heading: "A split system people could set up in one screen and trust on sight.",
+      },
       {
         type: "list",
         items: [
           "Manual payout complexity down roughly 40%.",
-          "Task completion in usability testing above 85%.",
-          "20+ interactive prototypes, driving a 30% lift in measured user confidence.",
+          "Task completion above 85% in usability testing.",
+          "20+ interactive prototypes, with a 30% lift in measured user confidence.",
           "Automated split payouts demonstrated to a panel of 25+ reviewers.",
-          "The approach won the Bitcoin Design Hackathon 2025.",
+          "Winner of the Bitcoin Design Hackathon 2025.",
         ],
       },
+      {
+        type: "image",
+        src: "/aurora/1c6U7yEnZhb6mUOYyVpu7nRWu4.png",
+        caption: "The system across desktop and mobile: dashboard, prisms, members and receipts.",
+      },
 
-      { type: "label", text: "What I'd do differently" },
+      {
+        type: "label",
+        text: "Learnings",
+        heading: "What I’d carry forward, and what I’d do differently.",
+      },
+      {
+        type: "list",
+        items: [
+          "Find the emotional wedge. Creator tipping is emotional, so design around that, not around crypto.",
+          "Design tradeoffs are business decisions. Every simplification changes how fast you can go to market.",
+          "Clarity outperforms complexity. Every pixel that removes doubt improves conversion.",
+        ],
+      },
       {
         type: "p",
-        text: "The indirect research was the right call at that stage, but it capped what we could learn. We optimised for motivations we inferred rather than observed. With the Podcaster prototype live, the next version should be shaped by watching real creators split real money.",
+        text: "Indirect research was right for the stage, but it capped what we could learn: we optimised for motivations we inferred rather than observed. With Podcaster live, the next version should be shaped by watching real creators split real money.",
       },
     ],
   },
   {
     id: "podcaster",
+    sector: "DeFi",
+    layout: "article", // reads as one long article with a side index
+    nextId: "border-wallets",
     client: "Split Prism",
     title: "Podcaster",
     disciplines: ["tool"],
@@ -368,181 +776,607 @@ const projects = [
     timeline: "May 2025",
     deliverables: "Product design, strategy",
     team: "2 members",
+    figures: [
+      { label: "Bitcoin Design Hackathon 2025 prize, as winners", value: "$5,000" },
+      { label: "Preferred payments built into the app over a separate one", value: "74%" },
+      { label: "Would pay for premium content and artists", value: "53%" },
+      { label: "Already pay for a premium app subscription", value: "45%" },
+    ],
     subject: "Bitcoin-native podcast app",
     accent: "#6D8A93",
-    hero: "/podcaster-cover.webp",
+    hero: "/podcaster-subscribe.webp",
+    cardCover: "/podcaster-subscribe.webp",
+    cardHover: false, // its first story shot is an Aurora screen, so no swap
     tagline: "A Bitcoin-native podcast app built on our Split Prism engine.",
+    articleTitle: "A podcast app that pays everyone behind the show",
     brief:
-      "From the outside it looks like a polished listening and creator dashboard. Under the hood, every show is wired to a programmable revenue split that pays collaborators instantly in BTC.",
+      "Podcaster looks and plays like the listening app you already use. Underneath, every show is wired to a programmable revenue split that pays its host, guests and editor in Bitcoin the moment money arrives. We designed and built it at the Bitcoin Design Hackathon 2025, and it won.",
     story: [
-      { type: "label", text: "Introduction" },
-      { type: "p", text: "The screens map the full journey:" },
       {
-        type: "list",
-        items: [
-          "Onboarding and wallet connect",
-          "Setting up a show and its split",
-          "Sponsor and listener payment flows",
-          "The listener-facing front screens",
-        ],
+        type: "label",
+        text: "Context",
+        heading: "Podcaster is the first real product built on Split Prism, our payment-splitting engine.",
       },
-      { type: "image", src: "/aurora/ZY1VYKltzWzpkxyuyRAGrV4s.png", ratio: "56%" },
+      {
+        type: "lede",
+        text: "From the outside it’s a polished listening app and creator dashboard. Under the hood, every show pays its collaborators instantly in BTC.",
+      },
+      {
+        type: "p",
+        text: "We had spent months designing Aurora, a system for splitting one payment between many people. The open question was whether it worked anywhere outside a prototype. A hackathon gave us a deadline and a real use case: podcasts, where nearly every show is made by more than one person.",
+      },
+      {
+        type: "p",
+        text: "As the UX designer in a team of two, I designed the product: the research, flows, interface and subscription model, across the full journey from onboarding and wallet connection to show setup, listener payments and the everyday listening screens.",
+      },
+      {
+        type: "image",
+        src: "/aurora/91cNhpo0w1gYVK7c6e74Crvsok.png",
+        caption: "Podcaster at the hackathon: a listener’s payment, ready to split across the show.",
+      },
 
-      { type: "label", text: "Problem statement" },
       {
-        type: "h",
-        text: "Podcasts are multi-player, but money usually lands in a single account.",
+        type: "label",
+        text: "Problem",
+        heading: "Podcasts are made by teams, but the money lands in one account.",
       },
-      { type: "p", text: "From interviews and existing tooling we saw four repeating issues:" },
+      { type: "lede", text: "From interviews and existing tools, the same four problems kept repeating." },
       {
         type: "list",
-        ordered: true,
         items: [
-          "Manual accounting. Hosts track sponsorship income in sheets, then push UPI or bank transfers once a month.",
-          "Delayed or missed payouts. Editors and producers often wait weeks, and have to remind the host.",
-          "Low transparency. Nobody except the host sees how much came in or how it was split.",
+          "Manual accounting. Hosts track sponsorship income in spreadsheets, then push bank or UPI transfers once a month.",
+          "Late or missed payouts. Editors and producers wait weeks, and have to remind the host to pay them.",
+          "No transparency. Nobody but the host sees how much came in or how it was split.",
           "Friction for sponsors. They want to pay one invoice, not chase five people.",
         ],
       },
       {
-        type: "quote",
+        type: "aside",
+        label: "Design challenge",
         text: "How do we let a sponsor or listener pay once, and still have that money fan out instantly and trustlessly to everyone behind the show?",
       },
-      { type: "image", src: "/case-studies/podcaster/8kxkIxIA8EXa3LRPVXHJoMzd1s.png", ratio: "56%" },
+      {
+        type: "image",
+        src: "/case-studies/podcaster/8kxkIxIA8EXa3LRPVXHJoMzd1s.png",
+        caption: "Survey results: people want payments built into the apps they already use, and many already pay for premium.",
+      },
 
-      { type: "label", text: "User research" },
       {
-        type: "h",
-        text: "Turning familiar flows into a place where getting paid in Bitcoin feels as simple as pressing play.",
+        type: "label",
+        text: "Research",
+        heading: "Make getting paid in Bitcoin feel as simple as pressing play.",
       },
       {
         type: "p",
-        text: "Before drawing a single screen, we lived inside podcast apps. We talked to indie hosts, editors and small studio heads about how they publish and get paid. Everyone kept saying the same thing: I just want it to feel like Spotify, but where money actually flows to my team.",
+        text: "We ran two tracks in parallel. First, conversations with indie hosts, editors and small studio heads about how they publish and how they get paid.",
+      },
+      {
+        type: "quote",
+        text: "I just want it to feel like Spotify, but where money actually flows to my team.",
+        cite: "What almost every creator told us, in some form",
       },
       {
         type: "p",
-        text: "So we opened Spotify, Wynk and Apple Music and started tracing their flows: how home feeds are laid out, how a show page looks, where the play button sits, how the mini-player behaves. Those patterns became our backbone.",
+        text: "So the second track lived inside Spotify, Wynk and Apple Music. We traced their flows screen by screen: how home feeds are laid out, how a show page reads, where the play button sits and how the mini-player behaves. Those patterns became our skeleton, and the money layer was added on top of them, never instead of them.",
       },
       {
-        type: "p",
-        text: "On top of that familiar skeleton we layered our twist: the Support and Sponsor buttons, the split previews for creators, and the wallet and payout screens.",
+        type: "image",
+        src: "/case-studies/podcaster/HofYMUvF3YLR75FyVc5HS4YGoNU.png",
+        caption: "The audit: home feeds, show pages and players from the apps listeners already know.",
       },
-      {
-        type: "p",
-        text: "The result is an app that looks and behaves like a music app users already know, only now every play and payment can split fairly across the people who made the show.",
-      },
-      { type: "image", src: "/case-studies/podcaster/HofYMUvF3YLR75FyVc5HS4YGoNU.png", ratio: "56%" },
 
-      { type: "label", text: "Product approach" },
       {
-        type: "h",
-        text: "We treated Split Prism as a protocol and Podcaster as its first vertical interface.",
+        type: "label",
+        text: "Approach",
+        heading: "Split Prism is the protocol. Podcaster is its first interface.",
       },
-      { type: "sub", text: "Split Prism" },
+      { type: "h", text: "How a prism works" },
       {
         type: "list",
         items: [
-          "A Prism is one split rule set.",
-          "Each facet is one member: role, BTC address, share percentage.",
-          "When money hits a Prism it creates a multi-output Bitcoin transaction and sends everyone their share directly.",
+          "A prism is one set of split rules.",
+          "Each facet is one member: a role, a Bitcoin address and a share.",
+          "When money hits a prism, it creates a multi-output Bitcoin transaction and sends everyone their share directly.",
         ],
       },
-      { type: "sub", text: "How that shows up in the UI" },
+      { type: "h", text: "How that shows up in the app" },
       {
         type: "list",
         items: [
-          "The Get paid and Choose a wallet screens bind the creator's primary payout wallet.",
-          "The seed-phrase screens are a guided, non-technical backup flow to reduce crypto anxiety.",
-          "The Boom, Done confirmation closes onboarding with a show cover and a summary of what's connected.",
+          "“Get paid” and “Choose a wallet” bind the creator’s main payout wallet.",
+          "A guided, non-technical backup flow for the seed phrase, to take the anxiety out of crypto setup.",
+          "A “Boom. Done.” screen closes onboarding with the show’s cover and a summary of what’s connected.",
         ],
       },
-      { type: "sub", text: "Three pillars of functionality" },
       {
-        type: "list",
-        items: [
-          "Create split rules, via Launch a podcast and Split Preview.",
-          "Public split page, accept payment, multi-send, via pay sheets and sponsor flows.",
-          "Activity logs and payment history, via Awaiting payments, Completed payments and transfer detail.",
-        ],
+        type: "p",
+        text: "From there the product rests on three pillars: create split rules, accept a payment and send it to everyone, and keep a clear history of every payment.",
       },
-      { type: "image", src: "/case-studies/podcaster/RvIbtPefkNziedNIQ7qewbehDA.png", ratio: "56%" },
+      {
+        type: "image",
+        src: "/case-studies/podcaster/RvIbtPefkNziedNIQ7qewbehDA.png",
+        caption: "User flows for creator onboarding, listener onboarding and subscription, and managing a subscription.",
+      },
 
-      { type: "label", text: "Major UX flows" },
-      { type: "sub", text: "Creating your own podcast" },
+      {
+        type: "label",
+        text: "Solution",
+        heading: "Three journeys, each finished in a few taps.",
+      },
+      { type: "sub", text: "Launching a podcast" },
       {
         type: "p",
-        text: "Tap Launch a podcast, add name and cover, connect a wallet, and set splits between host, co-host and editor on the golden split wheel. In a few screens a new show is live and ready to receive auto-split Bitcoin payouts.",
+        text: "A creator taps “Launch a podcast”, adds a name and cover, connects a wallet and sets the split between host, co-host and editor on a split wheel. A few screens later the show is live and ready to receive auto-split payouts.",
       },
-      { type: "image", src: "/case-studies/podcaster/lhCcRvQukGfCAHEIvAlro3BvCM.png", ratio: "56%" },
-      { type: "sub", text: "Subscribing to a podcast" },
+      {
+        type: "image",
+        src: "/case-studies/podcaster/ruh1LJOJ5eCCVJncwcQsXVIaOc.png",
+        caption: "Launch a podcast, choose a wallet, and “Boom. Done.”",
+      },
+      { type: "sub", text: "Subscribing to a show" },
       {
         type: "p",
-        text: "From the home feed a listener opens a show, hits Follow and Play. When they tap Support this show they pick a monthly amount, confirm, and see a light success state. Subscription active, no crypto friction.",
+        text: "From the home feed a listener opens a show, follows it and presses play. “Support this show” opens a sheet with weekly, monthly and yearly plans priced in sats, with the longer plans discounted. They confirm and land on a light success state: subscribed, with no crypto friction.",
       },
-      { type: "image", src: "/case-studies/podcaster/P9ZDvNNzsZhaX4aSTgE1KZtgZA.png", ratio: "56%" },
+      {
+        type: "image",
+        src: "/case-studies/podcaster/P9ZDvNNzsZhaX4aSTgE1KZtgZA.png",
+        caption: "The support sheet: a note from the creators, and plans in sats.",
+      },
+      {
+        type: "aside",
+        label: "Under the hood",
+        text: "Recurring payments use BOLT 12 offers. Before a subscription starts, the app asks the listener’s wallet to share a payment address, and says exactly what it wants and why, so a protocol step reads as a normal permission prompt.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/podcaster/lhCcRvQukGfCAHEIvAlro3BvCM.png",
+        caption: "Sharing payment info: the app, what it asks for, and the reason.",
+      },
       { type: "sub", text: "Managing or cancelling" },
       {
         type: "p",
-        text: "Under Subscriptions listeners see all the shows they support. Opening one lets them change the amount or cancel. A single confirmation explains what happens next, then updates the plan with a clear done state.",
+        text: "Subscriptions lists every show a listener supports. Opening one lets them change the amount or cancel, with a single confirmation that explains what they keep and what they lose, then a clear “done” state.",
       },
-      { type: "image", src: "/case-studies/podcaster/EqQjlQ9gaMnY8Y0TW1A146ION4.png", ratio: "56%" },
+      {
+        type: "image",
+        src: "/case-studies/podcaster/EqQjlQ9gaMnY8Y0TW1A146ION4.png",
+        caption: "Cancelling, with the current plan and what changes made plain.",
+      },
 
-      { type: "label", text: "Design parameters" },
       {
-        type: "h",
-        text: "It feels like a normal listening app. Play, follow and discover are always the heroes.",
+        type: "label",
+        text: "Design principles",
+        heading: "It should feel like a normal listening app. Play, follow and discover are always the heroes.",
       },
-      { type: "sub", text: "Familiar patterns" },
-      {
-        type: "p",
-        text: "Bottom nav of Home, Search, Library and Wallet, plus mini-player, queues and episode lists like Spotify or Apple.",
-      },
-      { type: "sub", text: "Studio look and feel" },
-      { type: "p", text: "Dark background, warm accents, big cover art, clean typography." },
-      { type: "image", src: "/case-studies/podcaster/JWHfJbXT5cd4KVPs56lE6SDSFQ.png", ratio: "56%" },
-      { type: "sub", text: "Soft money layer" },
-      {
-        type: "p",
-        text: "Support and Subscribe sit near the player, use simple language, and never overshadow listening.",
-      },
-      { type: "image", src: "/case-studies/podcaster/bwmnnosfeQiUIors96Jwi6YBonw.png", ratio: "56%" },
-      { type: "sub", text: "Clear finance screens" },
-      {
-        type: "p",
-        text: "Wallet, subscriptions and history use simple tables, clear labels and human-readable copy, so users can see what they paid and earned without crypto knowledge.",
-      },
-      { type: "image", src: "/case-studies/podcaster/ruh1LJOJ5eCCVJncwcQsXVIaOc.png", ratio: "56%" },
-
-      { type: "label", text: "Product constraints" },
-      { type: "h", text: "As a podcast app, Podcaster has to respect a few hard realities." },
       {
         type: "list",
         items: [
-          "Mobile-first listening. Screens and controls are optimised for one-handed use on small phones, with offline and background play as must-haves.",
-          "Content-first performance. Fast load for artwork, show lists and streams even on weak networks; heavy screens that stall audio aren't an option.",
-          "Familiar patterns. We stay close to common podcast UX so users don't have to relearn how to listen.",
-          "Regional and rights constraints. Shows can be region-locked or licensed differently, so the UI needs clear states for not available here without breaking the flow.",
+          "Familiar patterns: bottom navigation, mini-player, queues and episode lists like Spotify and Apple Podcasts.",
+          "Studio look and feel: dark background, warm accents, big cover art, clean type.",
+        ],
+      },
+      {
+        type: "image",
+        src: "/case-studies/podcaster/JWHfJbXT5cd4KVPs56lE6SDSFQ.png",
+        caption: "Home, show, player and episode screens built on patterns listeners already know.",
+      },
+      { type: "sub", text: "A soft money layer" },
+      {
+        type: "p",
+        text: "“Support” and “Subscribe” sit close to the player in plain language, and never compete with listening.",
+      },
+      {
+        type: "image",
+        src: "/case-studies/podcaster/bwmnnosfeQiUIors96Jwi6YBonw.png",
+        caption: "Support lives beside the player, present but never in the way.",
+      },
+      { type: "sub", text: "Clear finance screens" },
+      {
+        type: "p",
+        text: "Wallet, subscriptions and history use simple tables, clear labels and human copy, so anyone can see what they paid and earned without knowing anything about Bitcoin.",
+      },
+
+      {
+        type: "label",
+        text: "Constraints",
+        heading: "A podcast app first. The split engine had to respect that.",
+      },
+      {
+        type: "list",
+        items: [
+          "Mobile-first listening: one-handed use on small phones, with offline and background play as must-haves.",
+          "Content-first performance: artwork, show lists and streams load fast on weak networks, so no heavy screens that stall audio.",
+          "Familiar patterns: queues, follow, library and search stay close to what listeners know.",
+          "Regions and rights: shows can be region-locked or licensed differently, so “not available here” needs a clear state that doesn’t break the flow.",
+        ],
+      },
+
+      {
+        type: "label",
+        text: "Result",
+        heading: "It won the Bitcoin Design Hackathon, and it proved the engine underneath.",
+      },
+      {
+        type: "p",
+        text: "Podcaster won the Bitcoin Design Hackathon 2025 with BOLT 12 subscriptions for podcasts, and a $5,000 prize. More importantly for the product, it showed that Split Prism holds up inside a real, everyday app.",
+      },
+      {
+        type: "p",
+        text: "The difference is invisible at first glance. By treating the split system as infrastructure and the listening journey as the hero, Podcaster shows you don’t need a crypto app to bring Bitcoin into people’s lives.",
+      },
+      {
+        type: "aside",
+        label: "The takeaway",
+        text: "You just need a better podcast app that quietly makes sure everyone who worked on a show gets paid.",
+      },
+    ],
+  },
+  {
+    id: "fedi",
+    layout: "article", // reads as one long article with a side index
+    unlisted: true, // not on the work pages; opened from its Writing card
+    client: "Fedi",
+    title: "Fedi",
+    disciplines: ["web"],
+    year: 2025,
+    role: "UX designer",
+    timeline: "2025",
+    deliverables: "UX audit, UX research, analysis",
+    team: "Solo",
+    subject: "Bitcoin wallet on Fedimint",
+    accent: "#3FB3A6",
+    hero: "/case-studies/fedi/SifwYPes5L8tyyKrcFMXy8VycU.png",
+    cardCover: "/case-studies/fedi/SifwYPes5L8tyyKrcFMXy8VycU.png",
+    tagline: "Designing human-first federation onboarding and ecash usability",
+    brief:
+      "An independent UX evaluation and redesign proposal for Fedi, made as proof of work: simplifying a complex, protocol-heavy system into intuitive user flows.",
+    story: [
+      {
+        type: "label",
+        text: "Introduction",
+        heading: "Fedi is a next-generation Bitcoin wallet built on Fedimint, a community-custodied ecash protocol.",
+      },
+      { type: "p", text: "It brings together, in one unified experience:" },
+      {
+        type: "list",
+        items: ["Bitcoin wallets", "Ecash payments", "Communities and federations", "Chat", "Mini apps"],
+      },
+      {
+        type: "p",
+        text: "This case study is my independent UX evaluation and redesign proposal for Fedi, created as proof of work and as a demonstration of my ability to simplify complex, protocol-heavy systems into intuitive user flows.",
+      },
+      { type: "image", src: "/case-studies/fedi/SifwYPes5L8tyyKrcFMXy8VycU.png", ratio: "65%" },
+
+      {
+        type: "label",
+        text: "Problem space",
+        heading: "Because of unfamiliar concepts, UX must do more than organise screens. It must teach, comfort and simplify.",
+      },
+      { type: "p", text: "Fedi introduces entirely new primitives to average users:" },
+      {
+        type: "list",
+        items: [
+          "What is a federation?",
+          "Are communities different from federations?",
+          "Why do I need to scan? What does it unlock?",
+          "Where do my wallets live? Who are guardians?",
+          "Which apps are local and which are global?",
         ],
       },
       {
         type: "p",
-        text: "The split engine runs underneath all of this, but the app itself must always behave like a reliable, everyday podcast player.",
+        text: "My goal: design a cohesive UX that makes Fedi feel as simple as WhatsApp, despite running on advanced Bitcoin privacy infrastructure.",
       },
 
-      { type: "label", text: "Conclusion" },
+      { type: "label", text: "Research", heading: "Research and first principles of understanding" },
+      { type: "h", text: "Contextual understanding" },
       {
         type: "p",
-        text: "Podcaster starts as a podcast app you already know how to use: press play, follow shows, build a library, discover new episodes on the home feed. The listening experience is familiar, fast, and comfortable enough to be someone's default podcast home.",
+        text: "Fedi is built on top of Fedimint, a Chaumian ecash federation protocol. This means the product must balance three competing forces:",
+      },
+      {
+        type: "list",
+        items: [
+          "Privacy: preserve user autonomy and protect metadata.",
+          "Simplicity: onboarding must feel like joining a WhatsApp group.",
+          "Security: ensure non-technical users can safely join federations and manage backups.",
+        ],
       },
       {
         type: "p",
-        text: "The difference is invisible at first glance. Every show is wired to handle money fairly in the background. By treating the split system as infrastructure and the listening journey as the hero, Podcaster proves you don't need a crypto app to bring Bitcoin into people's lives.",
+        text: "I evaluated the full product experience from screenshots across onboarding, wallet creation, federation discovery, community pages, chats, mini apps, scan flows, settings, and invite codes and QR onboarding. Below are the major UX issues I identified.",
+      },
+      { type: "image", src: "/case-studies/fedi/5TRioHKHTKAZyzvdqjV7icH2Ek.png", ratio: "48.7%" },
+
+      {
+        type: "label",
+        text: "UX problems",
+        heading: "Fedi is a groundbreaking step toward Bitcoin-powered digital communities.",
+      },
+      { type: "sub", text: "01. Redundant feature-explanation modals" },
+      {
+        type: "p",
+        text: "Every major tab (Wallets, Chat, Communities, Mini Apps) shows a large modal explaining what the feature does.",
+      },
+      { type: "p", text: "Problem: it creates onboarding fatigue. Users skip quickly, losing context." },
+      { type: "sub", text: "02. Community and Federation appear as different concepts" },
+      { type: "p", text: "Example screens show:" },
+      {
+        type: "list",
+        items: [
+          "Join or Create a Community",
+          "Join or Create a Federation",
+          "Create a Federation mini app",
+          "Community invite QR",
+        ],
       },
       {
-        type: "quote",
-        text: "You just need a better podcast app that quietly makes sure everyone who worked on a show gets paid.",
+        type: "p",
+        text: "Problem: in Fedimint, community = federation. In the UI they feel separate, which creates a mental model conflict.",
+      },
+      { type: "sub", text: "03. Overloaded community home" },
+      { type: "p", text: "The Fedi Global screen shows:" },
+      {
+        type: "list",
+        items: [
+          "A hero announcement card",
+          "Mini apps",
+          "Navigation icons",
+          "A random popup: “Here’s your display name: nimble kite”",
+          "A QR invite icon",
+        ],
+      },
+      { type: "p", text: "Problem: too many unrelated functions on a single screen lead to cognitive overload." },
+      { type: "sub", text: "04. Multiple competing join entry points" },
+      { type: "p", text: "A user can join via:" },
+      {
+        type: "list",
+        items: ["The Scan tab", "The Join tab", "Paste code", "The QR icon inside a community card", "The federation discovery list"],
+      },
+      { type: "p", text: "Problem: users don’t know why they’re joining, or what they’re joining." },
+      { type: "sub", text: "05. Scan flow lacks purpose clarity" },
+      {
+        type: "p",
+        text: "The current UI says “Allow camera access to scan.” But scanning enables joining a federation, adding a mini app, starting a chat and restoring access. The UI does not explain this.",
+      },
+      { type: "sub", text: "06. Mini apps lack explanation, categories or trust indicators" },
+      { type: "p", text: "The mini app grid looks like an app store, but:" },
+      {
+        type: "list",
+        items: [
+          "No description",
+          "No categories",
+          "No community-selected vs global indicator",
+          "PPQ, Bitrefill, BTC Map and AI Assistant appear together without context",
+        ],
+      },
+      { type: "sub", text: "07. Identity setup appears in the wrong place" },
+      {
+        type: "p",
+        text: "A popup suddenly says: “Here’s your display name: nimble kite”. It appears after joining a community, not during onboarding.",
+      },
+      { type: "p", text: "Problem: interruptive and unexpected." },
+      { type: "image", src: "/case-studies/fedi/cSiiBTBAakY23npZlRza4vtaKU.png", ratio: "41.4%" },
+
+      {
+        type: "label",
+        text: "UX solutions",
+        heading: "Solutions for the three highest-priority problems, identified with the RICE method",
+      },
+      { type: "sub", text: "Universal join flow" },
+      { type: "p", text: "Unify every join action into a single, intelligent entry point." },
+      { type: "h", text: "New global CTA: Join with code or scan" },
+      { type: "p", text: "It appears during onboarding, at the top of the Communities tab and in the navigation bar." },
+      { type: "h", text: "How it works" },
+      {
+        type: "p",
+        text: "Users scan or paste any type of Fedi code, and the system classifies it automatically:",
+      },
+      {
+        type: "list",
+        items: [
+          "Federation or community invite",
+          "Mini-app install",
+          "Chat group",
+          "Payment request",
+          "Wallet restore",
+          "Identity linking",
+        ],
+      },
+      { type: "h", text: "UI behaviour" },
+      {
+        type: "p",
+        text: "After scanning, the user sees a small type badge, not a new screen. For example: “You’re joining: Federation: NYC Bitcoin Federation, 58 guardians, 142 members. Continue →” or “You’re adding: Mini App: Bitrefill. Add to my group →”",
+      },
+      { type: "h", text: "Impact" },
+      {
+        type: "list",
+        items: [
+          "One clean mental model",
+          "Eliminates join friction",
+          "Reduces information architecture complexity",
+          "Fewer errors and less uncertainty",
+          "Makes Fedi feel as intuitive as a WhatsApp QR join",
+        ],
+      },
+      { type: "image", src: "/case-studies/fedi/FnVSNWopBcEXdwfXAIhNF2TNtIQ.png", ratio: "62.5%" },
+
+      { type: "sub", text: "Refined information hierarchy and header cleanup" },
+      {
+        type: "p",
+        text: "A cleaner, minimal header with reduced icon clutter. The redesign removes unnecessary elements, organises actions more cleanly and aligns better with Fedi’s floating, minimal design language.",
+      },
+      { type: "h", text: "Key UI enhancements" },
+      {
+        type: "list",
+        items: [
+          "Balance pill moved to the top: “Balance: 0 SATS” is visible and persistent instead of buried inside sections.",
+          "Reorganised community sections, with a clear hierarchy: community name, community news, mini apps, pinned announcement.",
+          "Stronger card visuals: announcement cards and info blocks use better spacing, alignment and colour contrast.",
+          "Clean icon alignment and visual rhythm: icons, labels and badges are consistently spaced and sized.",
+        ],
+      },
+      { type: "h", text: "UI behaviour" },
+      {
+        type: "list",
+        items: [
+          "The community screen loads with a visible balance pill, making wallet status glanceable.",
+          "Cards expand with consistent padding and visual structure.",
+          "Header elements appear lighter and less intrusive.",
+          "Tabs in chat (All, Personal, Groups) reduce scanning friction.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Clear categories like “All Joined Community News” and better-labelled announcement tiles help users know instantly what is happening in their federations.",
+      },
+      { type: "h", text: "Impact" },
+      {
+        type: "list",
+        items: [
+          "Reduced cognitive load from a cleaner hierarchy",
+          "More predictable layouts across Communities and Chat",
+          "Better wallet awareness, since the balance is now visible",
+          "Easier navigation with chat categories and reorganised cards",
+          "A more polished, Fedi-consistent UI with less clutter",
+        ],
+      },
+      { type: "image", src: "/case-studies/fedi/XFk1WVo60H8OsGp4z57vr6T8rQI.png", ratio: "52.1%" },
+
+      { type: "sub", text: "Identity confirmation before joining a community" },
+      {
+        type: "p",
+        text: "Set your display identity before you join, so users understand who they are inside Fedi before entering any community.",
+      },
+      { type: "h", text: "Key UI addition" },
+      {
+        type: "p",
+        text: "An identity pop-up, shown before the community join, asks the user to confirm or edit their display name. It includes the auto-generated name (for example “nimble kite”), an edit option and short contextual microcopy.",
+      },
+      { type: "h", text: "UI behaviour: a sense of belonging" },
+      {
+        type: "list",
+        ordered: true,
+        items: [
+          "The user taps “Join Community”.",
+          "The identity pop-up appears first, before the join happens.",
+          "The user can accept the auto-generated identity or edit the name, and proceeds only after confirming.",
+          "Only then does the join confirmation appear.",
+        ],
+      },
+      {
+        type: "p",
+        text: "This prevents users from accidentally entering communities with a placeholder or unwanted name. Microcopy: “This is how you’ll appear in communities. You can change it anytime.” It keeps the tone friendly, casual and low-pressure.",
+      },
+      { type: "h", text: "Impact" },
+      {
+        type: "list",
+        items: [
+          "Reduces onboarding friction caused by random names appearing later",
+          "Increases confidence before interacting in communities",
+          "Leads to more intentional participation",
+          "Improves privacy clarity: users understand their identity layer inside Fedi",
+          "Fixes the confusion of seeing your name after joining instead of before",
+        ],
+      },
+      { type: "image", src: "/case-studies/fedi/z3BxqwET96ufxMnwr061Nno.png", ratio: "49.3%" },
+
+      {
+        type: "label",
+        text: "Potential impact",
+        heading: "If I were a UX designer at Fedi, this is what I would target",
+      },
+      {
+        type: "p",
+        text: "Even without access to user analytics, the redesigned flows target friction points known to hurt adoption in early-stage financial and social apps. By addressing clarity, onboarding sequence and interaction predictability, these impacts are realistically achievable.",
+      },
+      { type: "sub", text: "1. Higher onboarding completion" },
+      {
+        type: "list",
+        items: [
+          "Identity confirmation happens at the right moment.",
+          "The universal join flow reduces cognitive load at the most fragile part of the funnel.",
+          "Scan purpose is clearer, reducing early drop-offs.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Why it matters: Fedi’s onboarding isn’t just a sign-up. It’s where users internalise federations, ecash and group identity. Smoother onboarding means higher community participation.",
+      },
+      { type: "sub", text: "2. Fewer first-day confusion points" },
+      {
+        type: "list",
+        items: [
+          "Users understand immediately what scanning does.",
+          "Community vs federation confusion is reduced by tightening identity steps.",
+          "Balance visibility reduces “Where is my money?” uncertainty.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Why it matters: confusion is the main reason users bounce from apps that mix chat, money and groups.",
+      },
+      { type: "sub", text: "3. Better community join rate" },
+      {
+        type: "list",
+        items: [
+          "One unified route to join a group.",
+          "Less branching means fewer abandoned attempts.",
+          "Identity clarity reduces accidental joins and misunderstandings.",
+        ],
+      },
+      {
+        type: "p",
+        text: "Why it matters: Fedi’s network effect depends on groups holding together. More joins mean more activity and a stronger federation.",
+      },
+      { type: "sub", text: "4. More engagement with mini apps" },
+      {
+        type: "p",
+        text: "Once scanning is reframed as Join → Pay → Add apps → Restore, more users will scan mini app codes, try third-party integrations and explore community-specific tools.",
+      },
+      {
+        type: "p",
+        text: "Why it matters: mini apps are Fedi’s extensibility layer. More usage means more retention and more revenue opportunities.",
+      },
+      { type: "image", src: "/case-studies/fedi/ohCyLjM9DwqclRqPtl3KErMyXw0.png", ratio: "47.8%" },
+
+      {
+        type: "label",
+        text: "Conclusion",
+        heading: "Intuition can guide design, but evidence and data perfect it.",
+      },
+      {
+        type: "p",
+        text: "The proposed improvements strengthen the earliest and most critical touchpoints of the Fedi experience: onboarding, identity clarity, joining flows and the scanner mental model. Together they create a smoother, more predictable journey that can improve onboarding completion, increase community participation and reduce friction-driven drop-offs.",
+      },
+      {
+        type: "p",
+        text: "These are experience-driven recommendations. No major structural changes are proposed, because I don’t have access to Fedi’s internal research, analytics or behavioural data.",
+      },
+      {
+        type: "p",
+        text: "I’ve used my understanding of usability, mental models and friction psychology to shape the app as smoothly as possible. With real data, such as funnel analytics, heatmaps, error points and user interviews, these suggestions could be refined further and made more precise and impactful for both users and the business.",
       },
     ],
+  },
+  {
+    id: "black-lotus",
+    sector: "Luxury architecture",
+    cardCover: "/blacklotus-hills.webp", // dashboard card only
+    cardHover: false,
+    href: "https://blacklotus.solutions/",
+    client: "Black Lotus",
+    title: "Black Lotus",
+    disciplines: ["web", "branding"],
+    year: 2026,
+    role: TODO,
+    timeline: TODO,
+    deliverables: TODO,
+    accent: "#5B4B8A",
+    brief: TODO,
+    approach: TODO,
+    outcome: TODO,
   },
   {
     id: "saveana",
@@ -593,13 +1427,39 @@ const projects = [
 const disciplineLabels = {
   branding: "Branding",
   web: "Website",
+  website: "Website",
   tool: "Tool",
   game: "Game",
   spatial: "Spatial",
 };
 
+/* Work categories for the nav: the product tools, then everything else that's
+   a website or brand, then games. Tools are called out by id; the rest fall
+   out from their disciplines. */
+const TOOL_IDS = ["aurora", "border-wallets", "tookitaki", "podcaster"];
+const projectCategory = (project) =>
+  TOOL_IDS.includes(project.id)
+    ? "tool"
+    : project.disciplines.includes("game")
+    ? "game"
+    : "site";
+
 /* writing: a list, not cards. Add pieces as they publish. */
 const writing = [
+  {
+    title: "Designing human-first onboarding for Fedi",
+    date: "2025",
+    where: "Case study",
+    form: "UX audit",
+    url: "https://deekshasatapathy.framer.website/work/fedi-case-study",
+    caseStudy: "fedi", // opens the full case study on this site
+    blurb: "An independent UX evaluation and redesign proposal for Fedi, a Bitcoin wallet built on Fedimint.",
+    body: [
+      "Fedi brings Bitcoin wallets, ecash payments, communities, chat and mini apps into one app, and asks everyday users to learn new ideas like federations and guardians along the way.",
+      "This audit maps where that gets confusing, from competing join entry points to identity appearing at the wrong moment, and proposes a universal join flow, a cleaner community hierarchy and identity confirmation before joining.",
+    ],
+    images: ["/case-studies/fedi/SifwYPes5L8tyyKrcFMXy8VycU.png"],
+  },
   {
     title: "The Raven",
     date: "2026",
@@ -613,18 +1473,6 @@ const writing = [
     images: [
       "https://substack-post-media.s3.amazonaws.com/public/images/52197eb6-9740-44f7-bc3f-ac7888b0ad01_800x600.png",
     ],
-  },
-  {
-    title: "A second card, for the list",
-    date: "2026",
-    where: "Demo",
-    form: "Sample",
-    url: "",
-    blurb: "A placeholder so the articles page can show more than one card.",
-    body: [
-      "This is a demo article. It is here so the list can be seen with two pieces. Replace it when the next story is ready.",
-    ],
-    images: ["/demo-article.svg"],
   },
   {
     title: "A third card, for the list",
@@ -652,32 +1500,56 @@ const writing = [
   },
 ];
 
-/* advisory, talks and recognition: credits, allowed to be short */
+/* advisory, talks and recognition: credits, allowed to be short.
+   Each fact appears once: the role says what you were, the title says
+   where, and the note adds only what neither of those says. `stat` is an
+   optional figure pill; leave it out when the note already has the number.
+   `img` is the card's picture (in public/achievements), shown whole, never
+   cropped; `more` small extra pictures shown in the open card's corner.
+   A card with no `img` shows the studio's bronze with its tag engraved */
 const credits = [
   {
     year: "2025",
-    title: "Bitcoin Design Hackathon, winner",
-    note: "Built the Prism Project. 5,000 USD.",
+    role: "Winner",
+    title: "Bitcoin Design Hackathon",
+    note: "BOLT-12-powered subscriptions for podcasts, with Stephen DeLorme; 5,000 USD prize.",
+    img: "/achievements/hackathon-win.jpg", // the first-prize announcement
   },
   {
     year: "2025",
-    title: "Saving Satoshi, mentor",
+    role: "Mentor",
+    title: "Saving Satoshi",
     note: "Advised the project through Summer of Bitcoin.",
+    img: "/achievements/saving-satoshi.webp",
   },
   {
     year: "2025",
-    title: "BitPlebs Conference, Goa, speaker",
+    role: "Speaker",
+    title: "BitPlebs Conference, Goa",
     note: "Represented Bitshala.",
+    img: "/achievements/bitshala-talk.jpg",
   },
   {
     year: "2024",
+    role: "Selected",
     title: "Summer of Bitcoin",
-    note: "Sole Indian designer selected from 2,000+ applicants.",
+    note: "Sole Indian designer, out of 2,000+ applicants.",
+    img: "/achievements/sob-selection.png", // the acceptance email
   },
   {
     year: "2021",
+    role: "Founder",
     title: "IIT Bombay Eureka incubator",
-    note: "Startup exited via ₹20L investor acquisition.",
+    note: "Startup exited via a ₹20L investor acquisition.",
+    img: "/achievements/iit-eureka.webp",
+    more: ["/achievements/iim-sambalpur.jpg"],
+  },
+  {
+    year: "",
+    role: "Mentor",
+    title: "UX/UI design mentoring",
+    note: "Mentoring students in UX/UI design.",
+    img: "/achievements/mentoring-call.png", // a mentoring session call, uncropped
   },
 ];
 
@@ -699,11 +1571,10 @@ const sorts = [
 const nav = [
   {
     group: "Work",
-    rows: [3, 1],
+    rows: [3],
     items: [
-      { label: "Tools", glyph: "tools", filter: "tool" },
-      { label: "Websites", glyph: "web", filter: "web" },
-      { label: "Branding", glyph: "branding", filter: "branding" },
+      { label: "Tools", glyph: "web", filter: "tool" },
+      { label: "Website &\nBranding", glyph: "branding", filter: "site" },
       { label: "Games", glyph: "games", filter: "game" },
     ],
   },
@@ -760,7 +1631,7 @@ function Chip({ children }) {
       style={{
         fontFamily: t.sans,
         fontSize: 11,
-        letterSpacing: 0.1,
+        letterSpacing: 0,
         color: t.fg2,
         background: "rgba(255,255,255,0.055)",
         borderRadius: 999,
@@ -799,11 +1670,32 @@ function MetaRow({ icon: Icon, children }) {
   );
 }
 
+/* the second picture a card cross-fades to on hover: an explicit cardHover,
+   otherwise the first other image the project has (hero, widget or a story
+   shot). Null when the project has only the one cover, so that card just
+   zooms on hover instead of swapping. */
+function cardHoverImage(project) {
+  const cover = project.cardCover || project.widget;
+  if (project.cardHover === false) return null; // this card only zooms on hover
+  if (project.cardHover) return project.cardHover;
+  const candidates = [
+    project.hero,
+    project.widget,
+    ...(project.story?.filter((b) => b.type === "image").map((b) => b.src) || []),
+  ].filter(Boolean);
+  return candidates.find((src) => src !== cover) || null;
+}
+
 function Card({ project, onOpen }) {
+  const cover = project.cardCover || project.widget;
+  const hover = cover ? cardHoverImage(project) : null;
   return (
     <button
       className="bl-card"
-      onClick={() => onOpen(project)}
+      data-swap={hover ? "true" : undefined}
+      onClick={() => project.href
+        ? window.open(project.href, "_blank", "noopener,noreferrer")
+        : onOpen(project)}
     >
       <span
         className="bl-card-media"
@@ -811,10 +1703,16 @@ function Card({ project, onOpen }) {
           background: `linear-gradient(152deg, ${project.accent} -10%, ${project.accent}33 46%, #0A0B0E 100%)`,
         }}
       >
-        {project.widget && <img className="bl-card-photo" src={project.widget} alt="" />}
-        <span className="bl-card-grain" />
+        {cover ? (
+          <>
+            <img className="bl-card-photo" src={cover} alt="" />
+            {hover && <img className="bl-card-photo bl-card-photo-alt" src={hover} alt="" loading="lazy" />}
+          </>
+        ) : <span className="bl-card-grain" />}
       </span>
       <span className="bl-card-scrim" />
+
+      {project.sector && <span className="bl-card-cat">{project.sector}</span>}
 
       <span className="bl-card-go">
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
@@ -824,7 +1722,6 @@ function Card({ project, onOpen }) {
 
       <span className="bl-card-foot">
         <span className="bl-card-name">{project.title}</span>
-        <span className="bl-card-client">{project.client}</span>
         <span className="bl-card-row">
           <span className="bl-card-chips">
             {project.disciplines.map((d) => (
@@ -865,42 +1762,76 @@ function ContactHeart() {
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 20);
     camera.position.set(0, 0, 6.4);
 
-    const shape = new THREE.Shape();
-    const steps = 80;
-    for (let i = 0; i <= steps; i++) {
-      const t = (i / steps) * Math.PI * 2;
-      const x = Math.sin(t) ** 3;
-      const y = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
-      if (i === 0) shape.moveTo(x, y);
-      else shape.lineTo(x, y);
-    }
-    const geo = new THREE.ExtrudeGeometry(shape, {
-      depth: 0.72,
-      bevelEnabled: true,
-      bevelThickness: 0.18,
-      bevelSize: 0.16,
-      bevelOffset: 0,
-      bevelSegments: 8,
-      curveSegments: 12,
-    });
-    geo.computeBoundingBox();
-    const box = geo.boundingBox;
-    const cx = (box.min.x + box.max.x) / 2;
-    const cy = (box.min.y + box.max.y) / 2;
-    const reach = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) * 0.55;
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const z = pos.getZ(i);
-      const dx = (x - cx) / reach;
-      const dy = (y - cy) / reach;
-      const radial = Math.min(1, Math.hypot(dx, dy));
-      const dome = Math.sqrt(Math.max(0, 1 - radial * radial));
-      pos.setXYZ(i, x + dx * 0.05, y + dy * 0.05, z + Math.sign(z || 1) * dome * 0.34);
-    }
-    pos.needsUpdate = true;
-    geo.computeVertexNormals();
+    // A smooth, pillowy heart. The outline is swept inward in rings to a
+    // centre on each face; the rings rise on a rounded profile and the
+    // front and back share their outer ring, so the whole surface is one
+    // indexed mesh with shared vertices. Normals then blend across every
+    // face, and the mirror finish shows no facets or ridges.
+    const geo = (() => {
+      const N = 180; // points around the outline
+      const M = 30; // rings from the rim to the centre
+      const depth = 0.44; // half-thickness at the centre
+      const power = 2.6; // >2 makes the sides fuller, like a cushion
+      const outline = [];
+      for (let i = 0; i < N; i++) {
+        const t = (i / N) * Math.PI * 2;
+        outline.push([
+          Math.sin(t) ** 3,
+          (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16,
+        ]);
+      }
+      const centre = [0, -0.16];
+      let area = 0;
+      for (let i = 0; i < N; i++) {
+        const a = outline[i], b = outline[(i + 1) % N];
+        area += a[0] * b[1] - b[0] * a[1];
+      }
+      const ccw = area > 0;
+      const verts = [];
+      const add = (x, y, z) => (verts.push(x, y, z), verts.length / 3 - 1);
+      // rings packed tighter towards the rim, where the surface turns fastest
+      const ringAt = (j) => Math.sin((j / M) * (Math.PI / 2));
+      const lift = (s) => depth * Math.pow(Math.max(0, 1 - Math.pow(s, power)), 1 / power);
+      const point = (i, s) => [
+        centre[0] + (outline[i][0] - centre[0]) * s,
+        centre[1] + (outline[i][1] - centre[1]) * s,
+      ];
+      const rim = outline.map((_, i) => add(...point(i, 1), 0));
+      const side = (sign) => {
+        const rings = [];
+        for (let j = 1; j < M; j++) {
+          const s = ringAt(j);
+          rings.push(outline.map((_, i) => add(...point(i, s), sign * lift(s))));
+        }
+        rings.push(rim);
+        const middle = add(centre[0], centre[1], sign * depth);
+        return { rings, middle };
+      };
+      const front = side(1);
+      const back = side(-1);
+      const index = [];
+      const face = (sign, a, b, c) => {
+        // keep every triangle facing outward from its own side
+        if ((sign > 0) === ccw) index.push(a, b, c);
+        else index.push(a, c, b);
+      };
+      for (const [sign, { rings, middle }] of [[1, front], [-1, back]]) {
+        for (let i = 0; i < N; i++) {
+          const n = (i + 1) % N;
+          face(sign, middle, rings[0][i], rings[0][n]);
+          for (let j = 0; j < rings.length - 1; j++) {
+            const inner = rings[j], outer = rings[j + 1];
+            face(sign, inner[i], outer[i], outer[n]);
+            face(sign, inner[i], outer[n], inner[n]);
+          }
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+      g.setIndex(index);
+      g.computeVertexNormals();
+      return g;
+    })();
     geo.center();
     geo.computeBoundingBox();
     const fit = new THREE.Vector3();
@@ -969,20 +1900,25 @@ function ContactHeart() {
   </span>;
 }
 
-function CaseStudyActions({ backRef, onBack, onContact }) {
+/* the contact pill: the heart in a disc, then the word. Used in the top bar
+   of every page and beside the back arrow on a case study */
+function ContactButton({ onClick, className = "" }) {
   return (
-    <>
-      <button ref={backRef} type="button" className="bl-case-metal bl-case-back" onClick={onBack} aria-label="Go back">
-        <ArrowLeft size={18} strokeWidth={1.7} />
-      </button>
-      <button type="button" className="bl-range-btn bl-case-contact" onClick={onContact}>
-        <span className="bl-case-contact-face" aria-hidden="true">
-          <span className="bl-widget-sheen" />
-        </span>
-        <span className="bl-range-disc"><ContactHeart /></span>
-        <span className="bl-range-label">Contact</span>
-      </button>
-    </>
+    <button type="button" className={`bl-range-btn bl-case-contact ${className}`.trim()} onClick={onClick}>
+      <span className="bl-case-contact-face" aria-hidden="true">
+        <span className="bl-widget-sheen" />
+      </span>
+      <span className="bl-range-disc"><ContactHeart /></span>
+      <span className="bl-range-label">Contact</span>
+    </button>
+  );
+}
+
+function CaseStudyActions({ backRef, onBack }) {
+  return (
+    <button ref={backRef} type="button" className="bl-case-metal bl-case-back" onClick={onBack} aria-label="Go back">
+      <SilverArrow />
+    </button>
   );
 }
 
@@ -999,824 +1935,16 @@ function relatedCaseStudies(project) {
 }
 
 /* ----------------------------------------------------------------
-   notebook: an empty board. Everything on it is made in the UI.
+   ideation map: the card that opens it. The map itself is src/MindMap.jsx
+   and its content is src/mindMapData.js.
 ---------------------------------------------------------------- */
 
 const boardCard = {
   label: "Ideation board",
-  count: "03",
-  unit: "projects",
+  count: String(mindMapThreadCount).padStart(2, "0"),
+  unit: mindMapThreadCount === 1 ? "thread" : "threads",
   action: "Explore thought process",
 };
-
-const noteColors = ["#F3E1A9", "#DCE7D5", "#E8D5D0", "#D8E0EC", "#EADFF0", "#E6E4DF"];
-
-const masthead = {
-  left: "Black Lotus",
-  right: "Notebook v1",
-  word: "ideation",
-  sub: "messy to organised",
-  w: 940,
-};
-
-const NOTES_KEY = "notebook:items:v2";
-let memoryNotes = [];
-
-async function loadNotes() {
-  try {
-    if (typeof window !== "undefined" && window.storage) {
-      const r = await window.storage.get(NOTES_KEY, true);
-      if (r && r.value) return JSON.parse(r.value);
-    }
-  } catch (e) {
-    /* nothing saved yet */
-  }
-  return memoryNotes;
-}
-
-async function saveNotes(items) {
-  memoryNotes = items;
-  try {
-    if (typeof window !== "undefined" && window.storage) {
-      await window.storage.set(NOTES_KEY, JSON.stringify(items), true);
-    }
-  } catch (e) {
-    /* keep the session copy */
-  }
-}
-
-/* ----------------------------------------------------------------
-   board
----------------------------------------------------------------- */
-
-const inkColors = ["#16181C", "#A45D52", "#6D7C99", "#8F9A6B", "#B08968"];
-
-/* shrink an upload so a board full of images still fits in storage */
-function shrinkImage(file, max = 900) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    const img = new window.Image();
-    reader.onload = () => {
-      img.src = reader.result;
-    };
-    reader.onerror = reject;
-    img.onerror = reject;
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * k);
-      c.height = Math.round(img.height * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      resolve({
-        url: c.toDataURL("image/jpeg", 0.72),
-        ratio: c.height / c.width,
-      });
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-function strokeBox(points, pad) {
-  const xs = points.map((p) => p.x);
-  const ys = points.map((p) => p.y);
-  const minX = Math.min(...xs);
-  const minY = Math.min(...ys);
-  return {
-    minX,
-    minY,
-    w: Math.max(...xs) - minX + pad * 2,
-    h: Math.max(...ys) - minY + pad * 2,
-    pad,
-  };
-}
-
-function Board({ open, onClose, notes, setNotes, mine, setMine }) {
-  const [view, setView] = useState({ x: 120, y: 64, s: 1 });
-  const [drag, setDrag] = useState(null);
-  const [editing, setEditing] = useState(null);
-  const [selected, setSelected] = useState(null);
-  const [author, setAuthor] = useState("");
-  const [message, setMessage] = useState("");
-  const [leaveColor, setLeaveColor] = useState(noteColors[0]);
-  const [flyout, setFlyout] = useState(null);
-  const [mode, setMode] = useState("select");
-  const [ink, setInk] = useState(inkColors[0]);
-  const [live, setLive] = useState(null);
-  const [warn, setWarn] = useState("");
-  const [size, setSize] = useState({ w: 1200, h: 800 });
-  const surface = useRef(null);
-  const fileIn = useRef(null);
-  const replaceFor = useRef(null);
-
-  useEffect(() => {
-    if (!open || !surface.current) return;
-    const el = surface.current;
-    const measure = () => {
-      setSize({ w: el.clientWidth, h: el.clientHeight });
-      setView((v) =>
-        v.placed
-          ? v
-          : {
-              ...v,
-              x: Math.max(40, (el.clientWidth - masthead.w) / 2),
-              y: 64,
-              placed: true,
-            }
-      );
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [open]);
-
-  /* the board is fenced: you can't pan off into empty space above or left of
-     the masthead, and the far edges grow with whatever has been added */
-  const bounds = {
-    top: -70,
-    left: -110,
-    right: notes.reduce((m, n) => Math.max(m, n.x + 520), masthead.w + 340),
-    bottom: notes.reduce((m, n) => Math.max(m, n.y + 460), 1500),
-  };
-
-  const clampView = (v) => {
-    const maxX = -bounds.left * v.s;
-    const minX = size.w - bounds.right * v.s;
-    const maxY = -bounds.top * v.s;
-    const minY = size.h - bounds.bottom * v.s;
-    return {
-      ...v,
-      x: Math.min(maxX, Math.max(minX, v.x)),
-      y: Math.min(maxY, Math.max(minY, v.y)),
-    };
-  };
-
-  const zoom = (delta, cx, cy) => {
-    setView((v) => {
-      const s = Math.min(2.5, Math.max(0.25, v.s + delta));
-      if (cx == null) return clampView({ ...v, s });
-      const k = s / v.s;
-      return clampView({ ...v, s, x: cx - (cx - v.x) * k, y: cy - (cy - v.y) * k });
-    });
-  };
-
-  /* screen → board */
-  const toBoard = (e) => {
-    const r = surface.current.getBoundingClientRect();
-    return {
-      x: (e.clientX - r.left - view.x) / view.s,
-      y: (e.clientY - r.top - view.y) / view.s,
-    };
-  };
-
-  const persist = (next) => {
-    setNotes(next);
-    const bytes = JSON.stringify(next).length;
-    if (bytes > 4_400_000) {
-      setWarn("Board is full. Delete an image before adding more.");
-      return;
-    }
-    setWarn("");
-    saveNotes(next);
-  };
-
-  const spawn = (item, edit = true) => {
-    const id = "i" + Date.now() + Math.round(Math.random() * 99);
-    const next = [
-      ...notes,
-      {
-        id,
-        x: (size.w / 2 - view.x) / view.s - 90 + (Math.random() * 40 - 20),
-        y: (size.h / 2 - view.y) / view.s - 50 + (Math.random() * 30 - 15),
-        author: author || "Anonymous",
-        ...item,
-      },
-    ];
-    persist(next);
-    setMine(new Set([...mine, id]));
-    setSelected(id);
-    if (edit) setEditing(id);
-    setFlyout(null);
-  };
-
-  const addNote = (color) =>
-    spawn({ kind: "note", text: "", color, tilt: Math.random() * 3 - 1.5 });
-
-  const postNote = () => {
-    if (!message.trim()) return;
-    setMode("select");
-    spawn(
-      {
-        kind: "note",
-        text: message.trim(),
-        color: leaveColor,
-        tilt: Math.random() * 3 - 1.5,
-      },
-      false
-    );
-    setMessage("");
-  };
-  const addText = (font) => spawn({ kind: "text", text: "", font });
-
-  const onFile = async (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
-    if (!file) return;
-    try {
-      const { url, ratio } = await shrinkImage(file);
-      if (replaceFor.current) {
-        const id = replaceFor.current;
-        replaceFor.current = null;
-        persist(notes.map((n) => (n.id === id ? { ...n, url, ratio } : n)));
-      } else {
-        spawn({ kind: "image", url, ratio }, false);
-      }
-    } catch (err) {
-      setWarn("Couldn't read that file.");
-    }
-  };
-
-  const patch = (id, fields) =>
-    setNotes((ns) => ns.map((n) => (n.id === id ? { ...n, ...fields } : n)));
-
-  /* an item left blank is thrown away rather than saved */
-  const commit = (id) => {
-    setEditing(null);
-    persist(
-      notes.filter((n) => {
-        if (n.id !== id) return true;
-        if (n.kind === "image") return true;
-        return (n.text || "").trim() !== "";
-      })
-    );
-  };
-
-  const remove = (id) => {
-    persist(notes.filter((n) => n.id !== id));
-    setSelected(null);
-  };
-
-  const eraseIf = (id) => {
-    if (mode === "eraser" && mine.has(id)) remove(id);
-  };
-
-  /* ---- canvas pointer handling ---- */
-
-  const onPointerDown = (e) => {
-    if (e.target.closest("[data-ui]")) return;
-    const tag = e.target.tagName;
-    if (tag !== "TEXTAREA" && tag !== "INPUT") e.preventDefault();
-
-    if (mode === "marker" || mode === "arrow") {
-      const p = toBoard(e);
-      setLive(
-        mode === "marker"
-          ? { kind: "draw", x: p.x, y: p.y, color: ink, points: [{ x: 0, y: 0 }] }
-          : { kind: "arrow", x: p.x, y: p.y, color: ink, dx: 0, dy: 0 }
-      );
-      e.currentTarget.setPointerCapture(e.pointerId);
-      return;
-    }
-
-    if (e.target.closest("[data-item]")) return;
-    if (mode === "eraser") return;
-
-    setSelected(null);
-    setFlyout(null);
-    setDrag({ kind: "pan", px: e.clientX, py: e.clientY });
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  const onPointerMove = (e) => {
-    if (live) {
-      const p = toBoard(e);
-      setLive((l) => {
-        if (l.kind !== "draw") return { ...l, dx: p.x - l.x, dy: p.y - l.y };
-        const nx = p.x - l.x;
-        const ny = p.y - l.y;
-        const last = l.points[l.points.length - 1];
-        if (Math.abs(nx - last.x) + Math.abs(ny - last.y) < 1.6) return l;
-        return { ...l, points: [...l.points, { x: nx, y: ny }] };
-      });
-      return;
-    }
-    if (!drag) return;
-    const dx = e.clientX - drag.px;
-    const dy = e.clientY - drag.py;
-    if (drag.kind === "pan") {
-      setView((v) => clampView({ ...v, x: v.x + dx, y: v.y + dy }));
-    } else {
-      setNotes((ns) =>
-        ns.map((n) =>
-          n.id === drag.id
-            ? {
-                ...n,
-                x: Math.max(bounds.left + 20, n.x + dx / view.s),
-                y: Math.max(bounds.top + 20, n.y + dy / view.s),
-              }
-            : n
-        )
-      );
-    }
-    setDrag({ ...drag, px: e.clientX, py: e.clientY });
-  };
-
-  const endPointer = () => {
-    if (live) {
-      const big =
-        live.kind === "draw"
-          ? live.points.length > 2
-          : Math.abs(live.dx) + Math.abs(live.dy) > 12;
-      if (big) {
-        const id = "i" + Date.now();
-        persist([...notes, { ...live, id, author: author || "Anonymous" }]);
-        setMine(new Set([...mine, id]));
-      }
-      setLive(null);
-      return;
-    }
-    if (drag && drag.kind === "item") {
-      setNotes((ns) => {
-        saveNotes(ns);
-        return ns;
-      });
-    }
-    setDrag(null);
-  };
-
-  const startItemDrag = (e, id) => {
-    if (mode === "eraser") {
-      e.stopPropagation();
-      eraseIf(id);
-      return;
-    }
-    if (mode !== "select" || editing === id) return;
-    e.stopPropagation();
-    setSelected(id);
-    setDrag({ kind: "item", id, px: e.clientX, py: e.clientY });
-    e.currentTarget.setPointerCapture(e.pointerId);
-  };
-
-  /* ---- stroke + arrow rendering ---- */
-
-  const Stroke = ({ item }) => {
-    const pad = 6;
-    const box = strokeBox(item.points, pad);
-    const pts = item.points.map((p) => ({
-      x: p.x - box.minX + pad,
-      y: p.y - box.minY + pad,
-    }));
-    let d = `M${pts[0].x} ${pts[0].y}`;
-    for (let i = 1; i < pts.length - 1; i++) {
-      const mx = (pts[i].x + pts[i + 1].x) / 2;
-      const my = (pts[i].y + pts[i + 1].y) / 2;
-      d += ` Q${pts[i].x} ${pts[i].y} ${mx} ${my}`;
-    }
-    if (pts.length > 1) {
-      const e = pts[pts.length - 1];
-      d += ` L${e.x} ${e.y}`;
-    }
-    return (
-      <svg
-        className="bl-ink"
-        style={{ left: item.x + box.minX - pad, top: item.y + box.minY - pad }}
-        width={box.w}
-        height={box.h}
-      >
-        <path
-          d={d}
-          fill="none"
-          stroke={item.color}
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  };
-
-  const Arrow = ({ item }) => {
-    const pad = 14;
-    const box = strokeBox([{ x: 0, y: 0 }, { x: item.dx, y: item.dy }], pad);
-    const x1 = -box.minX + pad;
-    const y1 = -box.minY + pad;
-    const x2 = item.dx - box.minX + pad;
-    const y2 = item.dy - box.minY + pad;
-    const a = Math.atan2(y2 - y1, x2 - x1);
-    const head = 11;
-    return (
-      <svg
-        className="bl-ink"
-        style={{ left: item.x + box.minX - pad, top: item.y + box.minY - pad }}
-        width={box.w}
-        height={box.h}
-      >
-        <g stroke={item.color} strokeWidth="2.2" strokeLinecap="round" fill="none">
-          <path d={`M${x1} ${y1} L${x2} ${y2}`} />
-          <path
-            d={`M${x2} ${y2} L${x2 - head * Math.cos(a - 0.42)} ${y2 - head * Math.sin(a - 0.42)}`}
-          />
-          <path
-            d={`M${x2} ${y2} L${x2 - head * Math.cos(a + 0.42)} ${y2 - head * Math.sin(a + 0.42)}`}
-          />
-        </g>
-      </svg>
-    );
-  };
-
-  const tools = [
-    { id: "select", icon: MousePointer2, label: "Select", mode: "select" },
-    { id: "note", icon: StickyNote, label: "Sticky note", fly: true },
-    { id: "text", icon: Type, label: "Text", fly: true },
-    { id: "image", icon: ImageIcon, label: "Upload image", action: () => fileIn.current.click() },
-    { id: "marker", icon: Pencil, label: "Marker", mode: "marker", fly: true },
-    { id: "arrow", icon: ArrowUpRight, label: "Arrow", mode: "arrow", fly: true },
-    { id: "eraser", icon: Eraser, label: "Eraser", mode: "eraser" },
-  ];
-
-  const cursor =
-    mode === "marker" || mode === "arrow"
-      ? "crosshair"
-      : mode === "eraser"
-      ? "cell"
-      : drag && drag.kind === "pan"
-      ? "grabbing"
-      : "grab";
-
-  return (
-    <div className="bl-board" data-open={open ? "true" : "false"} aria-hidden={!open}>
-      <input
-        ref={fileIn}
-        type="file"
-        accept="image/*"
-        onChange={onFile}
-        style={{ display: "none" }}
-      />
-
-      <div className="bl-board-bar">
-        <button className="bl-board-close" onClick={onClose}>
-          <ArrowLeft size={14} strokeWidth={1.6} />
-          Dashboard
-        </button>
-        <span className="bl-board-title">Notebook</span>
-        <span className="bl-board-count">
-          {notes.length === 0 ? "empty" : `${notes.length} items`}
-        </span>
-        {warn && <span className="bl-warn">{warn}</span>}
-
-        <span className="bl-zoom" style={{ marginLeft: "auto" }} data-ui="true">
-          <button onClick={() => zoom(-0.15)} aria-label="Zoom out">
-            <Minus size={13} strokeWidth={2} />
-          </button>
-          <span>{Math.round(view.s * 100)}%</span>
-          <button onClick={() => zoom(0.15)} aria-label="Zoom in">
-            <Plus size={13} strokeWidth={2} />
-          </button>
-        </span>
-      </div>
-
-      <div
-        className="bl-canvas"
-        ref={surface}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endPointer}
-        onPointerCancel={endPointer}
-        onWheel={(e) => {
-          if (e.ctrlKey || e.metaKey) {
-            const r = surface.current.getBoundingClientRect();
-            zoom(-e.deltaY * 0.002, e.clientX - r.left, e.clientY - r.top);
-          } else {
-            setView((v) => clampView({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
-          }
-        }}
-        style={{ cursor }}
-      >
-        <div
-          className="bl-plane"
-          style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` }}
-        >
-          <div className="bl-mast" style={{ width: masthead.w }}>
-            <div className="bl-mast-row">
-              <span>{masthead.left}</span>
-              <span>{masthead.right}</span>
-            </div>
-            <div className="bl-mast-word">{masthead.word}</div>
-            <div className="bl-mast-sub">{masthead.sub}</div>
-          </div>
-
-          {notes.map((n) => {
-            const own = mine.has(n.id);
-            const isSel = selected === n.id;
-
-            if (n.kind === "draw" || n.kind === "arrow") {
-              return (
-                <div
-                  key={n.id}
-                  data-item="true"
-                  className="bl-ink-wrap"
-                  data-sel={isSel ? "true" : "false"}
-                  onPointerDown={(e) => startItemDrag(e, n.id)}
-                  onPointerEnter={(e) => e.buttons === 1 && eraseIf(n.id)}
-                >
-                  {n.kind === "draw" ? <Stroke item={n} /> : <Arrow item={n} />}
-
-                  {isSel && own && mode === "select" && (
-                    <div
-                      className="bl-ctx bl-ctx-ink"
-                      data-ui="true"
-                      style={{
-                        left: n.x,
-                        top: n.y,
-                        transform: `scale(${1 / view.s})`,
-                      }}
-                      onPointerDown={(e) => e.stopPropagation()}
-                    >
-                      {inkColors.map((c) => (
-                        <button
-                          key={c}
-                          className="bl-ctx-swatch"
-                          style={{ background: c }}
-                          data-on={n.color === c ? "true" : "false"}
-                          onClick={() =>
-                            persist(notes.map((x) => (x.id === n.id ? { ...x, color: c } : x)))
-                          }
-                          aria-label="Ink colour"
-                        />
-                      ))}
-                      <button className="bl-ctx-btn" onClick={() => remove(n.id)} aria-label="Delete">
-                        <Trash2 size={12} strokeWidth={1.8} />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            }
-
-            return (
-              <div
-                key={n.id}
-                data-item="true"
-                className={`bl-item bl-item-${n.kind}`}
-                data-sel={isSel ? "true" : "false"}
-                style={{
-                  left: n.x,
-                  top: n.y,
-                  background: n.kind === "note" ? n.color : undefined,
-                  transform: n.kind === "note" ? `rotate(${n.tilt || 0}deg)` : undefined,
-                }}
-                onPointerDown={(e) => startItemDrag(e, n.id)}
-                onPointerEnter={(e) => e.buttons === 1 && eraseIf(n.id)}
-                onDoubleClick={() => own && n.kind !== "image" && mode === "select" && setEditing(n.id)}
-              >
-                {n.kind === "image" ? (
-                  <img
-                    src={n.url}
-                    alt=""
-                    draggable={false}
-                    style={{ height: n.ratio ? 220 * n.ratio : undefined }}
-                  />
-                ) : editing === n.id ? (
-                  <textarea
-                    autoFocus
-                    value={n.text}
-                    onChange={(e) => patch(n.id, { text: e.target.value })}
-                    onBlur={() => commit(n.id)}
-                    placeholder={n.kind === "text" ? "Write something" : "Note"}
-                    style={
-                      n.kind === "text"
-                        ? {
-                            fontFamily: t.sans,
-                            fontWeight: n.font === "display" ? 500 : 400,
-                            fontSize: n.font === "display" ? 30 : 14,
-                            letterSpacing: n.font === "display" ? "-0.025em" : 0,
-                            lineHeight: n.font === "display" ? 1.12 : 1.5,
-                          }
-                        : undefined
-                    }
-                  />
-                ) : (
-                  <div
-                    className="bl-item-body"
-                    style={
-                      n.kind === "text"
-                        ? {
-                            fontFamily: t.sans,
-                            fontWeight: n.font === "display" ? 500 : 400,
-                            fontSize: n.font === "display" ? 30 : 14,
-                            letterSpacing: n.font === "display" ? "-0.025em" : 0,
-                            lineHeight: n.font === "display" ? 1.12 : 1.5,
-                          }
-                        : undefined
-                    }
-                  >
-                    {n.text}
-                  </div>
-                )}
-
-                {n.kind === "note" && <div className="bl-item-foot">{n.author}</div>}
-
-                {isSel && own && mode === "select" && (
-                  <div
-                    className="bl-ctx"
-                    data-ui="true"
-                    style={{ transform: `scale(${1 / view.s})` }}
-                    onPointerDown={(e) => e.stopPropagation()}
-                  >
-                    {n.kind === "note" &&
-                      noteColors.map((c) => (
-                        <button
-                          key={c}
-                          className="bl-ctx-swatch"
-                          style={{ background: c }}
-                          data-on={n.color === c ? "true" : "false"}
-                          onClick={() =>
-                            persist(notes.map((x) => (x.id === n.id ? { ...x, color: c } : x)))
-                          }
-                          aria-label="Note colour"
-                        />
-                      ))}
-
-                    {n.kind === "text" && (
-                      <>
-                        <button
-                          className="bl-ctx-font"
-                          data-on={n.font === "display" ? "true" : "false"}
-                          style={{ fontFamily: t.sans, fontSize: 14, fontWeight: 500 }}
-                          onClick={() =>
-                            persist(notes.map((x) => (x.id === n.id ? { ...x, font: "display" } : x)))
-                          }
-                        >
-                          Aa
-                        </button>
-                        <button
-                          className="bl-ctx-font"
-                          data-on={n.font !== "display" ? "true" : "false"}
-                          style={{ fontFamily: t.sans, fontSize: 12 }}
-                          onClick={() =>
-                            persist(notes.map((x) => (x.id === n.id ? { ...x, font: "body" } : x)))
-                          }
-                        >
-                          Aa
-                        </button>
-                      </>
-                    )}
-
-                    {n.kind === "image" && (
-                      <button
-                        className="bl-ctx-font"
-                        style={{ fontFamily: t.sans, fontSize: 11.5 }}
-                        onClick={() => {
-                          replaceFor.current = n.id;
-                          fileIn.current.click();
-                        }}
-                      >
-                        Replace
-                      </button>
-                    )}
-
-                    {n.kind !== "image" && (
-                      <button className="bl-ctx-btn" onClick={() => setEditing(n.id)} aria-label="Edit">
-                        <Pencil size={12} strokeWidth={1.8} />
-                      </button>
-                    )}
-                    <button className="bl-ctx-btn" onClick={() => remove(n.id)} aria-label="Delete">
-                      <Trash2 size={12} strokeWidth={1.8} />
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {live && (live.kind === "draw" ? <Stroke item={live} /> : <Arrow item={live} />)}
-        </div>
-
-        {notes.length === 0 && !live && (
-          <div className="bl-board-empty">
-            Nothing here yet. Add a note, draw, or drop in an image.
-          </div>
-        )}
-
-        {/* tool rail */}
-        <div className="bl-rail-tools" data-ui="true">
-          {tools.map((tool) => {
-            const Icon = tool.icon;
-            const on = tool.mode ? mode === tool.mode : flyout === tool.id;
-            return (
-              <div key={tool.id} className="bl-tool-wrap">
-                <button
-                  className="bl-tool"
-                  data-on={on ? "true" : "false"}
-                  title={tool.label}
-                  onClick={() => {
-                    if (tool.action) return tool.action();
-                    if (tool.mode) {
-                      setMode(tool.mode);
-                      setSelected(null);
-                    }
-                    setFlyout(tool.fly && flyout !== tool.id ? tool.id : null);
-                  }}
-                >
-                  <Icon size={16} strokeWidth={1.6} />
-                </button>
-
-                {flyout === "note" && tool.id === "note" && (
-                  <div className="bl-flyout">
-                    {noteColors.map((c) => (
-                      <button
-                        key={c}
-                        className="bl-fly-swatch"
-                        style={{ background: c }}
-                        onClick={() => addNote(c)}
-                        aria-label="Add sticky note"
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {flyout === "text" && tool.id === "text" && (
-                  <div className="bl-flyout bl-flyout-text">
-                    <button onClick={() => addText("display")} style={{ fontFamily: t.sans, fontSize: 18, fontWeight: 500, letterSpacing: "-0.02em" }}>
-                      Heading
-                    </button>
-                    <button onClick={() => addText("body")} style={{ fontFamily: t.sans, fontSize: 13 }}>
-                      Body text
-                    </button>
-                  </div>
-                )}
-
-                {flyout === tool.id && (tool.id === "marker" || tool.id === "arrow") && (
-                  <div className="bl-flyout">
-                    {inkColors.map((c) => (
-                      <button
-                        key={c}
-                        className="bl-fly-swatch"
-                        style={{ background: c }}
-                        data-on={ink === c ? "true" : "false"}
-                        onClick={() => setInk(c)}
-                        aria-label="Ink colour"
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* leave a note */}
-        <div className="bl-leave" data-ui="true" style={{ background: leaveColor }}>
-          <div className="bl-leave-title">Leave a note</div>
-
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Anything you'd tell me about this work"
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) postNote();
-            }}
-          />
-
-          <input
-            value={author}
-            onChange={(e) => setAuthor(e.target.value)}
-            placeholder="Your name"
-          />
-
-          <div className="bl-leave-colors">
-            {noteColors.map((c) => (
-              <button
-                key={c}
-                style={{ background: c }}
-                data-on={leaveColor === c ? "true" : "false"}
-                onClick={() => setLeaveColor(c)}
-                aria-label="Note colour"
-              />
-            ))}
-          </div>
-
-          <button
-            className="bl-leave-btn"
-            onClick={postNote}
-            disabled={!message.trim()}
-          >
-            Post to board
-          </button>
-        </div>
-
-        <div className="bl-board-hint">
-          {mode === "marker"
-            ? "Drag to draw"
-            : mode === "arrow"
-            ? "Drag from start to end"
-            : mode === "eraser"
-            ? "Click or drag across anything you made"
-            : "Drag to pan · ⌘/Ctrl + scroll to zoom · double-click to edit"}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 /* ----------------------------------------------------------------
    range: self-described, six axes. Edit the values and copy freely.
@@ -1855,60 +1983,149 @@ const range = [
   },
 ];
 
-const career = [
+/* testimonials: what people Deeksha worked with said, in their words */
+const testimonials = [
   {
-    org: "Black Lotus",
-    role: "Founder & creative director",
-    start: "2026-04",
-    end: null,
-    where: "Cuttack",
-    note: "Identity, digital product and spatial work, run as a studio of one.",
+    quote: "Working with Deeksha has been a reminder of what true product obsession looks like. She brings clarity to complex problems, asks the right questions, and consistently pushes for user-centred solutions. Her ability to grasp Bitcoin-native constraints and translate them into intuitive experiences is rare. Anyone building in the ecosystem would be lucky to have her on their team.",
+    name: "Adi Shankara",
+    role: "Founder, Summer of Bitcoin",
   },
   {
-    org: "Aurora, Bitshala",
-    role: "Product designer",
-    start: "2025-01",
-    end: "2026-03",
-    where: "Remote",
-    note: "Bitcoin payment distribution: split payouts, 20+ prototypes, competitive research.",
+    quote: "Deeksha approaches design with a perfect blend of curiosity, discipline, and empathy. She does her research, thinks in systems, and delivers design work that is both elegant and technically grounded. What impressed me most was her openness to feedback and her speed, she executes like someone who’s been building Bitcoin products for years.",
+    name: "Christoph",
+    role: "Founder, Bitcoin Design Foundation",
   },
   {
-    org: "IIT Delhi",
-    role: "UI/UX designer",
-    start: "2024-09",
-    end: "2024-12",
-    where: "Delhi",
-    note: "Built the design system; 3D visuals and front-end performance work.",
+    quote: "It’s rare to find someone who can move fast without compromising on thoughtfulness. Deeksha is that person. She not only understands user behaviour deeply but also understands how builders think. Her work with us at BitLabs reflected maturity, creative problem-solving, and a strong intuition for product-market fit. I highly recommend her.",
+    name: "Stephen",
+    role: "Founder, ATL BitLabs",
   },
   {
-    org: "Border Wallets",
-    role: "Product designer",
-    start: "2024-06",
-    end: "2024-09",
-    where: "Remote",
-    note: "UX audits on multi-platform Bitcoin tools; 100+ screens shipped.",
+    quote: "Deeksha brings a level of rigour and structure to her design process that you typically only see in experienced researchers. Her ability to translate raw insights into well-reasoned design decisions stood out during our project at IIT Delhi. She is attentive, self-driven, and consistently exceeds expectations.",
+    name: "Gulshan",
+    role: "Professor, IIT Delhi",
+  },
+  {
+    quote: "Deeksha has a sharp mind for turning abstract concepts into clear, usable interfaces. She is naturally collaborative, yet confident enough to lead discussions and challenge assumptions. Her design thinking, combined with her execution speed, made her a key contributor to our product work at Lamps Institute.",
+    name: "Neeraj",
+    role: "Founder, Lamps Institute",
+  },
+  {
+    quote: "Deeksha played a crucial role in reimagining parts of the BorderWallets experience. She approaches Bitcoin UX with respect for security, clarity, and real-world usability traits that align strongly with our mission. Her design iterations were thoughtful, her communication was strong, and her output consistently elevated the project.",
+    name: "MTC",
+    role: "Founder, BorderWallets",
   },
 ];
 
-const NOW = "2026-09";
-const months = (a, b) => {
-  const [ay, am] = a.split("-").map(Number);
-  const [by, bm] = (b || NOW).split("-").map(Number);
-  return Math.max(1, (by - ay) * 12 + (bm - am));
-};
-const spanLabel = (n) => {
-  const y = Math.floor(n / 12);
-  const m = n % 12;
-  return [y && `${y} yr${y > 1 ? "s" : ""}`, m && `${m} mo`].filter(Boolean).join(" ");
-};
-const monthName = (d) =>
-  ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][
-    Number(d.split("-")[1]) - 1
-  ];
-const dateLabel = (c) =>
-  `${monthName(c.start)} ${c.start.split("-")[0]} to ${
-    c.end ? `${monthName(c.end)} ${c.end.split("-")[0]}` : "now"
-  }`;
+/* the carousel design, one quote at a time. On the About sheet (variant
+   "sheet") the quotes sit on a horizontal track you can scroll or swipe,
+   snapping to each one; the arrows and dots scroll the track too */
+function Testimonials({ variant }) {
+  const [at, setAt] = useState(0);
+  const trackRef = useRef(null);
+  if (variant === "sheet") {
+    const go = (i) => {
+      const el = trackRef.current;
+      if (!el) return;
+      const n = (i + testimonials.length) % testimonials.length;
+      el.scrollTo({ left: n * el.clientWidth, behavior: "smooth" });
+    };
+    const onScroll = (e) => {
+      const el = e.currentTarget;
+      const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth));
+      if (i !== at) setAt(i);
+    };
+    return (
+      <section className="bl-tm" data-variant="sheet" aria-roledescription="carousel" aria-labelledby="bl-tm-heading">
+        <h2 className="bl-tm-label" id="bl-tm-heading">Testimonials</h2>
+        <div className="bl-tm-track" ref={trackRef} onScroll={onScroll} tabIndex={0} aria-label="Quotes, scroll sideways">
+          {testimonials.map((q, i) => (
+            <figure
+              className="bl-tm-card"
+              key={i}
+              aria-roledescription="slide"
+              aria-label={`${i + 1} of ${testimonials.length}`}
+            >
+              <span className="bl-tm-mark" aria-hidden="true">“</span>
+              <blockquote className="bl-tm-quote">{q.quote}</blockquote>
+              <figcaption className="bl-tm-who">
+                <span className="bl-tm-face" aria-hidden="true">
+                  {q.name.split(" ").map((w) => w[0]).join("").slice(0, 2)}
+                </span>
+                <span className="bl-tm-id">
+                  <span className="bl-tm-name">{q.name}</span>
+                  <span className="bl-tm-role">{q.role}</span>
+                </span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+        <div className="bl-tm-nav">
+          <button type="button" className="bl-tm-arrow" onClick={() => go(at - 1)} aria-label="Previous testimonial">
+            <ArrowLeft size={16} strokeWidth={1.8} />
+          </button>
+          <span className="bl-tm-dots">
+            {testimonials.map((_, i) => (
+              <button
+                type="button"
+                key={i}
+                data-on={i === at ? "true" : "false"}
+                onClick={() => go(i)}
+                aria-label={`Show testimonial ${i + 1}`}
+              />
+            ))}
+          </span>
+          <button type="button" className="bl-tm-arrow" onClick={() => go(at + 1)} aria-label="Next testimonial">
+            <ArrowRight size={16} strokeWidth={1.8} />
+          </button>
+        </div>
+      </section>
+    );
+  }
+  const item = testimonials[at];
+  const step = (d) => setAt((i) => (i + d + testimonials.length) % testimonials.length);
+  const initials = item.name
+    .split(" ")
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 2);
+  return (
+    <section className="bl-tm" aria-roledescription="carousel" aria-label="Testimonials">
+      <div className="bl-tm-label">Testimonials</div>
+      <figure className="bl-tm-card" key={at} aria-live="polite">
+        <span className="bl-tm-mark" aria-hidden="true">“</span>
+        <blockquote className="bl-tm-quote">{item.quote}</blockquote>
+        <figcaption className="bl-tm-who">
+          <span className="bl-tm-face" aria-hidden="true">{initials}</span>
+          <span className="bl-tm-id">
+            <span className="bl-tm-name">{item.name}</span>
+            <span className="bl-tm-role">{item.role}</span>
+          </span>
+        </figcaption>
+      </figure>
+      <div className="bl-tm-nav">
+        <button type="button" className="bl-tm-arrow" onClick={() => step(-1)} aria-label="Previous testimonial">
+          <ArrowLeft size={14} strokeWidth={1.8} />
+        </button>
+        <span className="bl-tm-dots">
+          {testimonials.map((_, i) => (
+            <button
+              type="button"
+              key={i}
+              data-on={i === at ? "true" : "false"}
+              onClick={() => setAt(i)}
+              aria-label={`Testimonial ${i + 1} of ${testimonials.length}`}
+              aria-current={i === at ? "true" : undefined}
+            />
+          ))}
+        </span>
+        <button type="button" className="bl-tm-arrow" onClick={() => step(1)} aria-label="Next testimonial">
+          <ArrowRight size={14} strokeWidth={1.8} />
+        </button>
+      </div>
+    </section>
+  );
+}
 
 /* the intro video: drop a file URL here and it plays in the circle */
 const heroStill = "data:image/jpeg;base64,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";
@@ -1976,7 +2193,8 @@ function Radar({ values, active, hover, onPick, onHover }) {
   const shape = plot.map((p) => `${p.x},${p.y}`).join(" ");
 
   return (
-    <svg viewBox={`0 0 ${S} ${S}`} className="bl-radar" role="img" aria-label="Range across six axes">
+    /* the bottom is cropped so the note sits close under the last label */
+    <svg viewBox={`0 0 ${S} ${S - 38}`} className="bl-radar" role="img" aria-label="Range across six axes">
       <defs>
         <filter id="bl-map-glow" x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="blur" />
@@ -2112,11 +2330,86 @@ function RangeDisc({ paused }) {
   );
 }
 
+/* the light pill's shade, top to bottom, in px down the scrolling content.
+   One list feeds both the CSS gradient and the close button, which takes
+   whatever colour the pill shows at its join as you scroll */
+const PILL_SHADE = [
+  [0, "#857a72"], [220, "#8a8079"], [420, "#998d84"], [560, "#ab9f95"],
+  [700, "#c8bfb6"], [860, "#ebe6e0"], [1000, "#f7f5f2"],
+];
+/* after the poster reference: out-of-focus shapes over a soft grey base. A
+   vibrant blue glow behind Range and the map (the muted blue-grey kept faint),
+   then taupe forms falling down either side and through the middle like a W,
+   with paper-white light between them. Each shape fades on an eased curve so
+   its edges and tails dissolve instead of stopping. The base alone drives the
+   close button colour */
+const blob = (w, h, x, y, rgb, a) => {
+  const at = (k) => `rgba(${rgb},${(a * k).toFixed(3)})`;
+  return `radial-gradient(${w}px ${h}px at ${x} ${y}px, ${at(1)} 0%, ${at(0.86)} 18%, ${at(0.6)} 38%, ${at(0.32)} 58%, ${at(0.12)} 78%, ${at(0)} 100%)`;
+};
+const PILL_GLOW = [
+  blob(100, 80, "60%", 330, "180,204,255", 0.95),  // the hot centre of the blue
+  blob(220, 160, "55%", 320, "88,128,236", 0.85),  // the vibrant blue glow
+  blob(160, 130, "18%", 300, "92,112,176", 0.4),   // a deeper blue lobe on the left
+  blob(340, 110, "50%", 240, "104,86,74", 0.35),   // warm brown band across the top
+  blob(140, 220, "50%", 770, "255,255,255", 0.95), // white light between the forms
+  blob(80, 200, "6%", 880, "255,255,255", 0.8),
+  blob(80, 200, "94%", 880, "255,255,255", 0.8),
+  blob(72, 360, "24%", 620, "112,92,78", 0.75),    // left form, warm brown
+  blob(72, 340, "78%", 600, "112,92,78", 0.75),    // right form
+  blob(46, 230, "51%", 550, "120,100,86", 0.6),    // centre form, tapering
+  blob(220, 160, "50%", 470, "138,118,104", 0.4),  // brown haze under the map
+];
+const PILL_SHADE_CSS = `${PILL_GLOW.join(", ")}, linear-gradient(180deg in oklab, ${PILL_SHADE.map(([y, c]) => `${c} ${y}px`).join(", ")})`;
+const shadeAt = (y) => {
+  const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  let i = 1;
+  while (i < PILL_SHADE.length - 1 && PILL_SHADE[i][0] < y) i++;
+  const [y0, c0] = PILL_SHADE[i - 1];
+  const [y1, c1] = PILL_SHADE[i];
+  const k = Math.max(0, Math.min(1, (y - y0) / (y1 - y0)));
+  const a = hex(c0), b = hex(c1);
+  return a.map((v, j) => Math.round(v + (b[j] - v) * k));
+};
+
 function ProfilePanel({ open, onClose, paused = false }) {
   const [active, setActive] = useState(-1);
   const [hover, setHover] = useState(-1);
-  const [job, setJob] = useState(0);
   const [values, setValues] = useState(range.map(() => 0));
+  // the scroll hint plays each time the panel opens, until you scroll
+  const [scrolled, setScrolled] = useState(false);
+  // the close button and its neck match the pill where they join it: the
+  // colour of the shade at the scroll position, sampled just below the top
+  const slotRef = useRef(null);
+  const paintJoin = (top) => {
+    const el = slotRef.current;
+    if (!el) return;
+    const [r, g, b] = shadeAt(top + 24);
+    el.style.setProperty("--bl-join-scroll", `rgb(${r}, ${g}, ${b})`);
+    const light = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.55;
+    el.style.setProperty("--bl-join-ink-scroll", light ? "rgba(18,18,16,0.82)" : "rgba(255,255,255,0.88)");
+  };
+  /* the cue means "there is more below", so it follows the real scroll
+     position. The panel stays mounted when closed and used to keep its
+     scroll, so reopening showed the arrow while already at the bottom: each
+     open now starts from the top. Desktop scrolls .bl-profile-scroll, smaller
+     screens scroll .bl-profile-body, so both are watched. If nothing
+     overflows, there is nothing below and the cue stays off */
+  const scrollRef = useRef(null);
+  const bodyRef = useRef(null);
+  const onPanelScroll = (e) => {
+    const top = e.currentTarget.scrollTop;
+    paintJoin(top);
+    if (top > 12) setScrolled(true);
+  };
+  useEffect(() => {
+    if (!open) { setScrolled(false); return; }
+    const els = [scrollRef.current, bodyRef.current].filter(Boolean);
+    els.forEach((el) => { el.scrollTop = 0; });
+    paintJoin(0);
+    const overflows = els.some((el) => el.scrollHeight - el.clientHeight > 12);
+    if (!overflows) setScrolled(true);
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -2146,15 +2439,29 @@ function ProfilePanel({ open, onClose, paused = false }) {
   }, [open]);
 
   return (
-    <div className="bl-profile-slot" data-open={open ? "true" : "false"}>
-    <aside className="bl-profile" data-open={open ? "true" : "false"} aria-hidden={!open}>
-      <div className="bl-profile-body">
-        <div className="bl-profile-scroll">
+    <div className="bl-profile-slot" data-open={open ? "true" : "false"} ref={slotRef}>
+    <aside
+      className="bl-profile"
+      data-open={open ? "true" : "false"}
+      data-scrolled={scrolled ? "true" : "false"}
+      aria-hidden={!open}
+    >
+      {/* a small cue that there is more below; it leaves once you scroll */}
+      <span className="bl-profile-more" aria-hidden="true">
+        <ChevronDown size={14} strokeWidth={2} />
+      </span>
+      <div className="bl-profile-body" ref={bodyRef} onScroll={onPanelScroll}>
+        <div
+          className="bl-profile-scroll"
+          ref={scrollRef}
+          onScroll={onPanelScroll}
+        >
         <RangeDisc paused={!open || paused} />
         <div className="bl-profile-inner">
         <div className="bl-profile-head">
           <span className="bl-profile-title">Range</span>
         </div>
+
 
         <Radar
           values={values}
@@ -2164,6 +2471,7 @@ function ProfilePanel({ open, onClose, paused = false }) {
           onHover={setHover}
         />
 
+        {/* under the map: hovering an axis swaps in its description */}
         <p className="bl-profile-note" data-axis={hover >= 0 ? "true" : "false"} aria-live="polite">
           {hover >= 0 ? (
             <>
@@ -2175,63 +2483,164 @@ function ProfilePanel({ open, onClose, paused = false }) {
           )}
         </p>
 
-        <div className="bl-cv">
-          <div className="bl-cv-label">Career</div>
 
-          <div className="bl-cv-track">
-            {career.map((c, i) => {
-              const n = months(c.start, c.end);
-              const open = job === i;
-              return (
-                <button
-                  key={c.org}
-                  className="bl-cv-band"
-                  data-on={open ? "true" : "false"}
-                  data-now={c.end ? "false" : "true"}
-                  onClick={() => setJob(open ? -1 : i)}
-                >
-                  <span className="bl-cv-body">
-                    <span className="bl-cv-top">
-                      <span className="bl-cv-period">{dateLabel(c)}</span>
-                      <span className="bl-cv-span">{spanLabel(n)}</span>
-                    </span>
-                    <span className="bl-cv-role">{c.role}</span>
-                    <span className="bl-cv-org">
-                      {c.org} · {c.where}
-                    </span>
-                    {open && <span className="bl-cv-note">{c.note}</span>}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="bl-cv-foot">
-            <span>Before that</span>
-            B.Arch & Urban Planning, Symbiosis Pune, 2024
-          </div>
+        <CareerHistory />
         </div>
-
-        </div>
+        <ResumeWidget />
         </div>
       </div>
     </aside>
-    <svg className="bl-profile-join" viewBox="0 0 366 120" aria-hidden="true">
-      <rect
-        x="290.6"
-        y="35.5"
-        width="64"
-        height="16"
-        rx="8"
-        fill="#000"
-        transform="rotate(-45 322.6 43.5)"
-      />
-      <circle cx="322.6" cy="43.5" r="2.4" fill="#fff" />
-    </svg>
-    <button className="bl-profile-close" onClick={onClose} aria-label="Close">
-      <X size={15} strokeWidth={1.6} />
-    </button>
+    <ProfileJoin open={open} onClose={onClose} />
     </div>
+  );
+}
+
+/* The close button and the pill are joined by a liquid neck, like two drops
+   of ink. Every joint is a round fillet that meets the circle and the stem
+   on a shared tangent, so there is no corner where the neck touches the
+   button or the pill. When the panel opens the button is pulled out of the
+   pill's round top along the diagonal: at first the two are bridged by a fat
+   fillet, which thins as they part until it becomes a slim stem, settling
+   with a small spring. Geometry is in the 366px slot's own frame: the pill's
+   dome is a circle of r 183 at (183,183), the button a circle of r 21 whose
+   resting centre is (342,24). */
+const JOIN = { c2: [183, 183], r2: 183, r1: 21, rest: [342, 24] };
+
+/* half: half the stem's width; fillet: radius of the rounds at each joint */
+function fluidNeck(c1, r1, c2, r2, half = 4.5, fillet = 12) {
+  const D = Math.hypot(c1[0] - c2[0], c1[1] - c2[1]);
+  if (D <= r2 - r1 + 0.5) return "";
+  // local frame: x runs from the pill's centre to the button's, y across it
+  const ux = (c1[0] - c2[0]) / D;
+  const uy = (c1[1] - c2[1]) / D;
+  const world = (x, y) => [c2[0] + ux * x - uy * y, c2[1] + uy * x + ux * y];
+  const f = fillet;
+  const a = r2 + f;
+  const b = r1 + f;
+
+  // one side (s = +1 or -1): returns points in local coords
+  const side = (s) => {
+    // a fillet tangent to both circles at once, if it still clears the stem
+    const fx = (a * a - b * b + D * D) / (2 * D);
+    const fy2 = a * a - fx * fx;
+    if (fy2 > 0 && Math.sqrt(fy2) - f >= half) {
+      const F = [fx, s * Math.sqrt(fy2)];
+      return {
+        bridge: true,
+        F,
+        tPill: [(F[0] * r2) / a, (F[1] * r2) / a],
+        tBtn: [D + ((F[0] - D) * r1) / b, (F[1] * r1) / b],
+      };
+    }
+    // otherwise a straight stem with a fillet at each end
+    const y = half + f;
+    const Fp = [Math.sqrt(Math.max(0, a * a - y * y)), s * y];
+    const Fb = [D - Math.sqrt(Math.max(0, b * b - y * y)), s * y];
+    if (Fb[0] < Fp[0]) Fb[0] = Fp[0];
+    return {
+      bridge: false,
+      Fp,
+      Fb,
+      tPill: [(Fp[0] * r2) / a, (Fp[1] * r2) / a],
+      lPill: [Fp[0], s * half],
+      lBtn: [Fb[0], s * half],
+      tBtn: [D + ((Fb[0] - D) * r1) / b, (Fb[1] * r1) / b],
+    };
+  };
+
+  const fmt = (p) => {
+    const w = world(p[0], p[1]);
+    return `${w[0].toFixed(2)} ${w[1].toFixed(2)}`;
+  };
+  // sweep for the short arc from p to q around centre c, in screen coords
+  const sweep = (c, p, q) => {
+    const C = world(c[0], c[1]);
+    const P = world(p[0], p[1]);
+    const Q = world(q[0], q[1]);
+    const cross = (P[0] - C[0]) * (Q[1] - C[1]) - (P[1] - C[1]) * (Q[0] - C[0]);
+    return cross > 0 ? 1 : 0;
+  };
+  const arc = (r, c, p, q) => `A${r} ${r} 0 0 ${sweep(c, p, q)} ${fmt(q)}`;
+
+  const top = side(1);
+  const bot = side(-1);
+  const run = (sd, reverse) => {
+    // from the pill to the button along one side (or back again)
+    if (sd.bridge) {
+      return reverse
+        ? [arc(f, sd.F, sd.tBtn, sd.tPill)]
+        : [arc(f, sd.F, sd.tPill, sd.tBtn)];
+    }
+    return reverse
+      ? [arc(f, sd.Fb, sd.tBtn, sd.lBtn), `L${fmt(sd.lPill)}`, arc(f, sd.Fp, sd.lPill, sd.tPill)]
+      : [arc(f, sd.Fp, sd.tPill, sd.lPill), `L${fmt(sd.lBtn)}`, arc(f, sd.Fb, sd.lBtn, sd.tBtn)];
+  };
+  const C1 = [D, 0];
+  const O = [0, 0];
+  return [
+    `M${fmt(top.tPill)}`,
+    ...run(top, false),
+    // across the button's own disc (hidden under the button)
+    arc(r1, C1, top.tBtn, bot.tBtn),
+    ...run(bot, true),
+    // back along the pill's own rim
+    arc(r2, O, bot.tPill, top.tPill),
+    "Z",
+  ].join(" ");
+}
+
+function ProfileJoin({ open, onClose }) {
+  const { c2, r2, r1, rest } = JOIN;
+  const ux = rest[0] - c2[0];
+  const uy = rest[1] - c2[1];
+  const far = Math.hypot(ux, uy);
+  const near = r2 - r1 + 4; // tucked just inside the dome
+  const [dist, setDist] = useState(open ? far : near);
+
+  useEffect(() => {
+    if (!open) {
+      setDist(near);
+      return undefined;
+    }
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setDist(far);
+      return undefined;
+    }
+    let raf = 0;
+    let start = 0;
+    const delay = 260; // let the panel slide in first
+    const dur = 900;
+    // a soft spring: overshoots a touch, then settles
+    const spring = (t) => 1 - Math.exp(-6.5 * t) * Math.cos(7.5 * t);
+    const tick = (now) => {
+      if (!start) start = now;
+      const t = Math.max(0, Math.min(1, (now - start - delay) / dur));
+      setDist(near + (far - near) * spring(t));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [open, near, far]);
+
+  const c1 = [c2[0] + (ux / far) * dist, c2[1] + (uy / far) * dist];
+  const neck = fluidNeck(c1, r1, c2, r2);
+  return (
+    <>
+      <svg className="bl-profile-join" viewBox="0 0 366 120" aria-hidden="true">
+        {neck && <path d={neck} fill="var(--bl-join)" />}
+      </svg>
+      <button
+        className="bl-profile-close"
+        onClick={onClose}
+        aria-label="Close"
+        style={{
+          "--jx": `${(c1[0] - rest[0]).toFixed(2)}px`,
+          "--jy": `${(c1[1] - rest[1]).toFixed(2)}px`,
+        }}
+      >
+        <X size={18} strokeWidth={1.6} />
+      </button>
+    </>
   );
 }
 
@@ -2406,43 +2815,43 @@ function ArticlePage({ piece, onClose, onNavigate }) {
         {piece && (
           <article className="bl-read">
             <div className="bl-read-copy">
+              {piece.form && <p className="bl-read-eyebrow">{piece.form}</p>}
               <h1>{piece.title}</h1>
-              <div className="bl-read-meta">
-                <div>
-                  <p className="bl-read-kicker">Form</p>
-                  <p className="bl-read-fact">{piece.form}</p>
-                  <p className="bl-read-kicker">Published</p>
-                  <p className="bl-read-fact">{piece.date}</p>
-                </div>
-                <div>
-                  <p className="bl-read-kicker">Where</p>
-                  <p className="bl-read-fact">
+              <p className="bl-read-byline">
+                <span>{piece.date}</span>
+                {piece.where && (
+                  <>
+                    <span className="bl-read-dot" aria-hidden="true">•</span>
                     {piece.url ? (
-                      <a href={piece.url} target="_blank" rel="noreferrer">
-                        {piece.where}
-                      </a>
+                      <a href={piece.url} target="_blank" rel="noreferrer">{piece.where}</a>
                     ) : (
-                      piece.where
+                      <span>{piece.where}</span>
                     )}
-                  </p>
-                </div>
-              </div>
-              <div className="bl-read-desc">
-                <p className="bl-read-kicker">Description</p>
-                {piece.blurb && <p>{piece.blurb}</p>}
-                {(piece.body || []).map((paragraph) => (
-                  <p key={paragraph.slice(0, 32)}>{paragraph}</p>
-                ))}
-              </div>
-            </div>
+                  </>
+                )}
+              </p>
 
-            {piece.images && piece.images.length > 0 && (
-              <div className="bl-read-images" data-count={piece.images.length}>
-                {piece.images.map((src) => (
-                  <ReadShot key={src} src={src} alt="" />
-                ))}
-              </div>
-            )}
+              {piece.images && piece.images[0] && (
+                <div className="bl-read-hero">
+                  <ReadShot src={piece.images[0]} alt="" />
+                </div>
+              )}
+
+              {piece.blurb && <p className="bl-read-lede">{piece.blurb}</p>}
+              {(piece.body || []).map((paragraph) => (
+                <p className="bl-read-para" key={paragraph.slice(0, 32)}>{paragraph}</p>
+              ))}
+
+              {piece.images && piece.images.length > 1 && (
+                <div className="bl-read-figs">
+                  {piece.images.slice(1).map((src) => (
+                    <div className="bl-read-fig" key={src}>
+                      <ReadShot src={src} alt="" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </article>
         )}
       </div>
@@ -2450,61 +2859,250 @@ function ArticlePage({ piece, onClose, onNavigate }) {
   );
 }
 
+/* a case study read as one long article: a title and facts up top, a
+   numbered index pinned on the left that follows your place, and the story
+   in a single column with its figures numbered beneath them */
+function CaseArticle({ project, onClose, onContact, onOpen }) {
+  const scroller = useRef(null);
+  const [active, setActive] = useState(0);
+
+  /* split the story into numbered sections at each "label" block */
+  const sections = useMemo(() => {
+    const out = [];
+    let fig = 0;
+    for (const block of project.story || []) {
+      if (block.type === "label") {
+        out.push({ label: block.text, heading: block.heading, blocks: [] });
+        continue;
+      }
+      if (!out.length) out.push({ label: "Introduction", blocks: [] });
+      out[out.length - 1].blocks.push(block.type === "image" ? { ...block, fig: ++fig } : block);
+    }
+    return out;
+  }, [project]);
+
+  /* the index follows the last section to pass the upper third of the
+     view; at the very bottom the last section wins, however short it is */
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return undefined;
+    const els = [...root.querySelectorAll("[data-ca-section]")];
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const top = root.getBoundingClientRect().top + root.clientHeight * 0.33;
+      let i = 0;
+      els.forEach((el, j) => { if (el.getBoundingClientRect().top <= top) i = j; });
+      if (root.scrollTop + root.clientHeight >= root.scrollHeight - 4) i = els.length - 1;
+      setActive(i);
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    root.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      root.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [sections]);
+
+  const jump = (i) => {
+    const root = scroller.current;
+    const el = root?.querySelector(`[data-ca-section="${i}"]`);
+    if (!root || !el) return;
+    root.scrollTo({
+      top: el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - 32,
+      behavior: "smooth",
+    });
+  };
+
+  const facts = [
+    ["Role", project.role],
+    ["Timeline", project.timeline],
+    ["Team", project.team],
+    ["Scope", project.deliverables],
+  ].filter(([, v]) => v);
+  const num = (i) => String(i + 1).padStart(2, "0");
+  const next = project.nextId ? projects.find((p) => p.id === project.nextId) : null;
+
+  const block = (b, k) => {
+    switch (b.type) {
+      case "p":
+        return <p className="bl-ca-p" key={k}>{b.text}</p>;
+      case "h":
+        return <h4 className="bl-ca-h" key={k}>{b.text}</h4>;
+      case "sub":
+        return <h3 className="bl-ca-sub" key={k}>{b.text}</h3>;
+      case "lede":
+        /* the larger line under a section heading */
+        return <p className="bl-ca-lede" key={k}>{b.text}</p>;
+      case "quote":
+        return (
+          <blockquote className="bl-ca-quote" key={k}>
+            {b.text}
+            {b.cite && <cite>{b.cite}</cite>}
+          </blockquote>
+        );
+      case "aside":
+        /* a decision, tradeoff or question worth pausing on */
+        return (
+          <aside className="bl-ca-aside" key={k}>
+            {b.label && <b>{b.label}</b>}
+            <p>{b.text}</p>
+          </aside>
+        );
+      case "list": {
+        const L = b.ordered ? "ol" : "ul";
+        return (
+          <L className="bl-ca-list" key={k}>
+            {b.items.map((it, j) => <li key={j}>{it}</li>)}
+          </L>
+        );
+      }
+      case "image":
+        return (
+          <figure className="bl-ca-fig" key={k}>
+            <img src={b.src} alt={b.caption || ""} loading="lazy" decoding="async" />
+            <figcaption>
+              <b>Fig. {b.fig}</b>
+              {b.caption && <span>{b.caption}</span>}
+            </figcaption>
+          </figure>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="bl-detail bl-article bl-ca" data-open="true">
+      {/* the same silver back arrow and Contact pill as the other case studies */}
+      <div className="bl-ca-bar">
+        <CaseStudyActions onBack={onClose} />
+        <ContactButton onClick={onContact} />
+      </div>
+      <div className="bl-read-scroll bl-ca-scroll" ref={scroller}>
+        <header className="bl-ca-top">
+          <p className="bl-ca-kicker">{project.title}</p>
+          <h1>{project.articleTitle || project.tagline || project.title}</h1>
+          {project.brief && <p className="bl-ca-brief">{project.brief}</p>}
+        </header>
+
+        <div className="bl-ca-sheet">
+          <nav className="bl-ca-index" aria-label="Sections">
+            {sections.map((s, i) => (
+              <button
+                type="button"
+                key={s.label}
+                data-on={i === active ? "true" : "false"}
+                aria-current={i === active ? "true" : undefined}
+                onClick={() => jump(i)}
+              >
+                <span>{num(i)}</span>
+                {s.label}
+              </button>
+            ))}
+          </nav>
+
+          <article className="bl-ca-body">
+            {facts.length > 0 && (
+              <dl className="bl-ca-facts">
+                {facts.map(([k, v]) => (
+                  <div key={k}>
+                    <dt>{k}</dt>
+                    <dd>{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            {project.figures?.length > 0 && (
+              <div className="bl-ca-stats">
+                {project.figures.map((f) => (
+                  <div key={f.label}>
+                    <strong>{f.value}</strong>
+                    <span>{f.label}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {sections.map((s, i) => (
+              <section className="bl-ca-section" data-ca-section={i} key={s.label}>
+                <p className="bl-ca-eyebrow">
+                  <span>{num(i)}</span>
+                  {s.label}
+                </p>
+                {s.heading && <h2 className="bl-ca-title">{s.heading}</h2>}
+                {s.blocks.map((b, j) => block(b, j))}
+              </section>
+            ))}
+
+            {next && (
+              <button type="button" className="bl-ca-next" onClick={() => onOpen?.(next)}>
+                <span>Up next</span>
+                <strong>{next.title}</strong>
+                <i aria-hidden="true">→</i>
+              </button>
+            )}
+          </article>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function WritingView({ onOpen }) {
-  const [feature, ...sides] = writing;
-  const pieceMedia = (w) => (
-    <span className="bl-piece-media">
+  const [feature, ...rest] = writing;
+  const media = (w, cls) => (
+    <span className={cls}>
       {w.images && w.images[0] ? (
-        <img src={w.images[0]} alt="" />
+        <img src={w.images[0]} alt="" loading="lazy" />
       ) : (
-        <span className="bl-piece-fallback" />
+        <span className="bl-wr-media-fallback" />
       )}
     </span>
   );
-  const pieceCopy = (w, withArrow) => (
-    <span className="bl-piece-copy">
-      <span className="bl-piece-meta">
-        <span>{w.date}</span>
-        {w.form && <span>{w.form}</span>}
-      </span>
-      <span className="bl-piece-title">{w.title}</span>
-      <span className="bl-piece-foot">
-        {w.where && <span className="bl-piece-tag">{w.where}</span>}
-        {withArrow && (
-          <span className="bl-piece-arrow" aria-hidden="true">
-            <ArrowRight size={16} strokeWidth={1.6} />
-          </span>
-        )}
-      </span>
+  const meta = (w) => (
+    <span className="bl-wr-meta">
+      <span>{w.date}</span>
+      {w.form && (
+        <>
+          <span className="bl-wr-sep" aria-hidden="true" />
+          <span>{w.form}</span>
+        </>
+      )}
     </span>
   );
   return (
-    <div className="bl-band bl-pieces">
-      {feature && (
-        <button
-          type="button"
-          className="bl-piece bl-piece-feature"
-          onClick={() => onOpen(feature)}
-        >
-          {pieceMedia(feature)}
-          {pieceCopy(feature, true)}
-        </button>
-      )}
-      <div className="bl-piece-stack">
-        {sides.slice(0, 3).map((w) => (
-          <button
-            type="button"
-            className="bl-piece bl-piece-side"
-            key={w.title}
-            onClick={() => onOpen(w)}
-          >
-            {pieceMedia(w)}
-            {pieceCopy(w, false)}
-            <span className="bl-piece-arrow" aria-hidden="true">
-              <ArrowRight size={16} strokeWidth={1.6} />
+    <div className="bl-band bl-writing">
+      <div className="bl-wr-grid">
+        {feature && (
+          <button type="button" className="bl-wr-feature" onClick={() => onOpen(feature)}>
+            {media(feature, "bl-wr-feat-media")}
+            <span className="bl-wr-feat-body">
+              {meta(feature)}
+              <span className="bl-wr-feat-title">{feature.title}</span>
             </span>
           </button>
-        ))}
+        )}
+
+        <div className="bl-wr-col">
+          {rest.map((w) => (
+            <button type="button" className="bl-wr-row" key={w.title} onClick={() => onOpen(w)}>
+              {media(w, "bl-wr-row-media")}
+              <span className="bl-wr-row-body">
+                {meta(w)}
+                <span className="bl-wr-row-title">{w.title}</span>
+                <span className="bl-wr-row-foot">
+                  {w.where && <span className="bl-wr-tag">{w.where}</span>}
+                  <span className="bl-wr-go" aria-hidden="true">
+                    <ArrowRight size={16} strokeWidth={1.7} />
+                  </span>
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
       <p className="bl-list-note">
         More in progress. New pieces land on Substack first.
@@ -2513,86 +3111,891 @@ function WritingView({ onOpen }) {
   );
 }
 
-function AchievementTimeline() {
-  const items = [...credits].reverse();
-  const ref = useRef(null);
-  const [perRow, setPerRow] = useState(items.length);
+/* where the studio is; the intro pill quotes it with the local time */
+const HOME = { place: "India", zone: "Asia/Kolkata", short: "IST" };
 
+/* The world page's single control: a frosted glass pill. The studio's mark
+   sits at the left; beside it a blue metal key, its lights engraved into the
+   face, rests in a track over a line of facts that turns over every few
+   seconds. Slide the key to the end of the track to enter the studio. */
+const KEY_DOTS = [];
+for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (x * x + y * y <= 5) KEY_DOTS.push([x * 8, y * 8]);
+const KEY_INSET = 6; // the key's gap to the track wall
+
+function EnterPill({ onEnter }) {
+  const now = () =>
+    new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: HOME.zone })
+      .format(new Date())
+      .toLowerCase();
+  const facts = [
+    "Polymath designer",
+    "Brand · product · games · rooms",
+    `${projects.length} projects in the studio`,
+    `${HOME.place.split(",")[0]} · ${now()} ${HOME.short}`,
+    "Now exploring bioengineering",
+  ];
+  const [index, setIndex] = useState(0);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = () => {
-      const min = 200;
-      const count = Math.max(1, Math.min(items.length, Math.floor(el.clientWidth / min) || 1));
-      setPerRow(count);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [items.length]);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setIndex((i) => (i + 1) % facts.length), 3200);
+    return () => clearInterval(id);
+  }, [facts.length]);
 
-  const rows = [];
-  for (let i = 0; i < items.length; i += perRow) rows.push(items.slice(i, i + perRow));
+  const track = useRef(null);
+  const key = useRef(null);
+  const grab = useRef(null);
+  const [x, setX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const [open, setOpen] = useState(false);
+  // Asleep, the key's lights flicker and the arrows are hidden. A cursor (or
+  // keyboard focus) wakes it: the lights hold steady and the arrows slide in.
+  const [awake, setAwake] = useState(false);
+  const travel = () =>
+    track.current && key.current ? track.current.clientWidth - key.current.offsetWidth - KEY_INSET * 2 : 1;
+  const progress = Math.min(1, x / Math.max(1, travel()));
+  const moving = x > 2;
+  const keyEase = "cubic-bezier(.22,.72,.24,1)";
+
+  const finish = () => {
+    setOpen(true);
+    setX(travel());
+    setTimeout(onEnter, 380);
+  };
+  // Mouse and pen: no pressing. Resting the cursor on the key picks it up; it
+  // then rides along under the cursor, keeping the spot where it was touched,
+  // and opens the studio on reaching the end of the track. Moving off the pill
+  // lets it spring back.
+  const pickUp = (e) => {
+    if (open || e.pointerType === "touch" || grab.current) return;
+    const rect = track.current.getBoundingClientRect();
+    grab.current = { hover: true, offset: e.clientX - (rect.left + KEY_INSET + x), last: x };
+    setDragging(true);
+  };
+  const ride = (e) => {
+    if (!grab.current || !grab.current.hover || open) return;
+    const rect = track.current.getBoundingClientRect();
+    const pos = Math.min(travel(), Math.max(0, e.clientX - rect.left - KEY_INSET - grab.current.offset));
+    grab.current.last = pos;
+    setX(pos);
+    if (pos >= travel() * 0.94) {
+      grab.current = null;
+      setDragging(false);
+      finish();
+    }
+  };
+  const letGo = () => {
+    if (grab.current && grab.current.hover) {
+      grab.current = null;
+      setDragging(false);
+      if (!open) setX(0);
+    }
+    if (!open) setAwake(false);
+  };
+
+  // Touch: there is no hover, so the key is pressed and dragged.
+  const down = (e) => {
+    if (open || e.pointerType !== "touch") return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    grab.current = { from: e.clientX, x, moved: 0 };
+    setDragging(true);
+  };
+  const move = (e) => {
+    if (!grab.current || grab.current.hover) return;
+    const dx = e.clientX - grab.current.from;
+    grab.current.moved = Math.max(grab.current.moved, Math.abs(dx));
+    grab.current.last = Math.min(travel(), Math.max(0, grab.current.x + dx));
+    setX(grab.current.last);
+  };
+  const up = () => {
+    if (!grab.current || grab.current.hover) return;
+    // Read the live position, not state: a quick flick releases before React re-renders.
+    const { moved, last = x } = grab.current;
+    grab.current = null;
+    setDragging(false);
+    if (last >= travel() * 0.82) return finish();
+    // A tap rather than a slide: nudge the key along to show which way it goes.
+    if (moved < 4) {
+      setX(28);
+      setTimeout(() => setX(0), 260);
+      return;
+    }
+    setX(0);
+  };
+  const keys = (e) => {
+    if (open) return;
+    if (["ArrowRight", "End", "Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      finish();
+    }
+  };
 
   return (
-    <section className="bl-road" aria-label="Achievements">
-      <div className="bl-road-kicker">Achievements</div>
-      <div className="bl-road-rows" ref={ref}>
-        {rows.map((row) => (
-          <div className="bl-road-row" key={row[0].title} style={{ "--cols": perRow }}>
-            {row.map((c) => {
-              const latest = c === items[items.length - 1];
-              return (
-                <div
-                  className="bl-road-stop"
-                  data-latest={latest ? "true" : "false"}
-                  key={c.title}
-                >
-                  <span className="bl-road-pill">{c.title}</span>
-                  <span className="bl-road-track" aria-hidden="true">
-                    <span className="bl-road-dot" />
-                  </span>
-                  <span className="bl-road-copy">
-                    <span className="bl-road-year">{c.year}</span>
-                    <span className="bl-road-note">{c.note}</span>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+    <div
+      className="bl-enter"
+      data-open={open ? "true" : "false"}
+      data-awake={awake || open ? "true" : "false"}
+      data-moving={moving ? "true" : "false"}
+      onPointerEnter={() => setAwake(true)}
+      onPointerMove={ride}
+      onPointerLeave={(e) => { if (e.pointerType !== "touch" || !grab.current) letGo(); }}
+    >
+      <img className="bl-pill-mark" src="/headshot.jpg" alt="" aria-hidden="true" />
+      <div className="bl-slide" ref={track}>
+        <span className="bl-pill-text" style={{ opacity: Math.max(0, 1 - progress * 1.7) }}>
+          <span className="bl-pill-title">Deeksha Satapathy</span>
+          <span className="bl-pill-fact" key={index}>{facts[index]}</span>
+        </span>
+        <span className="bl-slide-hint" aria-hidden="true" style={{ opacity: Math.max(0, 1 - progress * 2.5) }}>
+          <svg viewBox="0 0 30 12">
+            {[2, 12, 22].map((left, i) => <path key={left} d={`M${left} 1l5 5-5 5`} style={{ "--i": i }} />)}
+          </svg>
+        </span>
+        {/* a faint yellow light that travels with the key as it slides */}
+        <span
+          className="bl-slide-glaze"
+          aria-hidden="true"
+          style={{
+            width: x + KEY_INSET + (key.current ? key.current.offsetWidth : 70) * .75,
+            opacity: moving ? 1 : 0,
+            transition: dragging ? "opacity .35s ease" : `width .45s ${keyEase}, opacity .35s ease`,
+          }}
+        />
+        <button
+          ref={key}
+          type="button"
+          className="bl-key"
+          role="slider"
+          aria-label="Slide to enter the studio of Deeksha Satapathy"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          style={{
+            left: KEY_INSET,
+            top: KEY_INSET,
+            transform: `translateX(${x}px)`,
+            transition: dragging ? "box-shadow .3s ease" : `transform .45s ${keyEase}, box-shadow .3s ease`,
+          }}
+          onPointerEnter={pickUp}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={up}
+          onKeyDown={keys}
+          onFocus={() => setAwake(true)}
+          onBlur={() => setAwake(false)}
+        >
+          <span className="bl-key-face">
+            <svg viewBox="-22 -22 44 44" aria-hidden="true">
+              {KEY_DOTS.map(([cx, cy]) => (
+                <g key={`${cx},${cy}`}>
+                  <circle className="bl-key-cut" cx={cx} cy={cy + 0.5} r="3.1" />
+                  <circle className="bl-key-light" cx={cx} cy={cy} r="2.1" />
+                </g>
+              ))}
+            </svg>
+          </span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* achievements as a cover-flow deck, after the reference video: the open card
+   faces you, full size; the others turn away from it in 3D on either side,
+   overlapping like a fanned deck, leaning further the further out they sit.
+   Hovering (or focusing, or tapping) a card opens it where it stands, so the
+   deck never slides out from under the pointer. A row of ticks below marks
+   the open card. Every card keeps its label on its floor over a dark fade:
+   number, year and role, the title, and (when open) the line about it.
+   Milestones with no picture get the studio's bronze with their year cut in */
+function AchievementTimeline() {
+  const [open, setOpen] = useState(Math.floor((credits.length - 1) / 2)); // the middle card starts open
+  return (
+    <section className="bl-ach" aria-labelledby="bl-ach-heading">
+      <header className="bl-ach-head">
+        <h2 className="bl-ach-heading" id="bl-ach-heading">Things I am proud of</h2>
+      </header>
+      <ol className="bl-ach-cards">
+        {credits.map((c, i) => (
+          <li
+            key={c.title}
+            className="bl-ach-card"
+            style={{
+              "--i": i, "--d": Math.abs(i - open), zIndex: credits.length - Math.abs(i - open),
+              ...(c.img ? { "--ach-img": `url("${c.img}")` } : {}),
+            }}
+            data-open={open === i ? "true" : "false"}
+            data-side={i < open ? "left" : i > open ? "right" : "center"}
+            data-plain={c.img ? undefined : "true"}
+            tabIndex={0}
+            aria-expanded={open === i}
+            onMouseEnter={() => setOpen(i)}
+            onFocus={() => setOpen(i)}
+            onClick={() => setOpen(i)}
+          >
+            {/* the card's tag (Winner, Speaker…): a small pill outside the
+                face, so the frost on closed cards does not blur it */}
+            <span className="bl-ach-chip">{c.role}</span>
+            {/* the face: everything the card shows. It is cut as a postage
+                stamp (perforated edges round a thin paper margin) on this
+                layer rather than on the turned card itself, which some
+                browsers fail to clip once it is transformed in 3D */}
+            <div className="bl-ach-face">
+            {c.img && <img className="bl-ach-img" src={c.img} alt="" loading="lazy" />}
+            {c.more?.length > 0 && (
+              <span className="bl-ach-strip" aria-hidden="true">
+                {c.more.map((src) => (
+                  <img key={src} src={src} alt="" loading="lazy" />
+                ))}
+              </span>
+            )}
+            <span className="bl-ach-scrim" aria-hidden="true" />
+            <div className="bl-ach-label">
+              <h3 className="bl-ach-title">{c.title}</h3>
+              <p className="bl-ach-note">{c.note}</p>
+            </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="bl-ach-ticks" aria-hidden="true">
+        {credits.map((c, i) => (
+          <span key={c.title} data-on={open === i ? "true" : "false"} />
         ))}
       </div>
     </section>
   );
 }
 
-const aboutLinks = ["IG", "LI", "SU"];
+/* social links in the About footer. Add each profile's address to `url`;
+   while it is empty the icon shows but goes nowhere */
+const socialIcons = {
+  instagram: (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.3" cy="6.7" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  ),
+  twitter: (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+      <path d="M17.75 3h3.07l-6.7 7.66L22 21h-6.17l-4.83-6.32L5.47 21H2.4l7.17-8.2L2 3h6.33l4.37 5.78L17.75 3Zm-1.08 16.17h1.7L7.4 4.74H5.58l11.09 14.43Z" />
+    </svg>
+  ),
+  linkedin: (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+      <path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.75h4V21H3V9.75Zm6.5 0h3.83v1.54h.06c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13V21h-4v-5.02c0-1.2-.02-2.74-1.67-2.74-1.67 0-1.93 1.3-1.93 2.65V21h-4V9.75Z" />
+    </svg>
+  ),
+};
+const aboutLinks = [
+  { id: "instagram", label: "Instagram", url: "" },
+  { id: "twitter", label: "X (Twitter)", url: "" },
+  { id: "linkedin", label: "LinkedIn", url: "" },
+];
 
-function AboutView() {
+/* skills for the About footer: pick one and the other two fields fill in.
+   `proof` is evidence, not a self-rating: something shipped, won or led.
+   Keep it short (about 40 characters) so it holds one line. DRAFT copy */
+const skills = [
+  { id: "direction", label: "Creative direction", proof: "Brand to product for Border Wallets", tools: ["Briefs", "Art direction", "Critique"] },
+  { id: "branding", label: "Brand identity", proof: "Identity systems for hotels and food", tools: ["Illustrator", "Photoshop", "Figma"] },
+  { id: "prototyping", label: "Prototyping", proof: "Won the Bitcoin Design Hackathon", tools: ["Figma", "ProtoPie", "Framer"] },
+  { id: "research", label: "Research", proof: "UX audits across Bitcoin tools", tools: ["Interviews", "Miro", "Dovetail"] },
+  { id: "spatial", label: "Spatial design", proof: "A live game inside a venue", tools: ["Rhino", "SketchUp", "Blender"] },
+  { id: "development", label: "Development", proof: "Built this site, 3D and all", tools: ["React", "Vite", "Three.js"] },
+  { id: "mentoring", label: "Mentoring", proof: "Mentor, Summer of Bitcoin", tools: ["Reviews", "Talks", "Workshops"] },
+];
+
+/* the mark inside each tool's circle, drawn inline on a 24 grid.
+   Simple marks are drawn in their own colours; marks too detailed to draw
+   small become a brand-coloured app tile with an initial; practices that
+   are not software get a line icon */
+const tile = (bg, fg, text, size = 11) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4.2" fill="none" stroke="#ffffff" strokeWidth="1.3" />
+    <text x="12" y="12.6" textAnchor="middle" dominantBaseline="middle" fill="#ffffff"
+      fontFamily="Inter Tight, Helvetica Neue, Arial, sans-serif" fontWeight="700" fontSize={size} letterSpacing="0">
+      {text}
+    </text>
+  </svg>
+);
+/* every mark on the brown droplet is drawn in plain white */
+const brandIcon = (icon, color = "#ffffff") => (
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon.path} fill={color} /></svg>
+);
+const lineIcon = (Icon) => <Icon size={15} strokeWidth={1.75} aria-hidden="true" />;
+const toolMarks = {
+  Figma: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3H9a3 3 0 0 0 0 6h3z" fill="#ffffff" />
+      <path d="M12 3h3a3 3 0 0 1 0 6h-3z" fill="#ffffff" />
+      <path d="M12 9H9a3 3 0 0 0 0 6h3z" fill="#ffffff" />
+      <circle cx="15" cy="12" r="3" fill="#ffffff" />
+      <path d="M12 15H9a3 3 0 1 0 3 3z" fill="#ffffff" />
+    </svg>
+  ),
+  Framer: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 3h12v6h-6zM6 9h6l6 6H6zM6 15h6v6z" fill="#ffffff" />
+    </svg>
+  ),
+  React: (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#ffffff" strokeWidth="1.3">
+      <ellipse cx="12" cy="12" rx="9.5" ry="3.6" />
+      <ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(60 12 12)" />
+      <ellipse cx="12" cy="12" rx="9.5" ry="3.6" transform="rotate(120 12 12)" />
+      <circle cx="12" cy="12" r="1.9" fill="#ffffff" stroke="none" />
+    </svg>
+  ),
+  Vite: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id="bl-vite-a" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#41D1FF" /><stop offset="1" stopColor="#BD34FE" />
+        </linearGradient>
+        <linearGradient id="bl-vite-b" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFEA83" /><stop offset="1" stopColor="#FFA800" />
+        </linearGradient>
+      </defs>
+      <path d="M21.5 4.6 12.6 20.5a.6.6 0 0 1-1.05 0L2.5 4.6a.6.6 0 0 1 .63-.88L12 5.3l8.86-1.58a.6.6 0 0 1 .64.88Z" fill="#ffffff" />
+      <path d="M16.3 2.1 9.75 3.4a.25.25 0 0 0-.2.23l-.4 6.8a.25.25 0 0 0 .3.26l1.83-.42a.25.25 0 0 1 .3.29l-.54 2.66a.25.25 0 0 0 .32.29l1.13-.34a.25.25 0 0 1 .32.29l-.87 4.2c-.05.26.3.4.45.18l.1-.15 5.33-10.64a.25.25 0 0 0-.27-.36l-1.88.36a.25.25 0 0 1-.29-.31l1.23-4.25a.25.25 0 0 0-.29-.31Z" fill="#ffffff" stroke="rgba(60,30,15,0.9)" strokeWidth="0.8" />
+    </svg>
+  ),
+  "Three.js": (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#ffffff" strokeWidth="1.2" strokeLinejoin="round">
+      <path d="M4 21 8.5 3 21 15.5z" />
+      <path d="M6.25 12 14.75 9.25 12.5 18.25z" />
+      <path d="M7.4 7.5l4.2-1.35-1.1 4.5zM10.5 16.75l-4.3 1.3 1.2-4.4zM18.7 14.9l-4.3 1.35 1.1-4.5z" />
+    </svg>
+  ),
+  Blender: brandIcon(siBlender),
+  Miro: brandIcon(siMiro),
+  Dovetail: brandIcon(siDovetail),
+  Rhino: brandIcon(siRhinoceros),
+  SketchUp: brandIcon(siSketchup),
+  /* not in simple-icons: Adobe's marks are their app tiles, so the tile is faithful */
+  Illustrator: tile("#330000", "#FF9A00", "Ai", 10),
+  Photoshop: tile("#001E36", "#31A8FF", "Ps", 10),
+  ProtoPie: tile("#E7356A", "#fff", "P"),
+  Briefs: lineIcon(FileText),
+  "Art direction": lineIcon(Palette),
+  Critique: lineIcon(MessagesSquare),
+  Interviews: lineIcon(Mic),
+  Reviews: lineIcon(ClipboardCheck),
+  Talks: lineIcon(Presentation),
+  Workshops: lineIcon(Users),
+};
+
+const SKILL_DWELL = 4500; // ms each skill shows before the card rotates on its own
+
+/* the card's outline, traced from the serum-droplet reference and smoothed:
+   a tilted egg whose crown sits ~59% across, a long gentle slope down the
+   upper left, a rounder upper right, fullest low on the left, with a broad,
+   soft base. Drawn on a 100×100 box and stretched to the card */
+const DROP_PATH =
+  "M58.67 0 C63.43 0 70.1 0.25 74.86 1.13 C79.62 2.01 83.9 3.33 87.24 5.28 C90.57 7.23 92.95 10 94.86 12.83 C96.76 15.66 97.81 18.81 98.67 22.26 C99.52 25.72 99.9 29.81 100 33.58 C100.1 37.36 99.94 40.5 99.24 44.91 C98.54 49.31 97.33 54.97 95.81 60 C94.29 65.03 92.48 70.38 90.1 75.09 C87.71 79.81 84.7 84.69 81.52 88.3 C78.35 91.92 74.7 94.84 71.05 96.79 C67.4 98.74 63.75 99.53 59.62 100 C55.49 100.47 51.05 100.16 46.29 99.62 C41.52 99.09 35.81 98.36 31.05 96.79 C26.29 95.22 21.52 92.86 17.71 90.19 C13.9 87.52 10.79 84.37 8.19 80.75 C5.59 77.14 3.46 72.89 2.1 68.49 C0.73 64.09 0.25 58.9 0 54.34 C-0.25 49.78 -0.16 45.53 0.57 41.13 C1.3 36.73 2.63 31.86 4.38 27.92 C6.13 23.99 8.35 20.53 11.05 17.55 C13.75 14.56 16.92 12.2 20.57 10 C24.22 7.8 28.67 5.82 32.95 4.34 C37.24 2.86 42 1.86 46.29 1.13 C50.57 0.41 53.9 0 58.67 0Z";
+
+/* the droplet itself, behind the card's content. One smooth fall of light,
+   as in the reference: a warm, lighter brown at the crown easing evenly into
+   deep brown at the base, a soft sheen over the crown and a thin bright rim
+   along the top edge. Nothing else, so the surface reads as one piece */
+function SkillDrop() {
+  const u = useId().replace(/:/g, "");
+  return (
+    <svg className="bl-sk-drop" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={`${u}-body`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#8A6B5A" />
+          <stop offset="0.5" stopColor="#5C4437" />
+          <stop offset="1" stopColor="#33251E" />
+        </linearGradient>
+        <radialGradient id={`${u}-sheen`} cx="0.5" cy="0.06" r="0.5" gradientTransform="translate(0.5 0.06) scale(1.3 0.6) translate(-0.5 -0.06)">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.16" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`${u}-edge`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.34" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0.05" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={DROP_PATH} fill={`url(#${u}-body)`} />
+      <path d={DROP_PATH} fill={`url(#${u}-sheen)`} />
+      <path d={DROP_PATH} fill="none" stroke={`url(#${u}-edge)`} strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+
+function SkillPicker() {
+  const [id, setId] = useState(skills[0].id);
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(0); // the option the keyboard is on
+  const wrap = useRef(null);
+  const btn = useRef(null);
+  const index = Math.max(0, skills.findIndex((s) => s.id === id));
+  const skill = skills[index];
+
+  /* idle rotation: steps to the next skill every SKILL_DWELL ms while nobody
+     is pointing at, focused in or choosing from the card. Any interaction
+     pauses it; leaving restarts the full dwell. Off for reduced motion and
+     while the tab is hidden */
+  const [hover, setHover] = useState(false);
+  const [focusIn, setFocusIn] = useState(false);
+  const [hidden, setHidden] = useState(() => typeof document !== "undefined" && document.hidden);
+  const [still] = useState(
+    () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  const [userPicked, setUserPicked] = useState(false); // announce only the user's own picks
+  const paused = open || hover || focusIn || hidden || still;
+  useEffect(() => {
+    const vis = () => setHidden(document.hidden);
+    document.addEventListener("visibilitychange", vis);
+    return () => document.removeEventListener("visibilitychange", vis);
+  }, []);
+  useEffect(() => {
+    if (paused) return undefined;
+    const t = setTimeout(() => {
+      setUserPicked(false);
+      setId((cur) => skills[(skills.findIndex((s) => s.id === cur) + 1) % skills.length].id);
+    }, SKILL_DWELL);
+    return () => clearTimeout(t);
+  }, [id, paused]);
+
+  // close on a click anywhere else
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => {
+      if (!wrap.current?.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  const show = () => {
+    setHi(index);
+    setOpen(true);
+  };
+  const choose = (s) => {
+    setUserPicked(true);
+    setId(s.id);
+    setOpen(false);
+    btn.current?.focus();
+  };
+  const next = () => setId(skills[(index + 1) % skills.length].id);
+  const onKey = (e) => {
+    if (!open) {
+      if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) {
+        e.preventDefault();
+        show();
+      }
+      return;
+    }
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHi((h) => (h + 1) % skills.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHi((h) => (h - 1 + skills.length) % skills.length);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      choose(skills[hi]);
+    } else if (e.key === "Escape" || e.key === "Tab") {
+      setOpen(false);
+    }
+  };
+
+  return (
+    <section
+      className="bl-sk"
+      ref={wrap}
+      aria-label="What I work with"
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
+      onPointerLeave={() => setHover(false)}
+      onFocus={() => setFocusIn(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocusIn(false); }}
+    >
+      <SkillDrop />
+      {/* two fine arcs ride above the metal, as in the reference */}
+      <span className="bl-sk-arcs" aria-hidden="true" />
+      <div className="bl-sk-metal" aria-hidden="true">
+        <span className="bl-sk-sheen" />
+      </div>
+
+      {/* auto-rotation stays silent for screen readers; the user's own picks are announced */}
+      <div className="bl-sk-copy" aria-live={userPicked ? "polite" : "off"}>
+        <div className="bl-sk-head">
+          <span className="bl-sk-kicker">What I work with</span>
+          {/* three lights cut into the metal, as on the entry key */}
+          <svg className="bl-sk-dots" viewBox="-4 -4 24 8" aria-hidden="true">
+            {[0, 8, 16].map((cx) => (
+              <g key={cx}>
+                <circle className="bl-sk-dot-cut" cx={cx} cy={0.5} r="3.1" />
+                <circle className="bl-sk-dot-light" cx={cx} cy={0} r="2.1" />
+              </g>
+            ))}
+          </svg>
+        </div>
+        {/* fill in the blank: pick the position, the rest fills from it */}
+        <button
+          ref={btn}
+          type="button"
+          className="bl-sk-blank"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls="bl-skill-list"
+          aria-activedescendant={open ? `bl-skill-opt-${hi}` : undefined}
+          onClick={() => (open ? setOpen(false) : show())}
+          onKeyDown={onKey}
+        >
+          <span className="bl-sk-title" key={`t-${id}`}>{skill.label}</span>
+          <svg className="bl-sk-caret" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+            <path d="M3 4.5 6 7.7 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <dl className="bl-sk-spec" key={`s-${id}`}>
+          <div className="bl-sk-tools">
+            <dt>Tools</dt>
+            <dd>
+              <ul>
+                {skill.tools.map((name, i) => (
+                  <li key={name} style={{ "--i": i }}>
+                    <span className="bl-sk-tool-mark">{toolMarks[name]}</span>
+                    <span className="bl-sk-tool-name">{name}</span>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <ul
+        className="bl-sk-menu"
+        role="listbox"
+        id="bl-skill-list"
+        aria-label="Skills"
+        data-open={open ? "true" : "false"}
+      >
+        {skills.map((s, i) => (
+          <li
+            key={s.id}
+            id={`bl-skill-opt-${i}`}
+            role="option"
+            aria-selected={s.id === id}
+            data-hi={i === hi ? "true" : "false"}
+            onPointerEnter={() => setHi(i)}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => choose(s)}
+          >
+            {s.label}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* how the studio thinks: four steps of one process, drawn as small node
+   cards on a wire, after a node-graph reference. `short` is the card's
+   one line; `text` is the longer version, kept as the card's tooltip.
+   DRAFT copy, drawn from the site's own lines */
+const principles = [
+  {
+    title: "Precise and felt, in one pass",
+    short: "Exact parts and felt parts, designed together",
+    text: "Every project has parts that must be exact and parts that must be felt. I design them together, not in turns.",
+  },
+  {
+    title: "Structure before style",
+    short: "What it lets people do, then how it looks",
+    text: "A product is decided by what it lets people do. The look comes after the shape of the decisions is right.",
+  },
+  {
+    title: "The world comes first",
+    short: "Build the place, then the mechanics",
+    text: "Build the place, then the mechanics. People should feel they are visiting somewhere, not using something.",
+  },
+  {
+    title: "Trust is an interface",
+    short: "Waits, receipts and errors, designed hardest",
+    text: "Waits, receipts and errors are where people decide to believe a product. Those are the screens I design hardest.",
+  },
+];
+
+/* the cards start dim; the first time the row scrolls into view each one
+   lights in turn and the wire to the next one fills, once */
+function Principles({ variant }) {
+  const ref = useRef(null);
+  const [run, setRun] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || run) return;
+    if (typeof IntersectionObserver === "undefined") { setRun(true); return; }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) { setRun(true); io.disconnect(); }
+      },
+      { threshold: 0.5 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [run]);
+  return (
+    <section className="bl-pr" data-variant={variant} aria-labelledby="bl-pr-heading">
+      <h2 className="bl-pr-heading" id="bl-pr-heading">How I work</h2>
+      <ol className="bl-pr-list" ref={ref} data-run={run ? "true" : "false"}>
+        {principles.map((p, i) => (
+          <li key={p.title} style={{ "--i": i }}>
+            <article className="bl-pr-card" title={p.text}>
+              <header className="bl-pr-top">
+                <span className="bl-pr-code">HIW-{String(i + 1).padStart(2, "0")}</span>
+                <span className="bl-pr-dot" aria-hidden="true" />
+              </header>
+              <dl className="bl-pr-rows">
+                <div><dt>Principle:</dt> <dd><h3 className="bl-pr-title">{p.title}</h3></dd></div>
+                <div><dt>In practice:</dt> <dd>{p.short}</dd></div>
+              </dl>
+              <span className="bl-pr-port" data-side="in" aria-hidden="true" />
+              <span className="bl-pr-port" data-side="out" aria-hidden="true" />
+            </article>
+            <span className="bl-pr-wire" aria-hidden="true" />
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/* career history: replaces "how I work" in the pill. PLACEHOLDER entries —
+   swap in the real roles, orgs and dates. */
+const career = [
+  { period: "2025 — Now", role: "Product Designer", org: "Bitshala", note: "Bitcoin product design, strategy and prototyping." },
+  { period: "2024", role: "Design Lead", org: "Tookitaki", note: "Marketing site and compliance dashboard." },
+  { period: "2024", role: "Product Designer", org: "Border Wallets", note: "Brand, site and product across platforms." },
+  { period: "2024", role: "Designer", org: "Chaincode Labs", note: "Bitcoin Research Day marketing site." },
+  { period: "2025", role: "Mentor", org: "Summer of Bitcoin", note: "Design mentorship." },
+];
+
+function CareerHistory() {
+  return (
+    <section className="bl-cr" aria-labelledby="bl-cr-heading">
+      <h2 className="bl-cr-heading" id="bl-cr-heading">Career history</h2>
+      <ol className="bl-cr-list">
+        {career.map((c) => (
+          <li className="bl-cr-item" key={c.org + c.role}>
+            <span className="bl-cr-period">{c.period}</span>
+            <span className="bl-cr-main">
+              <span className="bl-cr-role">{c.role}</span>
+              <span className="bl-cr-org">{c.org}</span>
+              {c.note && <span className="bl-cr-note">{c.note}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/* the pill's silver widget, now a résumé download (replaces the skills picker,
+   which has moved to the sidebar). PLACEHOLDER link — point it at the real file. */
+function ResumeWidget() {
+  return (
+    <section className="bl-sk bl-resume" aria-label="Résumé">
+      <span className="bl-sk-arcs" aria-hidden="true" />
+      <div className="bl-sk-metal" aria-hidden="true"><span className="bl-sk-sheen" /></div>
+      <a className="bl-resume-link" href="/resume.pdf" target="_blank" rel="noreferrer" download>
+        <span className="bl-resume-copy">
+          <span className="bl-resume-title">Download résumé</span>
+          <span className="bl-resume-sub">PDF · updated 2026</span>
+        </span>
+        <span className="bl-resume-disc" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 3v12M7 11l5 5 5-5M5 21h14" />
+          </svg>
+        </span>
+      </a>
+    </section>
+  );
+}
+
+/* the About sheet's background, after the poster reference: soft shapes
+   over a taupe-to-paper base, all blurred together. A grey-brown band along
+   the top, a bright blue glow upper right with a deeper blue lobe to its
+   left, then brown forms falling like a W with white light between them,
+   and paper at the bottom. Positions are in percent of the sheet, so the
+   shapes keep their places at any size. Each shape fades on an eased curve */
+const meBlob = (w, h, x, y, rgb, a) => {
+  const at = (k) => `rgba(${rgb},${(a * k).toFixed(3)})`;
+  return `radial-gradient(${w}% ${h}% at ${x}% ${y}%, ${at(1)} 0%, ${at(0.82)} 20%, ${at(0.55)} 42%, ${at(0.26)} 64%, ${at(0.08)} 84%, ${at(0)} 100%)`;
+};
+const ME_FIELD = [
+  meBlob(22, 20, 64, 27, "176,202,255", 1),    // the hot centre of the blue
+  meBlob(56, 44, 58, 30, "86,126,232", 1),     // the blue glow
+  meBlob(40, 34, 28, 30, "78,104,190", 0.8),   // deeper blue lobe, left
+  meBlob(70, 13, 50, 5, "96,88,90", 0.4),      // grey-brown band along the top
+  meBlob(18, 30, 36, 80, "255,255,255", 0.9),  // white light between the forms
+  meBlob(18, 30, 64, 80, "255,255,255", 0.9),
+  meBlob(70, 18, 50, 100, "255,255,255", 0.95),
+  meBlob(9, 34, 21, 60, "108,90,76", 0.62),    // left form
+  meBlob(9, 32, 79, 58, "108,90,76", 0.62),    // right form
+  meBlob(6, 26, 50, 52, "118,100,86", 0.5),    // centre form, tapering
+  meBlob(46, 18, 50, 44, "140,124,112", 0.35), // brown haze under the blue
+  "linear-gradient(180deg in oklab, #958c87 0%, #a39d9c 22%, #c4bdb6 48%, #e6e2dd 72%, #f7f5f2 100%)",
+].join(", ");
+
+/* a darker golden mesh, after the PROWL reference: gold at the edges, a dark
+   smoky sweep through the centre-right and a dark olive corner, over a
+   deep-gold base — dark enough to carry white text. */
+const ME_FIELD_GOLD = [
+  // the big saturated yellow mass, kept to the upper left so it never
+  // mixes with the dark below (yellow over black reads as olive mud)
+  meBlob(60, 52, -6, 24, "216,198,26", 0.95),
+  meBlob(46, 40, 18, 6, "226,210,30", 0.85),   // brighter yellow, top-left corner
+  // the grey-blue cloud filling the top-right quadrant
+  meBlob(60, 56, 99, 4, "214,224,232", 0.9),   // cool highlight, top-right corner
+  meBlob(82, 74, 82, 20, "158,180,202", 0.62), // its large blue body
+  // a smoky band through the centre-right, warm rather than black
+  meBlob(52, 46, 80, 46, "34,30,27", 0.78),
+  // the lower half: warm taupe-browns, the sidebar card's family, light
+  // enough to stay open while still carrying white text
+  meBlob(70, 40, 50, 76, "74,62,54", 0.7),     // across the bottom-centre
+  meBlob(50, 44, 4, 100, "120,98,82", 0.75),   // lighter taupe, bottom-left
+  meBlob(46, 42, 100, 100, "138,118,102", 0.6), // warm sand, bottom-right
+  "linear-gradient(170deg in oklab, #cdc222 0%, #b6a82c 20%, #7d6c44 40%, #5a4b40 62%, #4e4038 82%, #66554a 100%)",
+].join(", ");
+
+/* the earlier yellow background (a 40px sample of the first reference,
+   stretched and blurred). To bring it back, use it as .bl-me-field's
+   background-image with background-size 100% 100% and
+   filter: blur(34px) url(#bl-me-lift) saturate(0.95) */
+const ME_FIELD_YELLOW = `url("data:image/png;base64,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")`;
+
+function AboutView({ onReachEnd }) {
+  const reachEnd = useRef(onReachEnd);
+  reachEnd.current = onReachEnd;
+  /* the yellow field is pinned to the visible window of the scroll area: it
+     is as tall as that window (measured here, kept current on resize) and
+     sticks to its top, so the first screen's gradient stays put while the
+     content scrolls over it */
+  const backdrop = useRef(null);
+  useEffect(() => {
+    const el = backdrop.current;
+    const scroller = el?.closest(".bl-scroll");
+    const page = el?.parentElement;
+    if (!el || !scroller || !page) return undefined;
+    /* --me-view: the visible window. --me-full: the whole page, so the
+       field keeps the proportions it had when it spanned the page, and the
+       window shows exactly what the first screen always showed */
+    const fit = () => {
+      el.style.setProperty("--me-view", `${scroller.clientHeight}px`);
+      el.style.setProperty("--me-full", `${page.offsetHeight}px`);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(scroller);
+    ro.observe(page);
+    return () => ro.disconnect();
+  }, []);
+
+  /* the blur along the bottom edge: full strength while there is plenty
+     left to scroll, easing away over the last ~240px, gone at the end so
+     the last section reads sharp */
+  const fade = useRef(null);
+  const endMark = useRef(null);
+  useEffect(() => {
+    const el = fade.current;
+    const mark = endMark.current;
+    const scroller = el?.closest(".bl-scroll");
+    if (!el || !mark || !scroller) return undefined;
+    /* "the end" is decided by an invisible marker after the last section
+       coming into view, not by pixel arithmetic, which display scaling and
+       smooth scrolling can leave a few pixels short. At the end the blur is
+       fully gone; before it, it eases in over the last ~200px */
+    let atEnd = false;
+    const update = () => {
+      const left = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+      const o = atEnd || left <= 8 ? 0 : Math.min(1, (left - 8) / 200);
+      el.style.opacity = String(o);
+      el.style.visibility = o === 0 ? "hidden" : "visible";
+    };
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        atEnd = entry.isIntersecting;
+        update();
+        /* the visitor scrolled all the way down: bring the Range panel in */
+        if (atEnd && scroller.scrollTop > 40) reachEnd.current?.();
+      },
+      { root: scroller, threshold: 0 }
+    );
+    io.observe(mark);
+    update();
+    scroller.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(scroller);
+    return () => {
+      io.disconnect();
+      scroller.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, []);
   return (
     <div className="bl-me">
-      <div className="bl-me-field" aria-hidden="true" />
-      <div className="bl-me-grain" aria-hidden="true" />
+      {/* recolours the background field after the poster reference while
+          keeping its shapes: the field is reduced to its lightness, then
+          each lightness is given a colour. The darkest bands turn warm brown,
+          the middle ones blue, the brightest ones paper white. To change the
+          palette, edit the three tables (red, green, blue; 21 steps from dark
+          to light). The old yellow is kept below as bl-me-lift */}
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden="true" focusable="false">
+        <filter id="bl-me-map" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0" />
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues="0.435 0.454 0.472 0.490 0.514 0.537 0.561 0.584 0.607 0.589 0.543 0.498 0.582 0.666 0.755 0.845 0.897 0.939 0.968 0.976 0.984" />
+            <feFuncG type="table" tableValues="0.365 0.382 0.399 0.416 0.441 0.465 0.490 0.529 0.569 0.587 0.592 0.596 0.660 0.724 0.789 0.854 0.897 0.934 0.961 0.971 0.980" />
+            <feFuncB type="table" tableValues="0.314 0.329 0.345 0.361 0.387 0.413 0.439 0.490 0.541 0.625 0.732 0.839 0.857 0.875 0.883 0.889 0.908 0.931 0.950 0.961 0.973" />
+          </feComponentTransfer>
+        </filter>
+        <filter id="bl-me-lift" colorInterpolationFilters="sRGB">
+          <feComponentTransfer>
+            <feFuncR type="gamma" amplitude="1" exponent="0.5" offset="0" />
+            <feFuncG type="gamma" amplitude="1" exponent="0.55" offset="0" />
+            <feFuncB type="gamma" amplitude="1" exponent="0.85" offset="0" />
+          </feComponentTransfer>
+        </filter>
+      </svg>
+      <div className="bl-me-backdrop" ref={backdrop} aria-hidden="true">
+        <div className="bl-me-field" />
+        <div className="bl-me-grain" />
+      </div>
+      <div className="bl-me-shade" aria-hidden="true" />
 
       <div className="bl-me-statement">
         <p>
-          <strong>Deeksha Satapathy</strong> is a designer working across brand
-          identity, digital product and the occasional room. The work splits
-          between things that need to be precise and things that need to be felt.
-          I have stopped treating those as separate practices.
+          I'm a polymath designer working across SaaS, branding and games. I
+          understand complex systems like blockchain as intuitively as the
+          psychology behind great products.
+        </p>
+        <p className="bl-me-statement-more">
+          Complex problems drive me. Most development cost comes from
+          misunderstanding, not building, so I connect business logic with human
+          behaviour early and help teams build it right the first time.
         </p>
       </div>
 
       <AchievementTimeline />
 
-      <div className="bl-me-foot">
-        <div className="bl-me-foot-name">Black Lotus</div>
-        {aboutLinks.map((l) => (
-          <div className="bl-me-foot-link" key={l}>
-            {l}
-          </div>
-        ))}
+      <Testimonials variant="sheet" />
+
+      {/* the end of the page: an invisible marker; once it is in view the
+          bottom blur is switched off */}
+      <span className="bl-me-end" ref={endMark} aria-hidden="true" />
+
+      {/* a progressive blur pinned to the bottom of the window: stacked
+          layers, each blurring a little more and masked to a lower band, so
+          the blur deepens smoothly toward the edge */}
+      <div className="bl-me-fade" ref={fade} aria-hidden="true">
+        <i /><i /><i /><i />
       </div>
     </div>
   );
@@ -2600,6 +4003,14 @@ function AboutView() {
 
 
 /* the ideation board widget: a square card in the sidebar, a bar on the dial */
+const BOARD_DISHES = ["/board/dish-green.png", "/board/dish-amber.png", "/board/dish-blue.png"];
+/* a triangle: top, bottom right, bottom left, as multiples of the spacing */
+const DIAMOND = [
+  [0, -1],
+  [0.866, 0.5],
+  [-0.866, 0.5],
+];
+
 function BoardCard({ onOpen, bar = false }) {
   return (
     <div
@@ -2621,15 +4032,12 @@ function BoardCard({ onOpen, bar = false }) {
         <span className="bl-widget-unit">{boardCard.unit}</span>
       </span>
 
+      {/* four pressed dots in a diamond; on hover each one pops up as a dish */}
       <span className="bl-widget-orbit" aria-hidden="true">
-        {Array.from({ length: 7 }).map((_, i) => (
-          <span
-            key={i}
-            style={{
-              transform: `rotate(${(i * 360) / 7}deg) translateY(-21px)`,
-              animationDelay: `${(i * 1.4) / 7}s`,
-            }}
-          />
+        {BOARD_DISHES.map((src, i) => (
+          <span key={src} className="bl-widget-spot" style={{ "--x": DIAMOND[i][0], "--y": DIAMOND[i][1], "--i": i }}>
+            <img src={src} alt="" loading="lazy" decoding="async" />
+          </span>
         ))}
       </span>
 
@@ -2651,15 +4059,35 @@ function BoardCard({ onOpen, bar = false }) {
 
 function Dashboard() {
   const [view, setView] = useState("about");
-  const [filter, setFilter] = useState("branding");
+  // narrow screens: the flower menu rests folded as one small button at the
+  // foot of the screen and blooms open when tapped
+  const [bloom, setBloom] = useState(false);
+  const flowerRef = useRef(null);
+  useEffect(() => {
+    if (!bloom) return undefined;
+    const away = (e) => {
+      if (!flowerRef.current?.contains(e.target)) setBloom(false);
+    };
+    const esc = (e) => {
+      if (e.key === "Escape") setBloom(false);
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [bloom]);
+  const [filter, setFilter] = useState("tool");
+  const [howOpen, setHowOpen] = useState(false); // the How I work page
   const [sort, setSort] = useState("recent");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(null);
   const [article, setArticle] = useState(null);
   const [board, setBoard] = useState(false);
-  const [profile, setProfile] = useState(
-    () => !window.matchMedia("(max-width: 1080px)").matches
-  );
+  // the Range panel starts closed; it opens when the visitor reaches the
+  // bottom of the About page, or from the "My range" button
+  const [profile, setProfile] = useState(false);
   const [railPinned, setRailPinned] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [short, setShort] = useState(false);
@@ -2667,8 +4095,6 @@ function Dashboard() {
   const [menu, setMenu] = useState(false);
   const [leaving, setLeaving] = useState(null);
   const hubRef = useRef(null);
-  const [notes, setNotes] = useState([]);
-  const [mine, setMine] = useState(new Set());
 
   /* tablets get the icon rail automatically */
   useEffect(() => {
@@ -2686,14 +4112,6 @@ function Dashboard() {
     return () => {
       mq.removeEventListener("change", sync);
       mh.removeEventListener("change", sync);
-    };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    loadNotes().then((n) => alive && setNotes(n));
-    return () => {
-      alive = false;
     };
   }, []);
 
@@ -2734,7 +4152,8 @@ function Dashboard() {
   const q = query.trim().toLowerCase();
   const visible = projects
     .filter((p) => {
-      if (filter !== "all" && !p.disciplines.includes(filter)) return false;
+      if (p.unlisted) return false;
+      if (filter !== "all" && projectCategory(p) !== filter) return false;
       if (!q) return true;
       return (
         p.client.toLowerCase().includes(q) ||
@@ -2752,26 +4171,31 @@ function Dashboard() {
       return (b.year || 0) - (a.year || 0) || a.title.localeCompare(b.title);
     });
 
+  // an inline link inside a page heading that opens the About page
+  // an emphasised phrase inside a page heading, set in the card-heading dot font
+  const headMark = (text) => <span className="bl-head-mark">{text}</span>;
+
   const workHeadings = {
-    branding: [
-      "Branding",
-      "Identity systems for hospitality, food and public programmes, built to survive bad printing and small screens.",
-    ],
-    web: [
-      "Websites",
-      "Marketing sites and product surfaces, structured before they're styled.",
-    ],
     tool: [
-      "Tools",
-      "Products people come back to: payments, wallets, research instruments.",
+      /* "shipped product" opens the How I work page */
+      <>I help teams reduce the gap between specs and{" "}
+        <button type="button" className="bl-head-mark bl-head-mark-btn" onClick={() => setHowOpen(true)}>
+          shipped product
+        </button>
+      </>,
+      "The products people come back to — wallets, payments and research tools.",
+    ],
+    site: [
+      <>Designing brands on how people actually {headMark("think and feel")}</>,
+      "Identities and marketing sites for startups, hospitality and public programmes.",
     ],
     game: [
-      "Games",
-      "Playable worlds, on screens and inside rooms.",
+      <>Building games as my side {headMark("passion project")}</>,
+      "Playable worlds, on screens and inside real rooms.",
     ],
     all: [
       "All work",
-      "Brand identity, digital product, games and the occasional room, from a studio of one in Cuttack.",
+      "Brand identity, digital product, games and the occasional room, from a studio of one in India.",
     ],
   };
 
@@ -2784,15 +4208,12 @@ function Dashboard() {
   return (
     <>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..600;1,14..32,300..500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Doto:wght@600..900&family=Inter:ital,opsz,wght@0,14..32,300..600;1,14..32,300..500&display=swap');
 
-        /* chrome doesn't select like a document; prose still does */
+        /* no text on the site can be selected; only fields you type in can */
         .bl-stage { -webkit-user-select:none; user-select:none; }
         .bl-stage ::selection { background: rgba(255,255,255,0.24); color:#FFFFFF; }
-        .bl-board ::selection { background: rgba(20,22,26,0.22); color:#16181C; }
-        .bl-me-statement, .bl-entry-note, .bl-road-note, .bl-road-pill, .bl-read-copy, .bl-readout p, .bl-cv-note,
-        .bl-detail p, .bl-chapter p, .bl-profile-note,
-        input, textarea {
+        .bl-stage input, .bl-stage textarea {
           -webkit-user-select:text; user-select:text;
         }
 
@@ -2844,8 +4265,6 @@ function Dashboard() {
         }
         .bl-stage *::-webkit-scrollbar-thumb:hover { background:rgba(255,255,255,0.22); background-clip:content-box; }
         .bl-stage * { scrollbar-width:thin; scrollbar-color:rgba(255,255,255,0.16) transparent; }
-        .bl-board *::-webkit-scrollbar-thumb { background:rgba(0,0,0,0.16); background-clip:content-box; }
-        .bl-board * { scrollbar-color:rgba(0,0,0,0.2) transparent; }
 
         /* the rail steps out of the way while a case study is open */
         .bl-stage[data-case="true"] .bl-rail {
@@ -2878,7 +4297,7 @@ function Dashboard() {
         .bl-hex-group { display:flex; flex-direction:column; align-items:center; width:100%; }
         .bl-hex-heading {
           align-self:stretch; margin:0 0 28px; padding:0 4px;
-          font-family:${t.sans}; font-size:11px; font-weight:500; letter-spacing:0.14em;
+          font-family:${t.sans}; font-size:11px; font-weight:500; letter-spacing:0;
           text-transform:uppercase; color:rgba(255,255,255,0.72);
         }
         .bl-hex-row { display:flex; gap:9px; justify-content:center; }
@@ -2910,8 +4329,8 @@ function Dashboard() {
         }
 
         .bl-hex-name {
-          font-family:${t.sans}; font-size:11.5px; letter-spacing:0;
-          color:rgba(255,255,255,0.78); white-space:nowrap; transition: color 160ms ease;
+          font-family:${t.sans}; font-size:11.5px; letter-spacing:0; text-align:center;
+          line-height:1.2; color:rgba(255,255,255,0.78); white-space:nowrap; transition: color 160ms ease;
         }
         .bl-hex-btn:hover .bl-hex-name { color:${t.fg}; }
         .bl-hex-btn[data-on="true"] .bl-hex-name { color:#FFFFFF; font-weight:500; }
@@ -2932,17 +4351,11 @@ function Dashboard() {
           container-type: inline-size;
         }
 
-        /* on About the bar floats as glass and the field runs under it */
-        .bl-main[data-view="about"] .bl-topbar {
-          position:absolute; top:0; left:0; right:0; z-index:6;
-          height:86px; border-bottom:none;
-          background: linear-gradient(180deg,
-            rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.09) 52%, rgba(255,255,255,0) 100%);
-          backdrop-filter: blur(20px) saturate(1.12);
-          -webkit-backdrop-filter: blur(20px) saturate(1.12);
-          -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 46%, rgba(0,0,0,0) 100%);
-          mask-image: linear-gradient(180deg, #000 0%, #000 46%, rgba(0,0,0,0) 100%);
-        }
+        /* on About the bar keeps its own row, as on every other page, so the
+           page scrolls beneath it rather than behind the buttons; the yellow
+           field starts under it as a rounded sheet */
+        .bl-main[data-view="about"] .bl-topbar { border-bottom:none; }
+        .bl-main[data-view="about"] .bl-scroll { margin:0 10px 10px; border-radius:28px; }
         .bl-main[data-view="about"] .bl-search {
           background:#08090B; backdrop-filter:none; -webkit-backdrop-filter:none;
         }
@@ -2950,7 +4363,7 @@ function Dashboard() {
         .bl-main[data-view="about"] .bl-search input { color:rgba(255,255,255,0.94); }
         .bl-main[data-view="about"] .bl-search input::placeholder { color:rgba(255,255,255,0.5); }
         .bl-main[data-view="about"] .bl-search svg { color:rgba(255,255,255,0.55); }
-        .bl-main[data-view="about"] .bl-me { padding-top:84px; }
+        .bl-main[data-view="about"] .bl-me { padding-top:14px; }
 
         .bl-topbar {
           height:70px; flex-shrink:0; display:flex; align-items:center; gap:12px;
@@ -2969,6 +4382,7 @@ function Dashboard() {
         }
         .bl-search input::placeholder { color:${t.fg3}; }
 
+
         .bl-icon-btn, .bl-ghost {
           display:flex; align-items:center; gap:7px; height:34px; padding:0 14px;
           border-radius:999px; border:none;
@@ -2984,6 +4398,58 @@ function Dashboard() {
         /* bands meet edge to edge, divided by seams that run the full width */
         .bl-band { padding: 0 22px; border-bottom:1px solid ${t.line}; }
         .bl-band-head { padding-top:30px; padding-bottom:26px; }
+        /* emphasised phrase inside a page heading, in the card dot font */
+        .bl-head-mark {
+          font-family:"Doto", ${t.sans}; font-weight:700; letter-spacing:0;
+          word-spacing:-0.18em; text-transform:uppercase; color:${t.fg};
+        }
+        /* "shipped product" as a button: same look, plus a dotted underline
+           that firms up on hover, so it reads as something to open */
+        .bl-head-mark-btn {
+          display:inline; padding:0; margin:0; border:0; background:none; cursor:pointer;
+          font-size:inherit; line-height:inherit;
+          text-decoration:underline; text-decoration-style:dotted; text-decoration-thickness:2px;
+          text-underline-offset:0.18em; text-decoration-color:rgba(0,0,0,0.35);
+          transition:text-decoration-color .2s ease, opacity .2s ease;
+        }
+        .bl-head-mark-btn:hover { text-decoration-style:solid; text-decoration-color:currentColor; }
+        .bl-head-mark-btn:focus-visible { outline:2px solid currentColor; outline-offset:4px; border-radius:4px; }
+
+        /* the How I work page: a sheet over the studio, opened from
+           "shipped product" */
+        .bl-how {
+          position:fixed; inset:0; z-index:200; display:grid; place-items:center; padding:24px;
+          background:rgba(10,10,9,0.42);
+          -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+          animation:bl-how-in .35s ease both;
+        }
+        @keyframes bl-how-in { from { opacity:0; } }
+        .bl-how-sheet {
+          position:relative; width:min(760px, 100%); max-height:min(86vh, 900px); overflow:auto;
+          padding:44px 48px 48px; border-radius:28px;
+          background:#f4f1ec; color:#121210; font-family:${t.sans};
+          box-shadow:0 40px 80px -30px rgba(0,0,0,0.6);
+          animation:bl-how-up .45s cubic-bezier(.2,.7,.2,1) both;
+        }
+        @keyframes bl-how-up { from { transform:translateY(18px); opacity:0; } }
+        .bl-how-title {
+          margin:0 0 22px; font-family:"Doto", ${t.sans}; font-weight:700; font-size:clamp(28px, 4vw, 40px);
+          line-height:1; word-spacing:-0.18em; text-transform:uppercase;
+        }
+        .bl-how-body p { margin:0 0 14px; font-size:18px; line-height:1.55; max-width:60ch; color:rgba(18,18,16,0.86); }
+        .bl-how-placeholder { color:rgba(18,18,16,0.45) !important; font-style:italic; }
+        .bl-how-close {
+          position:absolute; top:16px; right:16px; width:40px; height:40px; border-radius:50%;
+          display:grid; place-items:center; border:1px solid rgba(18,18,16,0.15); background:#fff; cursor:pointer;
+          color:#121210;
+        }
+        .bl-how-close:focus-visible { outline:2px solid #121210; outline-offset:3px; }
+        @media (max-width: 760px) {
+          .bl-how { padding:12px; align-items:end; }
+          .bl-how-sheet { padding:32px 22px 28px; border-radius:24px; max-height:88vh; }
+          .bl-how-body p { font-size:16px; }
+        }
+        @media (prefers-reduced-motion: reduce) { .bl-how, .bl-how-sheet { animation:none; } }
         .bl-band-filters {
           display:flex; align-items:center; gap:10px; flex-wrap:wrap;
           padding-top:14px; padding-bottom:14px;
@@ -3023,6 +4489,105 @@ function Dashboard() {
           padding-left:56px; padding-right:56px;
         }
         .bl-main[data-view="writing"] .bl-band-head { border-bottom:none; }
+
+        /* Writing index: a feature on the left, a column of rows on the right */
+        .bl-writing { border-bottom:none; padding-top:8px; padding-bottom:56px; }
+        .bl-wr-grid {
+          display:grid; grid-template-columns:minmax(0, 0.92fr) minmax(0, 1.08fr);
+          gap:48px; align-items:start;
+        }
+        .bl-wr-meta {
+          display:flex; align-items:center; gap:12px; font-family:${t.sans}; font-size:11px;
+          font-weight:500; letter-spacing:0; text-transform:uppercase; color:${t.fg3};
+        }
+        .bl-wr-sep { width:4px; height:4px; border-radius:50%; background:${t.fg4}; flex:0 0 auto; }
+
+        /* feature */
+        .bl-wr-feature {
+          display:flex; flex-direction:column; width:100%; border:none; background:transparent;
+          padding:0; cursor:pointer; text-align:left; font:inherit;
+        }
+        .bl-wr-feat-media {
+          display:block; width:100%; aspect-ratio:1 / 1; border-radius:22px; overflow:hidden;
+          background:#0b0b0d;
+        }
+        .bl-wr-feat-media img { width:100%; height:100%; object-fit:cover; display:block;
+          transition:transform 500ms cubic-bezier(.22,.72,.24,1); }
+        .bl-wr-feature:hover .bl-wr-feat-media img { transform:scale(1.03); }
+        .bl-wr-feat-body { display:flex; flex-direction:column; gap:14px; margin-top:22px; }
+        .bl-wr-feat-title {
+          font-family:${t.serif}; font-size:clamp(24px, 2.7vw, 34px); font-weight:400;
+          line-height:1.12; letter-spacing:0; color:${t.fg}; max-width:22ch;
+        }
+
+        /* right column rows */
+        .bl-wr-col { display:flex; flex-direction:column; }
+        .bl-wr-row {
+          display:grid; grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr); gap:26px;
+          align-items:center; width:100%; padding:26px 0; border:none; border-top:1px solid ${t.line};
+          background:transparent; cursor:pointer; text-align:left; font:inherit;
+        }
+        .bl-wr-col .bl-wr-row:first-child { border-top:none; padding-top:4px; }
+        .bl-wr-row-media {
+          display:block; width:100%; aspect-ratio:16 / 11; border-radius:16px; overflow:hidden;
+          background:#0b0b0d;
+        }
+        .bl-wr-row-media img { width:100%; height:100%; object-fit:cover; display:block;
+          transition:transform 500ms cubic-bezier(.22,.72,.24,1); }
+        .bl-wr-row:hover .bl-wr-row-media img { transform:scale(1.04); }
+        .bl-wr-media-fallback { display:block; width:100%; height:100%; background:${t.card}; }
+        .bl-wr-row-body { min-width:0; display:flex; flex-direction:column; gap:12px; }
+        .bl-wr-row-title {
+          font-family:${t.serif}; font-size:clamp(18px, 1.7vw, 23px); font-weight:400;
+          line-height:1.2; letter-spacing:0; color:${t.fg};
+        }
+        .bl-wr-row-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:4px; }
+        .bl-wr-tag {
+          font-family:${t.sans}; font-size:12px; color:${t.fg2};
+          padding:5px 13px; border:1px solid ${t.line2 || t.line}; border-radius:999px;
+        }
+        .bl-wr-go {
+          flex:0 0 auto; display:flex; align-items:center; justify-content:center;
+          width:38px; height:38px; border-radius:50%; border:1px solid ${t.line2 || t.line}; color:${t.fg};
+          transition:background 200ms ease, color 200ms ease, transform 240ms cubic-bezier(.22,.72,.24,1);
+        }
+        .bl-wr-row:hover .bl-wr-go { background:${t.fg}; color:${t.bg || "#fff"}; transform:translateX(3px); }
+        .bl-writing .bl-list-note { margin:36px 0 0; color:${t.fg3}; font-family:${t.sans}; font-size:13px; }
+        /* desktop: the whole index fits one screen. The scroller becomes a
+           column, the band takes what the heading leaves, and the lead image
+           and the three rows stretch or shrink to share that height */
+        @media (min-width: 1024px) {
+          .bl-main[data-view="writing"] .bl-scroll { display:flex; flex-direction:column; }
+          .bl-main[data-view="writing"] .bl-band-head { flex:none; }
+          .bl-writing {
+            flex:1 1 auto; min-height:0; display:flex; flex-direction:column;
+            padding-bottom:24px;
+          }
+          .bl-wr-grid { flex:1 1 auto; min-height:0; align-items:stretch; }
+          .bl-wr-feature { min-height:0; }
+          .bl-wr-feat-media { flex:1 1 auto; min-height:0; aspect-ratio:auto; }
+          /* the lead image changes shape with the screen, so it is shown whole
+             on its dark ground rather than cropped */
+          .bl-wr-feat-media img { object-fit:contain; }
+          .bl-wr-feat-body { flex:none; margin-top:18px; gap:10px; }
+          .bl-wr-col { min-height:0; }
+          .bl-wr-row {
+            flex:1 1 0; min-height:0; grid-template-rows:minmax(0,1fr);
+            align-items:stretch; padding:16px 0;
+          }
+          .bl-wr-col .bl-wr-row:first-child { padding-top:0; }
+          .bl-wr-col .bl-wr-row:last-child { padding-bottom:0; }
+          .bl-wr-row-media { aspect-ratio:auto; height:100%; }
+          .bl-wr-row-body { align-self:center; }
+          .bl-writing .bl-list-note { flex:none; margin-top:18px; }
+        }
+        @media (max-width: 1023px) {
+          .bl-wr-grid { grid-template-columns:minmax(0,1fr); gap:40px; }
+          .bl-wr-feat-media { aspect-ratio:16 / 10; }
+        }
+        @media (max-width: 560px) {
+          .bl-wr-row { grid-template-columns:minmax(0,1fr); gap:14px; }
+        }
         .bl-pieces {
           display:grid;
           grid-template-columns:minmax(0, 0.92fr) minmax(0, 1.08fr);
@@ -3071,18 +4636,18 @@ function Dashboard() {
         .bl-piece-copy {
           display:flex; flex-direction:column; justify-content:space-between;
           min-width:0; height:100%; padding:10px 0;
-          font-family:"Poppins", ${t.sans};
+          font-family:"Neue Haas Grotesk Display Pro", "Inter Tight", ${t.sans};
         }
         .bl-piece-meta {
           display:flex; align-items:baseline; gap:16px;
-          font-family:"Poppins", ${t.sans}; font-size:11px; letter-spacing:0.02em; color:${t.fg3};
+          font-family:"Neue Haas Grotesk Display Pro", "Inter Tight", ${t.sans}; font-size:11px; letter-spacing:0; color:${t.fg3};
         }
         .bl-piece-meta span:last-child {
-          font-size:10px; font-weight:500; letter-spacing:0.14em; text-transform:uppercase; color:${t.fg2};
+          font-size:10px; font-weight:500; letter-spacing:0; text-transform:uppercase; color:${t.fg2};
         }
         .bl-piece-title {
-          margin-top:0; font-family:"Poppins", ${t.sans}; font-size:20px;
-          font-weight:500; line-height:1.2; letter-spacing:-0.03em; color:${t.fg};
+          margin-top:0; font-family:"Neue Haas Grotesk Display Pro", "Inter Tight", ${t.sans}; font-size:20px;
+          font-weight:500; line-height:1.2; letter-spacing:0; color:${t.fg};
           display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
         }
         .bl-piece-foot {
@@ -3092,7 +4657,7 @@ function Dashboard() {
         .bl-piece-tag {
           display:inline-flex; align-items:center; min-height:32px; padding:0 12px;
           border:1px solid rgba(255,255,255,0.28); border-radius:999px; background:transparent;
-          font-family:"Poppins", ${t.sans}; font-size:12px; color:${t.fg};
+          font-family:"Neue Haas Grotesk Display Pro", "Inter Tight", ${t.sans}; font-size:12px; color:${t.fg};
         }
         .bl-piece-arrow {
           display:inline-flex; align-items:center; justify-content:center;
@@ -3126,6 +4691,9 @@ function Dashboard() {
           .bl-piece-side { grid-template-columns:96px minmax(0, 1fr) 36px; gap:12px; }
           .bl-range-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
           .bl-range-btn { padding-right:6px; }
+          /* the top bar contact keeps its word: there is room beside the way back */
+          .bl-top-contact .bl-range-label { position:static; width:auto; height:auto; overflow:visible; clip:auto; }
+          .bl-range-btn.bl-top-contact { padding-right:14px; }
         }
         .bl-entry {
           display:flex; align-items:flex-start; gap:18px; width:100%;
@@ -3140,10 +4708,10 @@ function Dashboard() {
         .bl-entry:hover { opacity:0.72; }
         .bl-entry-year {
           flex-shrink:0; width:52px; padding-top:2px;
-          font-family:${t.sans}; font-size:11px; letter-spacing:0.1em; color:${t.fg3};
+          font-family:${t.sans}; font-size:11px; letter-spacing:0; color:${t.fg3};
         }
         .bl-entry-body { display:flex; flex-direction:column; gap:4px; flex:1; min-width:0; }
-        .bl-entry-title { font-family:${t.serif}; font-size:20px; font-weight:400; letter-spacing:-0.025em; color:${t.fg}; }
+        .bl-entry-title { font-family:${t.serif}; font-size:20px; font-weight:400; letter-spacing:0; color:${t.fg}; }
         .bl-entry-note {
           font-family:${t.sans}; font-size:13px; line-height:1.55;
           color:${t.fg2}; max-width:58ch;
@@ -3158,16 +4726,47 @@ function Dashboard() {
 
         /* About: the reference's colour field, pulled well down in saturation */
         .bl-me {
+          /* clip, not hidden: hidden would make this box a scroll container
+             of its own, and the pinned backdrop below would stick to it
+             instead of to the scrolling window */
           position:relative; display:flex; flex-direction:column; gap:10px;
-          padding:14px; min-height:100%; overflow:hidden;
+          padding:14px; min-height:100%; overflow:clip;
+        }
+        /* the window the field is seen through: in the flow at the very top,
+           exactly one visible-window tall, sticking there as you scroll. Its
+           negative margins take it out of the layout (the 14px padding on
+           three sides, and its height plus the 10px gap below), so the
+           content sits exactly where it did */
+        .bl-me > .bl-me-backdrop {
+          position:sticky; top:0; z-index:0; flex:none; overflow:hidden; pointer-events:none;
+          height:var(--me-view, 100vh);
+          margin:-14px -14px calc(-1 * var(--me-view, 100vh) + 4px);
+        }
+        /* inside the window the field is laid out at full-page size, as it
+           was before it was pinned (6% bleed all round for the blur), so the
+           window always shows the first screen's part of it */
+        .bl-me-backdrop .bl-me-field {
+          inset:auto; left:-6%; right:-6%;
+          top:calc(-0.06 * var(--me-full, 100%));
+          height:calc(1.12 * var(--me-full, 100%));
         }
         /* the reference's own background: sampled to a 48px image and
            stretched, so every band lands where it does in the original */
         .bl-me-field {
           position:absolute; inset:-6%; pointer-events:none;
-          background-image: url("data:image/png;base64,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");
-          background-size: 100% 100%;
-          filter: blur(34px) saturate(0.81);
+          background-image:${ME_FIELD_GOLD};
+          background-size:100% 100%;
+          /* the golden mesh, softened. For the old yellow sample use
+             ME_FIELD_YELLOW with filter blur(34px) url(#bl-me-lift) saturate(0.95) */
+          filter: blur(44px) saturate(1.05);
+        }
+        /* the old warm-brown corner, off for the golden field */
+        .bl-me-shade {
+          display:none;
+          position:absolute; inset:0; pointer-events:none;
+          background:
+            radial-gradient(70% 62% at 0% 100%, rgba(84,66,54,0.7) 0%, rgba(104,86,72,0.4) 38%, rgba(120,102,88,0) 72%);
+          filter: blur(28px);
         }
         /* grain sits above the blur, so it stays sharp while the field stays soft */
         .bl-me-grain {
@@ -3177,96 +4776,452 @@ function Dashboard() {
           opacity:0.42; mix-blend-mode:overlay;
         }
 
-        .bl-me > *:not(.bl-me-field):not(.bl-me-grain) { position:relative; }
+        .bl-me > *:not(.bl-me-field):not(.bl-me-shade):not(.bl-me-grain):not(.bl-me-backdrop):not(.bl-me-fade) { position:relative; }
+        /* the end marker: invisible and taking no space (its height and the
+           10px gap above are taken back), covering the page's last 24px, so
+           stopping anywhere within 24px of the end counts as the end */
+        .bl-me > .bl-me-end { display:block; flex:none; height:24px; margin-top:-34px; pointer-events:none; }
+
+        /* the bottom blur: in the flow at the very end but taking no space
+           (its height and the 10px gap above are pulled back by the negative
+           top margin, the sheet's 14px padding by the others), and sticky to
+           the window's foot while there is more to scroll. Four stacked
+           layers blur 2, 5, 10 and 20px, each masked to start lower down, so
+           the blur deepens smoothly toward the edge. Its opacity is set from
+           the scroll position, reaching 0 at the end */
+        .bl-me > .bl-me-fade {
+          position:sticky; bottom:0; z-index:4; flex:none; pointer-events:none;
+          height:150px; margin:calc(-150px - 10px) -14px -14px;
+          transition:opacity .2s linear;
+          /* rounded like the sheet's corners (28px), so the blur doesn't
+             square off the bottom two */
+          border-radius:0 0 28px 28px; overflow:hidden;
+        }
+        .bl-me-fade i { position:absolute; inset:0; border-radius:inherit; }
+        .bl-me-fade i:nth-child(1) {
+          -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px);
+          -webkit-mask:linear-gradient(to bottom, #0000 0%, #000 30%); mask:linear-gradient(to bottom, #0000 0%, #000 30%);
+        }
+        .bl-me-fade i:nth-child(2) {
+          -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
+          -webkit-mask:linear-gradient(to bottom, #0000 25%, #000 60%); mask:linear-gradient(to bottom, #0000 25%, #000 60%);
+        }
+        .bl-me-fade i:nth-child(3) {
+          -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+          -webkit-mask:linear-gradient(to bottom, #0000 50%, #000 85%); mask:linear-gradient(to bottom, #0000 50%, #000 85%);
+        }
+        .bl-me-fade i:nth-child(4) {
+          -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px);
+          -webkit-mask:linear-gradient(to bottom, #0000 70%, #000 100%); mask:linear-gradient(to bottom, #0000 70%, #000 100%);
+        }
 
         .bl-me-statement {
-          flex:0 1 auto; padding:26px; border-radius:22px;
-          border:1px solid rgba(12,12,10,0.28);
+          flex:0 1 auto; padding:6px 4px 22px;
         }
         .bl-me-statement p {
-          margin:0; max-width:30ch;
-          font-family:${t.sans}; font-size:clamp(17px, 1.7vw, 23px);
-          font-weight:400; line-height:1.3; letter-spacing:-0.02em;
+          margin:0; max-width:44ch;
+          font-family:${t.sans}; font-size:clamp(18px, calc(2vw - 2px), 26px);
+          font-weight:400; line-height:1.25; letter-spacing:0; text-wrap:pretty;
           color:rgba(12,12,10,0.9);
         }
         .bl-me-statement strong { font-weight:500; color:#0A0A08; }
+        /* the intro's second paragraph: the same size and weight as the first,
+           no hierarchy between them, just a paragraph's gap */
+        .bl-me-statement p.bl-me-statement-more { margin-top:0.7em; }
 
         .bl-me-foot { display:flex; gap:10px; margin-top:auto; }
 
-        .bl-road {
-          border:1px solid rgba(12,12,10,0.28);
-          border-radius:22px;
-          padding:20px 16px 18px;
+        /* how I work: four small node cards on one wire, after a node-graph
+           reference. Dim until the row scrolls into view, then each card lights
+           in turn and the wire to the next one fills: one continuous process.
+           --step is the time between cards */
+        .bl-pr { --step:0.75s; --gap:30px; --port-y:15px; flex:none; padding:0 0 20px; }
+        .bl-pr-heading {
+          margin:0 0 10px; padding:0 4px; font-family:${t.sans}; font-size:10px; font-weight:500;
+          letter-spacing:0; text-transform:uppercase; color:rgba(12,12,10,0.6);
         }
-        .bl-road-kicker {
-          margin:0 8px 16px;
-          font-family:${t.sans}; font-size:10px; font-weight:500;
-          letter-spacing:0.16em; text-transform:uppercase;
-          color:rgba(12,12,10,0.55);
+        .bl-pr-list {
+          list-style:none; margin:0; padding:0; display:grid;
+          grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--gap);
         }
-        .bl-road-rows { display:flex; flex-direction:column; gap:26px; }
-        .bl-road-row {
-          display:grid;
-          grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-          grid-template-rows: auto 16px auto;
+        .bl-pr-list li { position:relative; min-width:0; display:flex; }
+        .bl-pr-card {
+          --d:calc(var(--i) * var(--step));
+          position:relative; flex:1; min-width:0; display:flex; flex-direction:column;
+          border-radius:5px; padding:0 0 9px;
+          background:rgba(28,28,26,0.28); color:rgba(255,255,255,0.55);
+          box-shadow:inset 0 0 0 1px rgba(12,12,10,0.14);
+          transition:background .5s ease, color .5s ease, box-shadow .5s ease;
+          transition-delay:var(--d);
         }
-        .bl-road-stop {
-          display:grid; grid-template-rows:subgrid; grid-row:1 / -1;
-          min-width:0; padding:0 8px; text-align:center; justify-items:center;
+        .bl-pr-top {
+          display:flex; align-items:center; justify-content:space-between;
+          height:30px; padding:0 9px 0 10px;
         }
-        .bl-road-pill {
-          align-self:end; margin-bottom:10px; max-width:100%;
-          padding:6px 12px; border-radius:999px;
-          border:1px solid rgba(12,12,10,0.55); background:transparent;
-          font-family:${t.sans}; font-size:12px; font-weight:500; line-height:1.3;
-          letter-spacing:-0.01em; color:rgba(12,12,10,0.9);
-          text-wrap:balance;
+        .bl-pr-code {
+          font-family:${t.sans}; font-size:10px; font-weight:700; letter-spacing:0;
+          font-variant-numeric:tabular-nums;
         }
-        .bl-road-stop[data-latest="true"] .bl-road-pill {
-          background:rgba(12,12,10,0.9); border-color:transparent; color:#F6F3EA;
+        .bl-pr-dot {
+          width:6px; height:6px; border-radius:50%; background:rgba(255,255,255,0.3);
+          transition:background .5s ease, box-shadow .5s ease; transition-delay:var(--d);
         }
-        .bl-road-track {
-          position:relative; align-self:stretch; justify-self:stretch;
-          height:16px; margin:0 -8px;
-          display:flex; align-items:center; justify-content:center;
+        .bl-pr-rows { margin:0; padding:0 10px; display:flex; flex-direction:column; gap:3px; }
+        .bl-pr-rows > div { font-family:${t.sans}; font-size:11px; line-height:1.35; }
+        .bl-pr-rows dt, .bl-pr-rows dd { display:inline; margin:0; }
+        .bl-pr-rows dt { opacity:0.72; }
+        .bl-pr-title { display:inline; margin:0; font:inherit; font-weight:700; letter-spacing:0; }
+        .bl-pr-rows > div + div dd { font-weight:500; }
+        /* ports on the card edges, level with the code row */
+        .bl-pr-port {
+          position:absolute; top:var(--port-y); width:7px; height:7px; margin-top:-3.5px;
+          border-radius:50%; background:#d9d7d0; box-shadow:0 0 0 1.5px rgba(12,12,10,0.35);
+          transition:background .4s ease, box-shadow .4s ease; transition-delay:var(--d);
         }
-        .bl-road-track::before {
-          content:""; position:absolute; left:0; right:0; top:50%; height:1.5px;
-          background:rgba(12,12,10,0.72);
+        .bl-pr-port[data-side="in"] { left:-3.5px; }
+        .bl-pr-port[data-side="out"] { right:-3.5px; }
+        .bl-pr-list li:first-child .bl-pr-port[data-side="in"],
+        .bl-pr-list li:last-child .bl-pr-port[data-side="out"] { display:none; }
+        /* the wire to the next card: a faint track, and a dark line that fills
+           it from left to right once this card has lit */
+        .bl-pr-wire {
+          position:absolute; top:var(--port-y); left:100%; width:var(--gap); height:1.5px; margin-top:-0.75px;
+          background:rgba(12,12,10,0.18); pointer-events:none;
         }
-        .bl-road-dot {
-          position:relative; z-index:1; width:9px; height:9px; border-radius:999px;
-          background:#14120C;
+        .bl-pr-wire::after {
+          content:""; position:absolute; inset:0; background:#121210;
+          transform:scaleX(0); transform-origin:left center;
+          transition:transform calc(var(--step) * 0.5) cubic-bezier(.4,0,.2,1);
+          transition-delay:calc(var(--i) * var(--step) + var(--step) * 0.4);
         }
-        .bl-road-copy {
-          align-self:start;
-          display:flex; flex-direction:column; gap:4px; align-items:center;
-          margin-top:10px; max-width:24ch;
+        .bl-pr-list li:last-child .bl-pr-wire { display:none; }
+        /* lit */
+        .bl-pr-list[data-run="true"] .bl-pr-card {
+          background:#2a2a27; color:#ffffff;
+          box-shadow:inset 0 0 0 1px rgba(255,255,255,0.08), 0 10px 18px -12px rgba(12,12,10,0.6);
         }
-        .bl-road-year {
-          font-family:${t.sans}; font-size:10px; font-weight:500;
-          letter-spacing:0.14em; text-transform:uppercase;
-          color:rgba(12,12,10,0.5);
+        .bl-pr-list[data-run="true"] .bl-pr-dot {
+          background:#ffffff; box-shadow:0 0 0 3px rgba(255,255,255,0.14), 0 0 8px rgba(255,255,255,0.7);
         }
-        .bl-road-note {
-          font-family:${t.sans}; font-size:12px; line-height:1.45;
-          color:rgba(12,12,10,0.72);
+        .bl-pr-list[data-run="true"] .bl-pr-port { background:#ffffff; box-shadow:0 0 0 1.5px #121210; }
+        .bl-pr-list[data-run="true"] .bl-pr-wire::after { transform:scaleX(1); }
+        @media (prefers-reduced-motion: reduce) {
+          .bl-pr-card, .bl-pr-dot, .bl-pr-port, .bl-pr-wire::after { transition:none !important; }
         }
+        /* two by two on smaller screens: the wire runs 1→2 and 3→4 */
+        @media (max-width: 1100px) {
+          .bl-pr-list { grid-template-columns:repeat(2, minmax(0, 1fr)); row-gap:14px; }
+          .bl-pr-list li:nth-child(2) .bl-pr-wire,
+          .bl-pr-list li:nth-child(2) .bl-pr-port[data-side="out"],
+          .bl-pr-list li:nth-child(3) .bl-pr-port[data-side="in"] { display:none; }
+        }
+        /* one column on phones: the wire drops from each card to the next */
+        @media (max-width: 560px) {
+          .bl-pr { --gap:18px; }
+          .bl-pr-list { grid-template-columns:1fr; row-gap:var(--gap); }
+          .bl-pr-port { display:none !important; }
+          .bl-pr-list li:nth-child(2) .bl-pr-wire { display:block; }
+          .bl-pr-wire {
+            top:100%; left:22px; width:1.5px; height:var(--gap); margin:0;
+          }
+          .bl-pr-wire::after { transform:scaleY(0); transform-origin:center top; }
+          .bl-pr-list[data-run="true"] .bl-pr-wire::after { transform:scaleY(1); }
+        }
+
+        /* achievements: gallery columns. A large heading, then one column per
+           milestone opened by a thin vertical rule: title, a line, the year,
+           and the picture hanging below at its own height. Hovering a column
+           fades the others */
+        /* the same rhythm as Testimonials: 22px above, 26px below, and 18px
+           between the heading and the first card */
+        .bl-ach { container-type:inline-size; flex:none; display:flex; flex-direction:column; padding:22px 0 26px; }
+        .bl-ach-head {
+          display:flex; align-items:baseline; justify-content:space-between; gap:16px;
+          padding:0 2px 16px;
+        }
+        /* in the dot font, like the headline mark and the Range panel titles */
+        .bl-ach-heading {
+          margin:0; font-family:"Doto", ${t.sans}; font-size:clamp(30px, 3.4cqi, 40px); font-weight:700;
+          line-height:1; letter-spacing:0; word-spacing:-0.18em; text-transform:uppercase; color:#0c0c0a;
+        }
+        /* the deck, in perspective. The open card takes three shares of the
+           width and faces you; the rest take one each and overlap their
+           neighbours, turned away from the open card: the cards on its left
+           lean their inner edge back (rotateY +), those on its right the
+           other way, so every outer edge comes toward you. Each step further
+           out sits a little deeper and smaller. Widths and turns glide on one
+           calm ease */
+        .bl-ach-cards {
+          --ach-ease:cubic-bezier(.65,0,.25,1);
+          /* 6px down so the open card, lifted 4px larger by its 3D step
+             forward, still sits 18px under the heading like Testimonials */
+          /* the deck sits inset from the sheet's sides, roomier than the text */
+          list-style:none; margin:6px 0 0; padding:0 clamp(18.36px, 3.825cqi, 48.96px);
+          display:flex; height:clamp(320px, 34cqi, 420px);
+          perspective:1300px; perspective-origin:50% 45%;
+        }
+        /* the card carries the turn and the shadow; its face (below) is cut as
+           a postage stamp. A drop-shadow (not box-shadow) so the shadow
+           follows the perforated outline */
+        .bl-ach-card {
+          --r:4px;      /* perforation hole radius; holes every 3r along each edge */
+          --edge:5px;   /* where the art begins, just inside the perforations */
+          --feather:20px; /* how far the art fades into the paper, no hard line */
+          position:relative; flex:1 1 0; min-width:0; cursor:pointer; outline:none;
+          filter:drop-shadow(0 10px 12px rgba(0,0,0,0.22));
+          transition:flex-grow .8s var(--ach-ease), transform .8s var(--ach-ease), filter .5s ease;
+          animation:bl-ach-in .8s var(--ach-ease) backwards;
+          animation-delay:calc(var(--i) * 60ms + 60ms);
+          backface-visibility:hidden;
+        }
+        /* the stamp: warm paper with a ring of round holes punched along every
+           edge (a tile of one hole every 3r, offset so the holes sit on the
+           edge), solid paper everywhere inside */
+        .bl-ach-face {
+          position:absolute; inset:0; overflow:hidden; isolation:isolate;
+          background:#f4f0e8;
+          -webkit-mask:
+            radial-gradient(var(--r), #0000 98%, #000) round calc(-1.5 * var(--r)) calc(-1.5 * var(--r)) / calc(3 * var(--r)) calc(3 * var(--r)),
+            linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 3 * var(--r)) calc(100% - 3 * var(--r));
+          mask:
+            radial-gradient(var(--r), #0000 98%, #000) round calc(-1.5 * var(--r)) calc(-1.5 * var(--r)) / calc(3 * var(--r)) calc(3 * var(--r)),
+            linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 3 * var(--r)) calc(100% - 3 * var(--r));
+          transition:filter .6s ease;
+        }
+        /* the backdrop behind the art: the card's own picture, blurred and
+           dimmed, so the whole picture can sit uncropped on top with no empty
+           bars beside it (the studio's bronze when there is no picture). The
+           slight scale hides the blur's soft rim */
+        .bl-ach-face::before {
+          content:""; position:absolute; inset:var(--edge); z-index:-3;
+          background:var(--ach-img, none) center / cover no-repeat, #141210;
+          filter:blur(18px) brightness(0.5) saturate(1.1);
+          transform:scale(1.15);
+        }
+        /* the open card runs its art right to the perforations: no paper
+           margin, no fade */
+        .bl-ach-card[data-open="true"] { --edge:0px; }
+        /* closed cards only: the art (and its backing) fades out over its last
+           --feather on every side, so the paper shows through softly and the
+           picture melts into the stamp's margin */
+        .bl-ach-card[data-open="false"] .bl-ach-face::before,
+        .bl-ach-card[data-open="false"] .bl-ach-img {
+          -webkit-mask:
+            linear-gradient(to right, #0000, #000 var(--feather), #000 calc(100% - var(--feather)), #0000),
+            linear-gradient(to bottom, #0000, #000 var(--feather), #000 calc(100% - var(--feather)), #0000);
+          -webkit-mask-composite: source-in;
+          mask:
+            linear-gradient(to right, #0000, #000 var(--feather), #000 calc(100% - var(--feather)), #0000),
+            linear-gradient(to bottom, #0000, #000 var(--feather), #000 calc(100% - var(--feather)), #0000);
+          mask-composite: intersect;
+        }
+        .bl-ach-card[data-plain="true"] .bl-ach-face::before {
+          background:linear-gradient(157deg, #8C7365 0%, #6A5349 26%, #40322B 58%, #4C3C34 82%, #7B6357 100%);
+          filter:none; transform:none;
+        }
+        /* frost: a pane of frosted glass over a closed stamp. Milky and
+           brighter where light falls on it from above, clearing a touch
+           toward the foot, with a cool sheen across it, a faint grain and a
+           bright rim, so it reads as glass rather than a flat white wash */
+        .bl-ach-face::after {
+          content:""; position:absolute; inset:0; z-index:3; pointer-events:none;
+          background:
+            /* a bright glint where light catches the glass on the diagonal */
+            linear-gradient(118deg, rgba(255,255,255,0) 26%, rgba(255,255,255,0.34) 40%, rgba(255,255,255,0.06) 47%, rgba(255,255,255,0) 58%),
+            /* light pooling along the top edge, clearing toward the foot */
+            linear-gradient(180deg, rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.12) 38%, rgba(255,255,255,0.06) 100%),
+            ${grain};
+          background-size:100% 100%, 100% 100%, 140px 140px;
+          /* the glass's rim: a bright lip on top, a fine light edge all round,
+             and a soft inner glow */
+          box-shadow:
+            inset 0 1.5px 0 rgba(255,255,255,0.85),
+            inset 0 0 0 1px rgba(255,255,255,0.5),
+            inset 0 0 18px rgba(255,255,255,0.22);
+          opacity:0; transition:opacity .6s ease;
+        }
+        /* the overlap: each closed card tucks well under its neighbour, so
+           only a thin edge of it shows */
+        .bl-ach-card + .bl-ach-card { margin-left:-34px; }
+        @keyframes bl-ach-in { from { opacity:0; translate:0 14px; } }
+        /* each closed card hinges on its outer edge, so the outermost cards
+           stay flush with the deck's sides while their inner edges fold back.
+           Depth comes from a slight shrink about that same edge (pushing them
+           back in z would pull the outer edges inward and open a gap) */
+        .bl-ach-card[data-side="left"] {
+          transform-origin:0% 50%;
+          transform: rotateY(40deg) scale(calc(1 - var(--d) * 0.035));
+        }
+        .bl-ach-card[data-side="right"] {
+          transform-origin:100% 50%;
+          transform: rotateY(-40deg) scale(calc(1 - var(--d) * 0.035));
+        }
+        .bl-ach-card[data-open="true"] {
+          flex-grow:5.5; cursor:default;
+          transform: translateZ(24px) rotateY(0deg);
+          filter:drop-shadow(0 22px 22px rgba(0,0,0,0.34)) drop-shadow(0 3px 5px rgba(0,0,0,0.18));
+        }
+        .bl-ach-card:focus-visible .bl-ach-face::before { box-shadow:0 0 0 1.5px rgba(255,255,255,.85); }
+
+        /* closed stamps are panes of frosted glass: see-through, so the sheet
+           and the cards behind show through blurred, brightened and a little
+           richer; the stamp's own picture is only a soft shape inside the
+           glass. (The card drops its drop-shadow filter while closed: a filter
+           there would stop the glass from seeing what is behind it) */
+        .bl-ach-card[data-open="false"] { filter:none; }
+        .bl-ach-card[data-open="false"] .bl-ach-face {
+          background:rgba(255,255,255,0.16);
+          -webkit-backdrop-filter:blur(14px) saturate(1.6) brightness(1.08);
+          backdrop-filter:blur(14px) saturate(1.6) brightness(1.08);
+        }
+        .bl-ach-card[data-open="false"] .bl-ach-face::before { opacity:0; }
+        .bl-ach-card[data-open="false"] .bl-ach-img {
+          opacity:0.4; filter:blur(5px) saturate(0.85);
+          transition:opacity .5s ease, filter .5s ease;
+        }
+        .bl-ach-card[data-open="false"] .bl-ach-face::after { opacity:1; }
+        /* pointing at a closed pane clears it a little before it opens */
+        .bl-ach-card[data-open="false"]:hover .bl-ach-img { opacity:0.6; filter:blur(3px) saturate(1); }
+
+        /* the card's tag: a small dark pill near the top. On a closed card it
+           sits on the frost, crisp, on the card's visible (outer) side, since
+           its inner side tucks under its neighbour; on the open card, top left */
+        .bl-ach-chip {
+          position:absolute; top:18px; z-index:5; pointer-events:none;
+          padding:4px 9px; border-radius:999px;
+          font-family:${t.sans}; font-size:10px; font-weight:500; line-height:1.2; letter-spacing:0;
+          text-transform:uppercase; white-space:nowrap; color:#fff;
+          background:rgba(22,19,16,0.78);
+          box-shadow:0 2px 6px -2px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.14);
+          transition:opacity .4s ease;
+        }
+        .bl-ach-card[data-side="left"] .bl-ach-chip { left:14px; }
+        .bl-ach-card[data-side="right"] .bl-ach-chip { right:14px; }
+        .bl-ach-card[data-side="center"] .bl-ach-chip { left:18px; }
+
+        /* open: no frost anywhere. The space round the whole picture is a
+           clean dark backing, not the blurred copy the closed cards use */
+        .bl-ach-card[data-open="true"] .bl-ach-face::before {
+          background:#121110; filter:none; transform:none;
+        }
+        .bl-ach-card[data-plain="true"][data-open="true"] .bl-ach-face::before {
+          background:linear-gradient(157deg, #8C7365 0%, #6A5349 26%, #40322B 58%, #4C3C34 82%, #7B6357 100%);
+        }
+
+        /* the picture, whole: fitted inside the art panel, never cropped */
+        .bl-ach-img {
+          position:absolute; inset:var(--edge); z-index:-2;
+          width:calc(100% - 2 * var(--edge)); height:calc(100% - 2 * var(--edge));
+          object-fit:contain; object-position:center;
+        }
+
+        /* the ticks under the deck: one per card, the open one tall and bright */
+        .bl-ach-ticks {
+          display:flex; justify-content:center; align-items:flex-end; gap:6px; height:14px; margin-top:16px;
+        }
+        .bl-ach-ticks span {
+          width:2px; height:8px; border-radius:2px; background:rgba(255,255,255,0.45);
+          transition:height .5s var(--ach-ease, ease), background .5s ease;
+        }
+        .bl-ach-ticks span[data-on="true"] { height:14px; background:#fff; }
+
+        /* the extra pictures: a small row in the open card's top-right corner */
+        .bl-ach-strip {
+          position:absolute; right:calc(var(--edge) + 12px); top:calc(var(--edge) + 12px); display:flex; gap:4px;
+          opacity:0; transform:translateY(-4px);
+          transition:opacity .4s ease, transform .5s var(--ach-ease);
+        }
+        .bl-ach-card[data-open="true"] .bl-ach-strip { opacity:1; transform:none; transition-delay:.35s; }
+        .bl-ach-strip img {
+          /* the whole picture at its own shape: fixed height, natural width */
+          display:block; height:32px; width:auto; max-width:72px; object-fit:contain; border-radius:6px;
+          box-shadow:0 0 0 1px rgba(255,255,255,.28);
+        }
+
+        /* the floor: a long, soft fade so the label reads over any picture */
+        .bl-ach-scrim {
+          position:absolute; left:var(--edge); right:var(--edge); bottom:var(--edge); height:60%; z-index:-1;
+          pointer-events:none;
+          -webkit-mask:linear-gradient(to right, #0000, #000 var(--feather), #000 calc(100% - var(--feather)), #0000);
+          mask:linear-gradient(to right, #0000, #000 var(--feather), #000 calc(100% - var(--feather)), #0000);
+          background:linear-gradient(180deg, rgba(8,8,7,0) 0%, rgba(8,8,7,.5) 45%, rgba(8,8,7,.88) 100%);
+        }
+        /* the words on the open card: a deeper floor (above), a little more
+           weight and size, the line about it near-white, and a soft shadow
+           under every letter so they hold over light parts of any picture */
+        .bl-ach-label {
+          position:absolute; left:var(--edge); right:var(--edge); bottom:var(--edge);
+          display:flex; flex-direction:column; align-items:flex-start; gap:6px;
+          padding:18px 22px 18px; color:#fff;
+          text-shadow:0 1px 2px rgba(0,0,0,0.55), 0 0 14px rgba(0,0,0,0.35);
+        }
+        .bl-ach-title {
+          margin:0; max-width:28ch; font-family:${t.sans}; font-size:clamp(19px, 2.1cqi, 25px); font-weight:500;
+          line-height:1.15; letter-spacing:0; color:#fff; text-wrap:balance;
+        }
+        .bl-ach-note {
+          margin:0; max-width:46ch; font-family:${t.sans}; font-size:13.5px; line-height:1.45;
+          color:rgba(255,255,255,.9); text-wrap:pretty;
+          max-height:4em; overflow:hidden;
+          transition:opacity .45s ease .25s, max-height .6s var(--ach-ease);
+        }
+        /* closed: the frost carries the card; its words wait for it to open */
+        .bl-ach-card[data-open="false"] .bl-ach-label,
+        .bl-ach-card[data-open="false"] .bl-ach-scrim { opacity:0; }
+        .bl-ach-label, .bl-ach-scrim { transition:opacity .4s ease; }
+        .bl-ach-card[data-open="true"] .bl-ach-label > * {
+          animation:bl-ach-label-in .6s var(--ach-ease) .3s backwards;
+        }
+        .bl-ach-card[data-open="true"] .bl-ach-label > :nth-child(2) { animation-delay:.36s; }
+        @keyframes bl-ach-label-in { from { opacity:0; transform:translateY(6px); } }
+
+        @media (prefers-reduced-motion: reduce) {
+          .bl-ach-card, .bl-ach-card[data-open="true"] .bl-ach-label > * { animation:none; }
+          .bl-ach-card, .bl-ach-face, .bl-ach-face::after, .bl-ach-img, .bl-ach-strip, .bl-ach-chip,
+          .bl-ach-label, .bl-ach-scrim, .bl-ach-ticks span { transition:none; }
+        }
+        /* narrow: the row becomes a stack, every card open */
+        @container (max-width: 640px) {
+          .bl-ach-cards { flex-direction:column; height:auto; gap:10px; padding:0; perspective:none; }
+          .bl-ach-card, .bl-ach-card[data-open], .bl-ach-card[data-side] { flex:none; height:260px; cursor:default; transform:none; }
+          .bl-ach-card + .bl-ach-card { margin-left:0; }
+          .bl-ach-ticks { display:none; }
+          /* stacked, every stamp shows clear, with its tag and words */
+          .bl-ach-card .bl-ach-chip { left:18px; right:auto; }
+          .bl-ach-card .bl-ach-img { transform:none; }
+          .bl-ach-card[data-open="false"] .bl-ach-face {
+            background:#f4f0e8; -webkit-backdrop-filter:none; backdrop-filter:none;
+          }
+          .bl-ach-card[data-open="false"] .bl-ach-face::before { opacity:1; }
+          .bl-ach-card[data-open="false"] .bl-ach-img { opacity:1; filter:none; }
+          .bl-ach-card[data-open="false"] .bl-ach-face::after { opacity:0; }
+          .bl-ach-card .bl-ach-strip,
+          .bl-ach-card[data-open="false"] .bl-ach-label,
+          .bl-ach-card[data-open="false"] .bl-ach-scrim { opacity:1; transform:none; }
+          .bl-ach-card[data-open="false"] .bl-ach-note { opacity:1; max-height:4em; }
+        }
+
+        .bl-me-foot { justify-content:flex-end; }
+        .bl-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+
         .bl-me-foot-name, .bl-me-foot-link {
           display:flex; align-items:center; justify-content:center;
-          height:46px; border-radius:16px;
+          height:46px; border-radius:999px;
           border:1px solid rgba(12,12,10,0.3);
-          font-family:${t.sans}; font-size:9.5px; letter-spacing:0.16em;
+          font-family:${t.sans}; font-size:9.5px; letter-spacing:0;
           text-transform:uppercase; color:rgba(12,12,10,0.72);
         }
         .bl-me-foot-name { flex:1; }
-        .bl-me-foot-link { width:70px; cursor:pointer; transition: background 180ms ease; }
+        .bl-me-foot-link {
+          width:70px; cursor:pointer; text-decoration:none; color:rgba(12,12,10,0.82);
+          transition: background 180ms ease, color 180ms ease;
+        }
         .bl-me-foot-link:hover { background:rgba(12,12,10,0.08); }
 
         .bl-chapters { margin-top:34px; padding-top:22px; border-top:1px solid ${t.line}; }
         .bl-chapter { margin-bottom:22px; }
         .bl-chapter-name {
-          font-family:${t.sans}; font-size:10.5px; letter-spacing:0.16em;
+          font-family:${t.sans}; font-size:10.5px; letter-spacing:0;
           text-transform:uppercase; color:${t.fg3}; margin-bottom:8px;
         }
         .bl-chapter p {
@@ -3315,13 +5270,33 @@ function Dashboard() {
 
         .bl-card-media {
           position:absolute; inset:0; display:block; border-radius:inherit;
-          transition: transform 420ms cubic-bezier(.22,.72,.24,1);
+          transition: transform 600ms cubic-bezier(.22,.72,.24,1), filter 400ms ease;
         }
         .bl-card-photo {
           position:absolute; inset:0; width:100%; height:100%;
           object-fit:cover; object-position:center; display:block;
         }
-        .bl-card:hover .bl-card-media { transform: scale(1.05); }
+        /* the hover picture sits over the cover and cross-fades in */
+        .bl-card-photo-alt {
+          opacity:0;
+          transition: opacity 520ms cubic-bezier(.4,0,.2,1);
+        }
+        .bl-card:hover .bl-card-photo-alt,
+        .bl-card:focus-visible .bl-card-photo-alt { opacity:1; }
+        /* clear zoom + brightness lift so every card reacts, swap or not */
+        .bl-card:hover .bl-card-media,
+        .bl-card:focus-visible .bl-card-media { transform: scale(1.1); filter: brightness(1.07); }
+        /* a card that swaps pictures pans a touch as it cross-fades */
+        .bl-card[data-swap="true"]:hover .bl-card-photo-alt,
+        .bl-card[data-swap="true"]:focus-visible .bl-card-photo-alt { transform: scale(1.04); }
+        .bl-card-photo-alt { transition: opacity 520ms cubic-bezier(.4,0,.2,1), transform 700ms cubic-bezier(.22,.72,.24,1); }
+        @media (prefers-reduced-motion: reduce) {
+          /* keep the cross-fade and brightness (no large motion) */
+          .bl-card:hover .bl-card-media,
+          .bl-card:focus-visible .bl-card-media { transform:none; }
+          .bl-card[data-swap="true"]:hover .bl-card-photo-alt,
+          .bl-card[data-swap="true"]:focus-visible .bl-card-photo-alt { transform:none; }
+        }
 
         .bl-card-grain {
           position:absolute; inset:0; background-image:${"${grain}"};
@@ -3331,27 +5306,33 @@ function Dashboard() {
         .bl-card-scrim {
           position:absolute; inset:0; pointer-events:none;
           background: linear-gradient(180deg,
-            rgba(0,0,0,0.34) 0%, rgba(0,0,0,0.04) 26%,
-            rgba(0,0,0,0.4) 62%, rgba(0,0,0,0.82) 100%);
+            rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.02) 30%,
+            rgba(0,0,0,0.22) 66%, rgba(0,0,0,0.6) 100%);
         }
 
+        /* the category (sector) rides at the top-left as plain text */
+        .bl-card-cat {
+          position:absolute; top:24px; left:24px; z-index:2;
+          font-family:${t.sans}; font-size:10px; font-weight:600; letter-spacing:0.12em;
+          text-transform:uppercase; color:#ffffff; text-shadow:0 1px 6px rgba(0,0,0,0.55);
+        }
         .bl-card-foot {
           position:absolute; left:24px; right:22px; bottom:22px;
           display:flex; flex-direction:column; align-items:flex-start; text-align:left;
         }
-        .bl-card-chips { display:flex; gap:5px; flex-wrap:wrap; flex:1; min-width:0; }
+        /* the services are pills, kept fairly opaque so they read over any image */
+        .bl-card-chips { display:flex; align-items:center; gap:6px; flex-wrap:wrap; flex:1; min-width:0; }
         .bl-card-chips span {
-          font-family:${t.sans}; font-size:10px; letter-spacing:0.08em;
-          text-transform:uppercase; color:rgba(255,255,255,0.92);
-          background: linear-gradient(150deg, rgba(255,255,255,0.22), rgba(255,255,255,0.08));
-          backdrop-filter: blur(12px) saturate(1.3);
-          -webkit-backdrop-filter: blur(12px) saturate(1.3);
-          border:1px solid rgba(255,255,255,0.22);
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
-          border-radius:999px; padding:3.5px 10px; white-space:nowrap;
+          font-family:${t.sans}; font-size:10px; font-weight:500; letter-spacing:0.06em;
+          text-transform:uppercase; color:#ffffff; white-space:nowrap;
+          background: rgba(14,14,16,0.6);
+          backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
+          border:1px solid rgba(255,255,255,0.16); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+          border-radius:999px; padding:4px 11px;
         }
         .bl-card-name {
-          font-family:${t.serif}; font-size:22px; font-weight:400; line-height:1.12; letter-spacing:-0.03em; color:#FFFFFF;
+          font-family:"Doto", ${t.sans}; font-size:28px; font-weight:600; line-height:1.1;
+          letter-spacing:0; text-transform:uppercase; color:#FFFFFF;
         }
         .bl-card-client {
           font-family:${t.sans}; font-size:12.5px; color:rgba(255,255,255,0.62);
@@ -3429,7 +5410,7 @@ function Dashboard() {
         }
         .bl-detail:not(.bl-article),
         .bl-detail:not(.bl-article) * {
-          font-family:"Poppins", ${t.sans} !important;
+          font-family:"Neue Haas Grotesk Display Pro", "Inter Tight", ${t.sans} !important;
         }
         .bl-detail[data-open="false"] { transform: translateX(101%); pointer-events:none; }
         /* two columns: the case study reads on the left, the facts and the
@@ -3444,11 +5425,11 @@ function Dashboard() {
         .bl-case-main .bl-case-media { margin:36px 0 12px; }
         .bl-case-main h2 {
           margin:28px 0 0; font-family:${t.serif}; font-size:42px; font-weight:400;
-          line-height:1.04; letter-spacing:-0.035em; color:${t.fg};
+          line-height:1.04; letter-spacing:0; color:${t.fg};
         }
         .bl-case-main h3 {
           font-family:${t.serif}; font-size:29px; font-weight:400; line-height:1.14;
-          letter-spacing:-0.03em; color:${t.fg}; max-width:34ch;
+          letter-spacing:0; color:${t.fg}; max-width:34ch;
         }
         .bl-case-main p {
           font-family:${t.sans}; font-size:15px; line-height:1.8;
@@ -3462,12 +5443,12 @@ function Dashboard() {
         }
         .bl-case-blocked {
           position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-          font-family:${t.sans}; font-size:10.5px; letter-spacing:0.14em;
+          font-family:${t.sans}; font-size:10.5px; letter-spacing:0;
           text-transform:uppercase; color:rgba(255,255,255,0.5);
         }
         .bl-case-by {
           margin-top:12px !important; font-family:${t.sans}; font-size:11.5px;
-          letter-spacing:0.12em; text-transform:uppercase; color:${t.fg3};
+          letter-spacing:0; text-transform:uppercase; color:${t.fg3};
         }
         .bl-case-by strong { color:${t.fg2}; font-weight:500; }
         .bl-case-tagline {
@@ -3476,7 +5457,7 @@ function Dashboard() {
         }
         .bl-case-lede {
           margin-top:22px !important; font-family:${t.serif} !important; font-size:18px !important;
-          font-weight:300; line-height:1.5 !important; letter-spacing:-0.012em;
+          font-weight:300; line-height:1.5 !important; letter-spacing:0;
           color:${t.fg} !important; max-width:50ch !important;
         }
 
@@ -3487,7 +5468,7 @@ function Dashboard() {
           border-top:1px solid rgba(255,255,255,0.14);
         }
         .bl-more-head {
-          font-family:${t.sans}; font-size:10.5px; letter-spacing:0.18em;
+          font-family:${t.sans}; font-size:10.5px; letter-spacing:0;
           text-transform:uppercase; color:rgba(255,255,255,0.5); margin-bottom:16px;
         }
         .bl-more-grid {
@@ -3512,7 +5493,7 @@ function Dashboard() {
         }
         .bl-more-body { display:grid; gap:3px; flex:1; min-width:0; }
         .bl-more-title {
-          font-family:${t.serif}; font-size:19px; font-weight:400; letter-spacing:-0.025em;
+          font-family:${t.serif}; font-size:19px; font-weight:400; letter-spacing:0;
           color:${t.fg}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
         }
         .bl-more-client {
@@ -3520,7 +5501,7 @@ function Dashboard() {
           overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
         }
         .bl-more-tags {
-          font-family:${t.sans}; font-size:9.5px; letter-spacing:0.12em;
+          font-family:${t.sans}; font-size:9.5px; letter-spacing:0;
           text-transform:uppercase; color:rgba(255,255,255,0.42);
           overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
         }
@@ -3556,7 +5537,7 @@ function Dashboard() {
         .bl-case-facts > div { display:grid; gap:3px; min-width:0; }
         .bl-case-facts > div:nth-last-child(1):nth-child(odd) { grid-column:1 / -1; }
         .bl-case-facts dt {
-          font-family:${t.sans}; font-size:9.5px; letter-spacing:0.14em;
+          font-family:${t.sans}; font-size:9.5px; letter-spacing:0;
           text-transform:uppercase; color:rgba(255,255,255,0.5);
         }
         .bl-case-facts dd {
@@ -3571,7 +5552,7 @@ function Dashboard() {
           overflow-y:auto; overscroll-behavior:contain;
         }
         .bl-case-index-head {
-          flex-shrink:0; font-family:${t.sans}; font-size:9.5px; letter-spacing:0.14em;
+          flex-shrink:0; font-family:${t.sans}; font-size:9.5px; letter-spacing:0;
           text-transform:uppercase; color:rgba(255,255,255,0.5); margin-bottom:8px;
         }
         .bl-case-index button {
@@ -3581,7 +5562,7 @@ function Dashboard() {
           color:rgba(255,255,255,0.62); transition: color 200ms ease;
         }
         .bl-case-index button span {
-          font-size:9.5px; letter-spacing:0.08em; color:rgba(255,255,255,0.4);
+          font-size:9.5px; letter-spacing:0; color:rgba(255,255,255,0.4);
           transition: color 200ms ease;
         }
         .bl-case-index button::before {
@@ -3607,7 +5588,7 @@ function Dashboard() {
         .bl-case-bar[data-scrolled="true"] { border-bottom-color:${t.line}; }
         .bl-case-bar-title {
           position:absolute; left:50%; transform:translateX(-50%);
-          font-family:${t.sans}; font-size:12px; letter-spacing:0.14em;
+          font-family:${t.sans}; font-size:12px; letter-spacing:0;
           text-transform:uppercase; color:${t.fg3};
         }
         .bl-case-bar .bl-icon-btn { margin-left:auto; }
@@ -3646,7 +5627,7 @@ function Dashboard() {
           display:inline-flex; align-items:center; gap:7px;
           min-height:44px; padding:8px 2px; border:none; background:transparent;
           cursor:pointer; font-family:${t.sans}; font-size:14px; font-weight:400;
-          letter-spacing:-0.01em; color:rgba(255,255,255,0.62);
+          letter-spacing:0; color:rgba(255,255,255,0.62);
           transition: color 160ms ease;
         }
         .bl-read-nav:hover { color:#fff; }
@@ -3659,7 +5640,7 @@ function Dashboard() {
         .bl-read-copy { width:50%; margin:0 auto; }
         .bl-read-copy h1, .bl-read-titlecol h1 {
           margin:0; font-family:${t.sans}; font-size:clamp(36px, 4vw, 64px);
-          font-weight:500; line-height:1.02; letter-spacing:-0.045em; color:#fff;
+          font-weight:500; line-height:1.02; letter-spacing:0; color:#fff;
           text-wrap:balance;
         }
         /* title on the left, facts and description on the right, same width as the pictures */
@@ -3694,7 +5675,7 @@ function Dashboard() {
           display:inline-flex; align-items:center; gap:6px;
           min-height:44px; margin:0 0 22px; padding:0; border:none;
           background:transparent; cursor:pointer; text-decoration:none; white-space:nowrap;
-          font-family:${t.sans}; font-size:13px; letter-spacing:-0.01em; color:#fff;
+          font-family:${t.sans}; font-size:13px; letter-spacing:0; color:#fff;
         }
         .bl-visit:hover { text-decoration:underline; text-underline-offset:3px; }
         .bl-visit:disabled { color:rgba(255,255,255,0.72); cursor:default; text-decoration:none; }
@@ -3716,7 +5697,7 @@ function Dashboard() {
           border:1px solid rgba(255,255,255,0.09); cursor:pointer;
           color:rgba(16,8,6,0.88);
           font-family:${t.sans}; font-size:14px; font-weight:500;
-          letter-spacing:-0.01em; line-height:1;
+          letter-spacing:0; line-height:1;
           text-shadow:0 -1px 1px rgba(0,0,0,0.55), 0 1px 0 rgba(255,255,255,0.38);
           background:
             linear-gradient(102deg, transparent 30%, rgba(255,255,255,0.16) 46%, rgba(255,255,255,0.04) 54%, transparent 70%),
@@ -3762,7 +5743,7 @@ function Dashboard() {
         }
         .bl-float-index-label {
           margin:0 0 6px; font-family:${t.sans}; font-size:10px; font-weight:500;
-          letter-spacing:0.16em; text-transform:uppercase; color:rgba(255,255,255,0.42);
+          letter-spacing:0; text-transform:uppercase; color:rgba(255,255,255,0.42);
         }
         .bl-float-index button {
           display:flex; align-items:baseline; gap:10px; width:100%;
@@ -3771,7 +5752,7 @@ function Dashboard() {
           font-family:${t.sans}; font-size:13px; color:rgba(255,255,255,0.62);
         }
         .bl-float-index button span {
-          font-size:11px; letter-spacing:0.06em; color:rgba(255,255,255,0.35);
+          font-size:11px; letter-spacing:0; color:rgba(255,255,255,0.35);
         }
         .bl-float-index button:hover,
         .bl-float-index button[data-on="true"] { color:#fff; }
@@ -3780,11 +5761,11 @@ function Dashboard() {
         .bl-read-section {
           margin:40px 0 0; scroll-margin-top:24px;
           font-family:${t.sans}; font-size:12px; font-weight:500;
-          letter-spacing:0.16em; text-transform:uppercase; color:rgba(255,255,255,0.5);
+          letter-spacing:0; text-transform:uppercase; color:rgba(255,255,255,0.5);
         }
         .bl-read-prose h3 {
           margin:22px 0 0; font-family:${t.sans}; font-weight:500;
-          font-size:clamp(22px, 2vw, 28px); letter-spacing:-0.03em; color:#fff;
+          font-size:clamp(22px, 2vw, 28px); letter-spacing:0; color:#fff;
         }
         .bl-read-prose h4 {
           margin:22px 0 0; font-family:${t.sans}; font-size:15px; font-weight:500; color:#fff;
@@ -3797,7 +5778,7 @@ function Dashboard() {
           margin:28px 0 0; padding-left:18px;
           border-left:2px solid rgba(255,255,255,0.28);
           font-family:${t.sans}; font-size:22px; font-weight:400; line-height:1.35;
-          letter-spacing:-0.02em; color:#fff;
+          letter-spacing:0; color:#fff;
         }
         .bl-read-list {
           margin:14px 0 0; padding-left:18px;
@@ -3837,7 +5818,7 @@ function Dashboard() {
           min-height:44px; margin:0 0 4px; align-items:flex-end; padding-bottom:2px;
         }
         .bl-case-read .bl-read-titlecol h1 {
-          font-size:clamp(40px, 4.4vw, 68px); line-height:0.98; letter-spacing:-0.046em;
+          font-size:clamp(40px, 4.4vw, 68px); line-height:0.98; letter-spacing:0;
         }
         .bl-case-read .bl-read-meta {
           margin-top:0; gap:0 40px; align-items:start;
@@ -3847,7 +5828,7 @@ function Dashboard() {
         }
         .bl-case-read .bl-read-meta .bl-read-kicker { margin-top:0; }
         .bl-case-read .bl-read-fact {
-          margin-top:4px; font-size:15px; font-weight:500; letter-spacing:-0.011em; line-height:1.35;
+          margin-top:4px; font-size:15px; font-weight:500; letter-spacing:0; line-height:1.35;
         }
         .bl-case-read > .bl-read-desc {
           width:min(62ch, var(--case)); margin:48px auto 0; text-align:left;
@@ -3868,6 +5849,103 @@ function Dashboard() {
           object-fit:contain; margin:0;
         }
         .bl-detail .bl-read-bar { border-bottom-color:rgba(0,0,0,0.12); background:#e6e2dd; }
+
+        /* ---- a case study as an article (Fedi) ---- */
+        .bl-ca { background:#f4f4f5; animation: bl-ca-in 380ms cubic-bezier(.22,.72,.24,1); }
+        @keyframes bl-ca-in { from { transform: translateX(6%); opacity:0; } to { transform:none; opacity:1; } }
+        /* floats over the page like the other case studies, so the article scrolls under it */
+        .bl-ca-bar {
+          position:absolute; top:0; left:0; right:0; z-index:3;
+          display:flex; align-items:center; justify-content:space-between;
+          padding:16px 24px; pointer-events:none;
+        }
+        .bl-ca-bar > * { pointer-events:auto; }
+        /* narrow screens hide the rail range buttons; this pill must stay, as in the other case studies */
+        .bl-ca-bar .bl-case-contact { display:flex; }
+        .bl-ca-scroll { background:#f4f4f5; scroll-behavior:auto; }
+        .bl-ca-scroll, .bl-ca-scroll * { font-family:${t.sans}; letter-spacing:0; }
+        .bl-ca-top { padding:96px 72px 88px; max-width:1180px; margin:0 auto; box-sizing:border-box; }
+        .bl-ca-top h1 {
+          margin:0; max-width:15ch; color:#18181b;
+          font-size:clamp(30px, 3vw, 40px); font-weight:500; line-height:1.08;
+        }
+        .bl-ca-brief { margin:22px 0 0; max-width:52ch; color:rgba(24,24,27,0.6); font-size:15px; line-height:1.6; }
+        .bl-ca-sheet {
+          display:grid; grid-template-columns:200px minmax(0,1fr); gap:56px;
+          max-width:1180px; margin:0 auto 72px; padding:56px 72px 120px; box-sizing:border-box;
+          background:#fafafa; border-radius:20px; box-shadow:0 1px 0 rgba(0,0,0,0.04);
+        }
+        .bl-ca-index {
+          position:sticky; top:24px; align-self:start;
+          display:flex; flex-direction:column; gap:2px;
+          padding:12px 10px; border-radius:12px; background:#fff;
+          box-shadow:0 0 0 1px rgba(24,24,27,0.06);
+        }
+        .bl-ca-index button {
+          display:flex; gap:12px; align-items:baseline; text-align:left;
+          border:none; background:transparent; cursor:pointer; padding:5px 8px; border-radius:7px;
+          font-size:13px; font-weight:500; line-height:1.4; color:rgba(24,24,27,0.4);
+          transition: color 180ms ease, background 180ms ease;
+        }
+        .bl-ca-index button span { color:rgba(24,24,27,0.4); font-variant-numeric:tabular-nums; }
+        .bl-ca-index button:hover { color:rgba(24,24,27,0.75); }
+        .bl-ca-index button[data-on="true"] { color:#18181b; }
+        .bl-ca-index button[data-on="true"] span { color:rgba(24,24,27,0.64); }
+        .bl-ca-body { min-width:0; }
+        /* text keeps a reading measure; figures take the full column */
+        .bl-ca-body > dl, .bl-ca-section > :not(figure) { max-width:600px; }
+        .bl-ca-facts { display:flex; flex-wrap:wrap; gap:20px 28px; margin:0 0 72px; }
+        .bl-ca-facts div { display:flex; flex-direction:column; gap:8px; }
+        .bl-ca-facts dt { font-size:11px; font-weight:500; color:rgba(24,24,27,0.4); }
+        .bl-ca-facts dd { margin:0; font-size:13px; color:#18181b; background:#f0f0f1; padding:8px 10px; border-radius:6px; }
+        .bl-ca-section { padding-top:8px; margin-bottom:88px; }
+        .bl-ca-eyebrow { display:flex; gap:12px; margin:0 0 14px; font-size:13px; font-weight:500; color:#18181b; }
+        .bl-ca-eyebrow span { color:rgba(24,24,27,0.4); }
+        .bl-ca-title { margin:0 0 18px; color:#18181b; font-size:23px; font-weight:500; line-height:1.2; }
+        .bl-ca-sub { margin:44px 0 10px; color:#18181b; font-size:18px; font-weight:500; line-height:1.3; }
+        .bl-ca-h { margin:26px 0 6px; color:#18181b; font-size:15px; font-weight:600; line-height:1.4; }
+        .bl-ca-p { margin:0 0 14px; color:rgba(24,24,27,0.7); font-size:15px; line-height:1.68; }
+        .bl-ca-list { margin:4px 0 18px; padding-left:20px; color:rgba(24,24,27,0.7); font-size:15px; line-height:1.6; }
+        .bl-ca-list li { margin:0 0 6px; padding-left:2px; }
+        .bl-ca-list li::marker { color:rgba(24,24,27,0.35); }
+        .bl-ca-quote { margin:22px 0; padding-left:16px; border-left:2px solid rgba(24,24,27,0.15); color:#18181b; font-size:16px; line-height:1.5; }
+        .bl-ca-quote cite { display:block; margin-top:8px; font-style:normal; font-size:13px; color:rgba(24,24,27,0.45); }
+        .bl-ca-kicker { margin:0 0 14px; font-size:13px; font-weight:500; color:rgba(24,24,27,0.45); }
+        .bl-ca-lede { margin:0 0 16px; color:#18181b; font-size:17px; line-height:1.55; }
+        .bl-ca-aside {
+          margin:28px 0; padding:18px 20px; border-radius:14px; background:#fff;
+          box-shadow:0 0 0 1px rgba(24,24,27,0.07);
+        }
+        .bl-ca-aside b { display:block; margin-bottom:6px; font-size:12px; font-weight:600; color:rgba(24,24,27,0.5); }
+        .bl-ca-aside p { margin:0; color:#18181b; font-size:15px; line-height:1.6; }
+        .bl-ca-stats {
+          display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px;
+          margin:-40px 0 80px;
+        }
+        .bl-ca-stats div { display:flex; flex-direction:column; gap:6px; padding:16px; border-radius:12px; background:#fff; box-shadow:0 0 0 1px rgba(24,24,27,0.06); }
+        .bl-ca-stats strong { font-size:22px; font-weight:500; color:#18181b; line-height:1.1; }
+        .bl-ca-stats span { font-size:12.5px; line-height:1.4; color:rgba(24,24,27,0.55); }
+        .bl-ca-next {
+          display:flex; align-items:baseline; gap:14px; width:100%; margin-top:16px; padding:22px 0 0;
+          border:none; border-top:1px solid rgba(24,24,27,0.1); background:transparent; cursor:pointer; text-align:left;
+        }
+        .bl-ca-next span { font-size:13px; color:rgba(24,24,27,0.45); }
+        .bl-ca-next strong { font-size:23px; font-weight:500; color:#18181b; }
+        .bl-ca-next i { margin-left:auto; font-style:normal; font-size:20px; color:#18181b; transition:transform 220ms ease; }
+        .bl-ca-next:hover i { transform:translateX(4px); }
+        /* figures run wider than the text column, out to the sheet edge */
+        .bl-ca-fig { margin:36px 0 40px; width:100%; }
+        .bl-ca-fig img {
+          display:block; width:100%; height:auto; border-radius:12px;
+          box-shadow:0 0 0 1px rgba(24,24,27,0.06); background:#fff;
+        }
+        .bl-ca-fig figcaption { display:flex; gap:8px; margin-top:12px; font-size:13px; color:rgba(24,24,27,0.45); }
+        .bl-ca-fig figcaption b { font-weight:500; color:#3f3f46; }
+        @media (max-width: 900px) {
+          .bl-ca-top { padding:96px 24px 48px; }
+          .bl-ca-sheet { grid-template-columns:minmax(0,1fr); padding:32px 20px 80px; margin:0 12px 40px; gap:24px; }
+          .bl-ca-index { display:none; }
+        }
         .bl-detail:not(.bl-article) .bl-read-scroll {
           background-color:#e6e2dd;
           background-image:none;
@@ -3935,13 +6013,13 @@ function Dashboard() {
           width:84px; height:72px; object-fit:cover; border-radius:13px; flex:0 0 auto;
         }
         .bl-detail .bl-next-case small {
-          display:block; font-size:10px; font-weight:500; letter-spacing:0.14em;
+          display:block; font-size:10px; font-weight:500; letter-spacing:0;
           text-transform:uppercase; color:rgba(21,21,21,0.5);
         }
         .bl-detail .bl-float-index .bl-next-case span { color:#151515; }
         .bl-detail .bl-next-case strong {
           display:block; margin-top:3px; font-size:15px; font-weight:600;
-          letter-spacing:-0.02em; line-height:1.2; color:#151515;
+          letter-spacing:0; line-height:1.2; color:#151515;
         }
         .bl-detail .bl-float-index .bl-next-case:hover,
         .bl-detail .bl-float-index .bl-next-case[data-on="true"] { color:#151515; filter:brightness(1.04); }
@@ -4023,29 +6101,29 @@ function Dashboard() {
           display:inline-flex; align-items:center; min-height:32px; padding:0 12px;
           border-radius:999px; background:#c8c2bb;
           font-family:${t.sans}; font-size:13px; font-weight:500;
-          letter-spacing:-0.01em; line-height:1; color:#3a342f;
+          letter-spacing:0; line-height:1; color:#3a342f;
         }
         .bl-case-fact { display:flex; align-items:center; gap:10px; min-width:0; }
         .bl-case-fact span {
           flex:0 0 auto; font-family:${t.sans}; font-size:11px; font-weight:500;
-          letter-spacing:0.12em; text-transform:uppercase; line-height:1;
+          letter-spacing:0; text-transform:uppercase; line-height:1;
           color:rgba(21,21,21,0.5);
         }
         .bl-case-fact strong {
           font-family:${t.sans}; font-size:15px; font-weight:400;
-          letter-spacing:-0.01em; line-height:1.35; color:#151515;
+          letter-spacing:0; line-height:1.35; color:#151515;
         }
         .bl-case-head h1 {
           margin:0; max-width:100%; text-align:left;
-          font-family:"Poppins", ${t.sans}; font-weight:400;
+          font-family:"Neue Haas Grotesk Display Pro", "Inter Tight", ${t.sans}; font-weight:400;
           font-size:clamp(54px, 5.1vw, 78px);
-          line-height:1.05; letter-spacing:-0.03em; color:#111;
+          line-height:1.05; letter-spacing:0; color:#111;
         }
         .bl-case-head .bl-visit { margin:0 0 6px; color:#151515; font-size:16px; font-weight:400; }
         .bl-case-read .bl-case-head .bl-read-desc { margin-top:12px; max-width:none; text-align:left; }
         .bl-case-read .bl-case-head .bl-read-desc p {
           margin:14px 0 0; max-width:100%; font-size:20.8px; line-height:1.47; font-weight:400;
-          letter-spacing:-0.02em; color:#151515;
+          letter-spacing:0; color:#151515;
         }
         .bl-case-read .bl-case-head .bl-read-desc p:first-child {
           margin-top:0; font-weight:400;
@@ -4063,7 +6141,7 @@ function Dashboard() {
         }
         .bl-case-stats strong {
           margin-top:8px; font-family:${t.sans}; font-weight:500;
-          font-size:clamp(28px, 2.4vw, 40px); letter-spacing:-0.04em; line-height:1; color:#151515;
+          font-size:clamp(28px, 2.4vw, 40px); letter-spacing:0; line-height:1; color:#151515;
         }
         .bl-case-stats small {
           margin-top:10px; max-width:26ch; font-family:${t.sans}; font-size:13px;
@@ -4083,14 +6161,14 @@ function Dashboard() {
         .bl-case-read .bl-case-body .bl-read-desc p,
         .bl-case-read .bl-case-body .bl-read-list {
           margin-top:16px; font-size:19px; line-height:1.65; font-weight:400;
-          letter-spacing:-0.011em; color:#5e574f;
+          letter-spacing:0; color:#5e574f;
         }
         .bl-case-read .bl-case-body .bl-read-list li { margin-top:12px; }
         .bl-case-read .bl-case-body .bl-read-quote {
           margin-top:28px; padding-left:20px;
           border-left:2px solid rgba(21,21,21,0.4);
           font-size:26px; font-weight:500; line-height:1.35;
-          letter-spacing:-0.025em; color:#151515;
+          letter-spacing:0; color:#151515;
         }
         .bl-case-read .bl-case-body .bl-read-quote + p { margin-top:28px; }
         .bl-case-body .bl-read-desc p:first-child { font-weight:700; font-size:20.8px; }
@@ -4109,9 +6187,9 @@ function Dashboard() {
         .bl-case-body strong, .bl-case-body b { font-weight:700; }
         .bl-case-read .bl-read-section {
           margin:56px 0 0; font-size:40px; font-weight:700;
-          letter-spacing:-0.05em; text-transform:none; line-height:1.08; color:#151515;
+          letter-spacing:0; text-transform:none; line-height:1.08; color:#151515;
         }
-        .bl-case-read .bl-read-section.bl-read-plain { font-weight:400; letter-spacing:-0.03em; }
+        .bl-case-read .bl-read-section.bl-read-plain { font-weight:400; letter-spacing:0; }
         .bl-case-bento {
           width:min(1120px, calc(100% - 96px));
           margin:28px auto 0;
@@ -4127,11 +6205,11 @@ function Dashboard() {
         }
         .bl-case-bento h3 {
           margin:18px 18px 0; font-size:18px; font-weight:500;
-          letter-spacing:-0.02em; line-height:1.25; color:#151515;
+          letter-spacing:0; line-height:1.25; color:#151515;
         }
         .bl-case-bento p {
           margin:8px 18px 20px; font-size:14px; font-weight:400;
-          line-height:1.45; letter-spacing:-0.01em; color:rgba(21,21,21,0.78);
+          line-height:1.45; letter-spacing:0; color:rgba(21,21,21,0.78);
         }
         .bl-case-read .bl-read-images {
           width:min(1100px, calc(100% - 96px));
@@ -4139,12 +6217,12 @@ function Dashboard() {
         }
         .bl-case-read .bl-read-prose h3 {
           margin:72px 0 0; max-width:28em; font-size:24px; font-weight:600;
-          letter-spacing:-0.02em; line-height:1.35; color:#151515;
+          letter-spacing:0; line-height:1.35; color:#151515;
         }
         .bl-case-read .bl-case-body.bl-read-prose .bl-read-section + h3 { margin-top:40px; }
         .bl-case-read .bl-read-prose h4 {
           margin:72px 0 0; font-size:18px; font-weight:600;
-          letter-spacing:-0.015em; line-height:1.4; color:#151515;
+          letter-spacing:0; line-height:1.4; color:#151515;
         }
         .bl-case-read .bl-case-body.bl-read-prose .bl-read-section + h4,
         .bl-case-read .bl-case-body.bl-read-prose h3 + h4 { margin-top:40px; }
@@ -4160,8 +6238,51 @@ function Dashboard() {
         }
         .bl-read-shot img { width:100%; height:100%; object-fit:cover; display:block; }
         .bl-read-shot-fallback {
-          font-family:${t.sans}; font-size:12px; letter-spacing:0.08em;
+          font-family:${t.sans}; font-size:12px; letter-spacing:0;
           text-transform:uppercase; color:rgba(255,255,255,0.4);
+        }
+
+        /* --- article: a minimal, centred blog layout --- */
+        .bl-article .bl-read { padding:56px 0 104px; }
+        .bl-article .bl-read-copy {
+          width:min(680px, calc(100% - 44px)); margin:0 auto;
+        }
+        .bl-article .bl-read-eyebrow {
+          margin:0 0 18px; font-family:${t.sans}; font-size:12px; font-weight:600;
+          letter-spacing:0; text-transform:uppercase; color:rgba(22,22,22,0.48);
+        }
+        .bl-article .bl-read-copy h1 {
+          margin:0; font-family:${t.serif}; font-size:clamp(34px, 5vw, 56px); font-weight:400;
+          line-height:1.06; letter-spacing:0; color:#111; text-wrap:balance;
+        }
+        .bl-article .bl-read-byline {
+          display:flex; align-items:center; gap:11px; flex-wrap:wrap;
+          margin:20px 0 0; font-family:${t.sans}; font-size:14px; letter-spacing:0;
+          color:rgba(22,22,22,0.55);
+        }
+        .bl-article .bl-read-byline a { color:rgba(22,22,22,0.82); text-decoration:underline; text-underline-offset:3px; }
+        .bl-article .bl-read-byline a:hover { color:#111; }
+        .bl-article .bl-read-dot { color:rgba(22,22,22,0.3); }
+        .bl-article .bl-read-hero { margin:44px 0 8px; }
+        .bl-article .bl-read-hero .bl-read-shot {
+          aspect-ratio:16 / 10; border-radius:20px; background:#efece7;
+        }
+        .bl-article .bl-read-lede {
+          margin:40px 0 0; font-family:${t.serif}; font-size:clamp(20px, 2.1vw, 25px);
+          line-height:1.5; letter-spacing:0; color:#2a2a28; font-weight:400;
+        }
+        .bl-article .bl-read-para {
+          margin:24px 0 0; font-family:${t.sans}; font-size:17.5px; line-height:1.78;
+          letter-spacing:0; color:rgba(22,22,22,0.82);
+        }
+        .bl-article .bl-read-lede + .bl-read-para { margin-top:30px; }
+        .bl-article .bl-read-figs { margin:48px 0 0; display:grid; gap:18px; }
+        .bl-article .bl-read-fig .bl-read-shot {
+          aspect-ratio:16 / 10; border-radius:20px; background:#efece7;
+        }
+        @media (max-width: 1023px) {
+          .bl-article .bl-read-copy { width:min(680px, calc(100% - 32px)); }
+          .bl-article .bl-read-para { font-size:17px; }
         }
         @media (max-width: 1023px) {
           .bl-read { padding:36px 0 56px; }
@@ -4233,12 +6354,12 @@ function Dashboard() {
 
         .bl-case-by {
           margin-top:12px; font-family:${t.sans}; font-size:11.5px;
-          letter-spacing:0.12em; text-transform:uppercase; color:${t.fg3};
+          letter-spacing:0; text-transform:uppercase; color:${t.fg3};
         }
         .bl-case-by strong { color:${t.fg2}; font-weight:500; }
         .bl-case-lede {
           margin:24px 0 0; font-family:${t.serif}; font-size:18px; font-weight:300; line-height:1.5;
-          letter-spacing:-0.012em; color:${t.fg}; max-width:44ch;
+          letter-spacing:0; color:${t.fg}; max-width:44ch;
         }
 
         .bl-case-media img {
@@ -4247,7 +6368,7 @@ function Dashboard() {
         }
         /* written case study */
         .bl-story-label {
-          font-family:${t.sans}; font-size:10.5px; letter-spacing:0.18em;
+          font-family:${t.sans}; font-size:10.5px; letter-spacing:0;
           text-transform:uppercase; color:${t.fg3};
           padding-bottom:12px; border-bottom:1px solid ${t.line};
           margin-top:56px !important; scroll-margin-top:24px;
@@ -4255,14 +6376,14 @@ function Dashboard() {
         .bl-case-main > .bl-story-label + * { margin-top:22px !important; }
         .bl-story-sub {
           font-family:${t.sans}; font-size:15px; font-weight:500;
-          letter-spacing:-0.01em; color:${t.fg}; margin-top:34px !important;
+          letter-spacing:0; color:${t.fg}; margin-top:34px !important;
         }
         .bl-case-main > .bl-story-sub + p { margin-top:8px !important; }
 
         .bl-story-quote {
           padding-left:24px; border-left:2px solid rgba(255,255,255,0.28);
           font-family:${t.serif}; font-size:24px; font-weight:300; line-height:1.34;
-          letter-spacing:-0.02em; color:${t.fg}; max-width:38ch;
+          letter-spacing:0; color:${t.fg}; max-width:38ch;
           margin-top:36px !important; margin-bottom:16px !important;
         }
         .bl-story-list {
@@ -4275,23 +6396,11 @@ function Dashboard() {
 
         .bl-case-blocked {
           position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-          font-family:${t.sans}; font-size:10.5px; letter-spacing:0.14em;
+          font-family:${t.sans}; font-size:10.5px; letter-spacing:0;
           text-transform:uppercase; color:rgba(255,255,255,0.5);
         }
 
         /* the neighbours, as cards rather than buttons */
-        @container (max-width: 1000px) {
-
-
-
-
-        }
-        @container (max-width: 680px) {
-
-
-
-
-        }
 
         .bl-back {
           display:flex; align-items:center; gap:7px; background:transparent; border:none;
@@ -4331,22 +6440,22 @@ function Dashboard() {
         .bl-widget-meta {
           position:relative; display:flex; align-items:baseline; justify-content:space-between;
           padding-bottom:9px; border-bottom:1px solid rgba(255,255,255,0.1);
-          font-family:${t.sans}; font-size:10px; letter-spacing:0.15em;
+          font-family:${t.sans}; font-size:10px; letter-spacing:0;
           text-transform:uppercase; color:rgba(255,255,255,0.62);
         }
-        .bl-widget-meta > span:last-child { letter-spacing:0.06em; color:rgba(255,255,255,0.9); }
+        .bl-widget-meta > span:last-child { letter-spacing:0; color:rgba(255,255,255,0.9); }
 
+        /* the thread count, kept small and quiet */
         .bl-widget-figure {
-          position:relative; display:flex; align-items:baseline; gap:8px;
-          margin-top:11px;
+          position:relative; display:flex; align-items:baseline; gap:6px; margin-top:8px;
         }
         .bl-widget-num {
-          font-family:${t.sans}; font-size:40px; font-weight:300; line-height:1;
-          letter-spacing:-0.04em; color:rgba(255,255,255,0.94);
+          font-family:${t.sans}; font-size:15px; font-weight:400; line-height:1;
+          letter-spacing:0; color:rgba(255,255,255,0.9);
         }
         .bl-widget-unit {
-          font-family:${t.sans}; font-size:10px; letter-spacing:0.15em;
-          text-transform:uppercase; color:rgba(255,255,255,0.55);
+          font-family:${t.sans}; font-size:9px; letter-spacing:0;
+          text-transform:uppercase; color:rgba(255,255,255,0.5);
         }
 
         .bl-widget-orbit {
@@ -4354,36 +6463,39 @@ function Dashboard() {
         }
         /* each dot is a hole pressed into the plate: dark inside, shadow
            along the top lip, a lit lower lip, and a bright burr outside */
-        .bl-widget-orbit span {
+        .bl-widget-orbit { --gap:22px; }
+        .bl-widget-spot {
           position:absolute; left:50%; top:50%; width:9px; height:9px;
-          margin:-4.5px 0 0 -4.5px; border-radius:999px;
-          transform-origin: 4.5px 4.5px;
+          margin:-4.5px 0 0 -4.5px; border-radius:999px; z-index:1;
+          transform: translate(calc(var(--x) * var(--gap)), calc(var(--y) * var(--gap)));
           background: rgba(0,0,0,0.46);
           box-shadow:
             inset 0 1.5px 2.2px rgba(0,0,0,0.88),
             inset 0 -1px 1.2px rgba(255,255,255,0.13),
             0 1px 0 rgba(255,255,255,0.13);
         }
-        .bl-widget:hover .bl-widget-orbit span {
-          animation: bl-chase 1.4s linear infinite;
+        /* a wider, invisible target so a small dot is easy to land on */
+        .bl-widget-spot::before { content:""; position:absolute; inset:-5px; border-radius:50%; }
+        /* the dish waits inside the hole, shrunk to nothing. It rises pulled in
+           toward the middle of the triangle, so dishes stack over one another */
+        .bl-widget-spot img {
+          --pull: translate(calc(var(--x) * var(--gap) * -0.55), calc(var(--y) * var(--gap) * -0.55));
+          position:absolute; left:50%; top:50%; width:50px; height:50px; margin:-25px 0 0 -25px;
+          border-radius:50%; object-fit:cover; display:block; pointer-events:none;
+          transform: scale(0); opacity:0;
+          box-shadow: 0 8px 16px -8px rgba(0,0,0,0.75);
+          /* leaving: it lingers a moment before sinking back, so dishes you
+             pass over stay stacked under the next one */
+          transition: transform 380ms cubic-bezier(.5,0,.75,0) 900ms, opacity 240ms ease 1040ms;
         }
-        /* lighting the hole keeps the engraving: the pit fills, it doesn't flatten */
-        @keyframes bl-chase {
-          0%, 38%, 100% {
-            background: rgba(0,0,0,0.46);
-            box-shadow:
-              inset 0 1.5px 2.2px rgba(0,0,0,0.88),
-              inset 0 -1px 1.2px rgba(255,255,255,0.13),
-              0 1px 0 rgba(255,255,255,0.13);
-          }
-          12% {
-            background: ${t.accent};
-            box-shadow:
-              inset 0 1.5px 2.2px rgba(110,88,10,0.65),
-              inset 0 -1px 1.2px rgba(255,255,255,0.4),
-              0 1px 0 rgba(255,255,255,0.13),
-              0 0 10px rgba(230,210,100,0.5);
-          }
+        /* hover one dot: only its dish pops up, on top of any still showing */
+        .bl-widget-spot:hover { z-index:3; }
+        .bl-widget-spot:hover img {
+          transform: var(--pull) scale(1); opacity:1;
+          transition: transform 460ms cubic-bezier(.3,1.6,.5,1), opacity 160ms ease;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .bl-widget-spot img, .bl-widget-spot:hover img { transition-duration:1ms; transition-delay:0ms; }
         }
 
         .bl-widget-action { position:relative; display:flex; }
@@ -4409,7 +6521,10 @@ function Dashboard() {
         }
 
         /* the range widget: a chunky brown-metal pill with a chrome asterisk */
-        .bl-widget-pill-text { white-space:nowrap; }
+        /* Long labels trim rather than push the arrow out */
+        .bl-widget-action, .bl-widget-pill { min-width:0; }
+        .bl-widget-pill { font-size:10px; letter-spacing:0; padding-left:12px; gap:6px; }
+        .bl-widget-pill-text { white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; }
 
         /* the bar: the same card laid out sideways for the dial */
         .bl-widget[data-bar="true"] {
@@ -4424,7 +6539,6 @@ function Dashboard() {
           grid-area:meta; border:none; padding:0; justify-content:flex-start;
         }
         .bl-widget[data-bar="true"] .bl-widget-figure { grid-area:figure; margin-top:4px; }
-        .bl-widget[data-bar="true"] .bl-widget-num { font-size:30px; }
         .bl-widget[data-bar="true"] .bl-widget-orbit {
           grid-area:orbit; flex:none; width:64px; height:64px; margin:0;
         }
@@ -4445,7 +6559,8 @@ function Dashboard() {
             inset 0 1px 0 rgba(255,255,255,0.24),
             inset 0 -1px 0 rgba(0,0,0,0.6),
             0 8px 18px -10px rgba(0,0,0,0.9);
-          color:${t.fg}; font-family:${t.sans}; font-size:12.5px; cursor:pointer;
+          /* white on the brown metal in both themes (Range and Contact) */
+          color:rgba(255,255,255,0.95); font-family:${t.sans}; font-size:12.5px; cursor:pointer;
           transition: filter 200ms ease;
         }
         .bl-range-btn:hover { filter: brightness(1.1); }
@@ -4466,10 +6581,20 @@ function Dashboard() {
         }
         /* a slow half turn with a slight tumble, so the form shows its depth */
         .bl-range-btn:hover .bl-asterisk { transform: rotate3d(0.25, 0.18, 1, 180deg); }
+        /* while the range is open the flower keeps turning on its own centre */
+        .bl-range-btn[data-on="true"] .bl-asterisk,
+        .bl-ring-hub .bl-asterisk { animation: bl-asterisk-turn 7s linear infinite; }
+        @keyframes bl-asterisk-turn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) {
+          .bl-range-btn[data-on="true"] .bl-asterisk, .bl-ring-hub .bl-asterisk { animation: none; }
+        }
         .bl-range-disc { perspective: 120px; }
-        .bl-range-label { font-weight:500; letter-spacing:-0.005em; }
+        .bl-range-label { font-weight:500; letter-spacing:0; }
 
         .bl-profile-slot {
+          /* the close button and its liquid neck: the pill's own colour, so the
+             three read as one shape */
+          --bl-join:#000000; --bl-join-ink:rgba(255,255,255,0.88);
           position:relative; width:366px; flex-shrink:0; display:flex; min-height:0;
           transition:
             margin-right 380ms cubic-bezier(.22,.72,.24,1),
@@ -4482,10 +6607,10 @@ function Dashboard() {
         .bl-profile {
           position:relative;
           width:auto; flex:1; min-width:0; display:flex; flex-direction:column;
-          /* Copper tones from the ideation board, fading into the black rail. */
-          background:linear-gradient(180deg,#6A5349 0%,#40322B 32%,${t.rail} 72%);
+          /* a plain pill in the rail colour, no shading */
+          background:${t.rail};
           border-radius:999px; overflow:hidden;
-          padding:8px 8px 10px; box-sizing:border-box;
+          padding:8px; box-sizing:border-box;
         }
 
         .bl-profile-video {
@@ -4515,7 +6640,9 @@ function Dashboard() {
             radial-gradient(ellipse 5% 11% at 94% 31%,
               rgba(205,158,129,.74) 0%,rgba(205,158,129,.35) 40%,transparent 100%);
         }
-        .bl-disc-glow { z-index:2; transform:rotate(var(--sweep)); will-change:transform; }
+        /* the trail rides on top of the smoked glass (not under it), so the gold
+           reads bright; a touch of blur keeps it a glow rather than a stripe */
+        .bl-disc-glow { z-index:4; transform:rotate(var(--sweep)); will-change:transform; filter:blur(0.6px); }
         .bl-disc-glow::before,
         .bl-disc-glow::after {
           content:""; position:absolute; inset:0; border-radius:50%;
@@ -4523,36 +6650,64 @@ function Dashboard() {
              metal pointer. No visible gap or light ahead of the pointer. */
           background:conic-gradient(from -105deg,
             transparent 0deg,
-            rgba(222,175,36,.12) 23deg,
-            rgba(245,205,59,.48) 55deg,
-            rgba(255,222,85,.88) 84deg,
-            rgba(255,229,111,.94) 97deg,
-            rgba(255,229,111,.94) 103.8deg,
+            rgba(222,175,36,.14) 23deg,
+            rgba(240,200,60,.5) 55deg,
+            rgba(250,216,92,.82) 84deg,
+            rgba(252,224,118,.88) 97deg,
+            rgba(252,224,118,.88) 103.8deg,
             transparent 105deg,
             transparent 360deg);
         }
         .bl-disc-glow::before {
-          opacity:.85;
+          opacity:.55;
           -webkit-mask-image:radial-gradient(circle closest-side,transparent 0 91.9%,#0003 93.2%,#000b 94.7%,#000 96.2%,#0008 97.8%,transparent 99.4%);
           mask-image:radial-gradient(circle closest-side,transparent 0 91.9%,#0003 93.2%,#000b 94.7%,#000 96.2%,#0008 97.8%,transparent 99.4%);
         }
         .bl-disc-glow::after {
-          opacity:.7;
+          opacity:.5;
           -webkit-mask-image:radial-gradient(circle closest-side,transparent 0 94.3%,#0003 95%,#000 96.1%,#0008 97.1%,transparent 98.1%);
           mask-image:radial-gradient(circle closest-side,transparent 0 94.3%,#0003 95%,#000 96.1%,#0008 97.1%,transparent 98.1%);
         }
         .bl-disc-glass {
           z-index:3; inset:.3%;
-          /* Smoky glassmorphism: a live blurred backdrop, a transparent
-             neutral tint and a very thin, soft bevel. No baked texture. */
-          background:linear-gradient(155deg,
-            rgba(17,17,15,.18) 0%,rgba(12,13,12,.28) 48%,rgba(24,22,15,.16) 100%);
-          -webkit-backdrop-filter:blur(3.2px) saturate(1.18);
-          backdrop-filter:blur(3.2px) saturate(1.18);
-          border:1px solid rgba(255,255,255,.095); box-sizing:border-box;
-          box-shadow:inset 0 1px 1px rgba(0,0,0,.27),
-            inset 0 -1px 1px rgba(235,212,127,.14),
-            inset 0 0 7px rgba(0,0,0,.16);
+          /* A thick ring of smoked glass. The backdrop is frosted and lifted a
+             touch so the gold trail glows through it; the body catches a soft
+             band of light across its middle; the outer edge is a bright rim
+             with a lit top lip and a shaded bottom lip, so it reads as a
+             rounded, solid piece rather than a flat tint. */
+          background:
+            radial-gradient(circle closest-side,
+              transparent 0 91%, rgba(255,255,255,.07) 95%, rgba(255,255,255,.02) 98%, transparent 100%),
+            linear-gradient(155deg,
+              rgba(34,31,26,.22) 0%, rgba(10,10,10,.34) 50%, rgba(36,30,20,.2) 100%);
+          -webkit-backdrop-filter:blur(6px) saturate(1.4) brightness(1.08);
+          backdrop-filter:blur(6px) saturate(1.4) brightness(1.08);
+          box-sizing:border-box;
+          box-shadow:
+            inset 0 0 0 1px rgba(255,255,255,.13),
+            inset 0 1.5px 1px rgba(255,255,255,.3),
+            inset 0 -1.5px 2px rgba(0,0,0,.5),
+            inset 0 0 12px rgba(0,0,0,.28),
+            0 8px 18px -8px rgba(0,0,0,.65);
+        }
+        /* specular glints: a long bright arc up-left, a faint echo down-right,
+           running along the outer edge of the ring only */
+        .bl-disc-glass::before {
+          content:""; position:absolute; inset:0; border-radius:50%;
+          background:conic-gradient(from 250deg,
+            transparent 0deg, rgba(255,255,255,.65) 38deg, rgba(255,255,255,.12) 70deg,
+            transparent 95deg, transparent 165deg, rgba(255,255,255,.22) 205deg,
+            transparent 240deg, transparent 360deg);
+          -webkit-mask-image:radial-gradient(circle closest-side, transparent 0 95.2%, #000 96.6%, #000 98.2%, transparent 99.6%);
+          mask-image:radial-gradient(circle closest-side, transparent 0 95.2%, #000 96.6%, #000 98.2%, transparent 99.6%);
+          filter:blur(.35px);
+        }
+        /* where the glass meets the video: a dark groove, then a thin lit lip */
+        .bl-disc-glass::after {
+          content:""; position:absolute; inset:0; border-radius:50%;
+          background:radial-gradient(circle closest-side,
+            transparent 0 91.2%, rgba(0,0,0,.55) 91.9%, rgba(0,0,0,.2) 92.7%,
+            rgba(255,255,255,.16) 93.3%, transparent 94.4%);
         }
         .bl-disc-ticker {
           position:absolute; inset:0; border-radius:50%; pointer-events:none; z-index:6;
@@ -4584,7 +6739,7 @@ function Dashboard() {
           background:
             radial-gradient(70% 70% at 40% 32%, rgba(255,255,255,0.10), transparent 70%),
             linear-gradient(158deg, #3A4048 0%, #22262D 45%, #14171C 100%);
-          font-family:${t.sans}; font-size:10.5px; letter-spacing:0.16em;
+          font-family:${t.sans}; font-size:10.5px; letter-spacing:0;
           text-transform:uppercase; color:${t.fg3};
         }
         .bl-profile-play {
@@ -4598,18 +6753,60 @@ function Dashboard() {
           border-left:12px solid rgba(255,255,255,0.75);
           border-top:8px solid transparent; border-bottom:8px solid transparent;
         }
+        /* a soft shadow under the drop, so it still reads as a shape when it
+           turns as light as the page behind it. The neck paints over the
+           button's edge (it takes no clicks) so the two shadows join seamlessly */
         .bl-profile-join {
           position:absolute; top:0; left:0; width:100%; height:120px;
           pointer-events:none; z-index:4; overflow:visible;
+          filter: drop-shadow(0 3px 6px rgba(0,0,0,0.16));
         }
         .bl-profile-close {
-          position:absolute; top:6px; right:6px; z-index:5;
+          position:absolute; top:3px; right:3px; z-index:3;
+          box-shadow: 0 4px 12px -2px rgba(0,0,0,0.22), 0 1px 2px rgba(0,0,0,0.12);
           display:flex; align-items:center; justify-content:center;
-          width:32px; height:32px; border:none; border-radius:999px;
-          background:#000; color:${t.fg}; cursor:pointer;
-          transition: background 160ms ease;
+          width:42px; height:42px; border:none; border-radius:999px;
+          background:var(--bl-join); color:var(--bl-join-ink); cursor:pointer;
+          /* moved along the liquid neck by ProfileJoin while it springs out */
+          transform: translate(var(--jx, 0px), var(--jy, 0px));
+          transition: color 160ms ease;
         }
-        .bl-profile-close:hover { background:#141414; }
+        /* stays the same colour as the neck so the join reads as one drop */
+        .bl-profile-close:hover { color:var(--bl-join-ink); opacity:0.75; }
+
+        /* scroll hint. Once the panel has opened, its contents lift a little
+           and settle back, twice, as if peeking at what is below; a small
+           glass chevron bobs at the foot. Both stop once you scroll */
+        .bl-profile[data-open="true"][data-scrolled="false"] .bl-profile-scroll > * {
+          animation: bl-profile-peek 1.8s cubic-bezier(.3,.7,.3,1) 1.5s 1 both;
+        }
+        @keyframes bl-profile-peek {
+          0%   { transform:translateY(0); }
+          28%  { transform:translateY(-28px); }
+          55%  { transform:translateY(0); }
+          72%  { transform:translateY(-10px); }
+          100% { transform:translateY(0); }
+        }
+        .bl-profile-more {
+          position:absolute; left:50%; bottom:16px; z-index:6; margin-left:-17px;
+          display:grid; place-items:center; width:34px; height:34px; border-radius:50%;
+          color:#fff; pointer-events:none;
+          background:rgba(255,255,255,0.1);
+          backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 16px -8px rgba(0,0,0,0.8);
+          opacity:0; transition: opacity 400ms ease;
+        }
+        .bl-profile[data-open="true"][data-scrolled="false"] .bl-profile-more {
+          opacity:1; transition-delay:1.4s;
+          animation: bl-profile-bob 1.8s ease-in-out 1.4s infinite;
+        }
+        @keyframes bl-profile-bob {
+          0%, 100% { transform:translateY(0); }
+          50% { transform:translateY(5px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .bl-profile-scroll > *, .bl-profile-more { animation:none !important; }
+        }
 
         .bl-profile-body {
           flex:1; overflow-y:auto; padding:0; min-height:0;
@@ -4623,31 +6820,50 @@ function Dashboard() {
           }
           .bl-profile-scroll {
             display:block; flex:1; min-height:0; overflow-x:hidden; overflow-y:auto;
-            padding-bottom:120px; scrollbar-width:none;
+            padding-bottom:0; scrollbar-width:none;
           }
           .bl-profile-scroll::-webkit-scrollbar { width:0; height:0; display:none; }
         }
-        .bl-profile, .bl-profile * { font-family:"Poppins", ${t.sans} !important; }
+        .bl-profile, .bl-profile * { font-family:"Neue Haas Grotesk Display Pro", "Inter Tight", ${t.sans} !important; }
+        /* the two section titles in the pill take the dot font of the headline
+           mark ("SHIPPED PRODUCT"): Doto, bold, in capitals */
+        .bl-profile .bl-profile-title,
+        .bl-profile .bl-cr-heading {
+          font-family:"Doto", ${t.sans} !important; font-weight:700; letter-spacing:0;
+          word-spacing:-0.18em; text-transform:uppercase;
+        }
         @media (min-width: 1081px) {
           .bl-profile-inner { padding: 0 28px; }
         }
+        /* the title belongs to the map: clear of the video above, close to the
+           first label below (the map's drawing carries empty room at its top) */
         .bl-profile-head {
           display:flex; align-items:center; justify-content:center; height:28px;
+          margin-top:36px;
         }
-        .bl-profile-title { font-family:${t.serif}; font-size:18px; font-weight:500; letter-spacing:-0.02em; color:${t.fg}; }
+        /* desktop: the scroll area fills the pill edge to edge (so a shade
+           painted on it reaches the rim), and the video and the silver foot keep
+           their own 8px. The video sits concentric with the pill's round top,
+           the same 8px all the way round */
+        @media (min-width: 1081px) {
+          .bl-profile { padding:0; }
+          .bl-profile-video { width:calc(100% - 16px); margin:8px auto 0; }
+          .bl-sk { margin-left:8px; margin-right:8px; margin-bottom:8px; }
+        }
+        .bl-profile-title { font-family:${t.serif}; font-size:18px; font-weight:500; letter-spacing:0; color:${t.fg}; }
         .bl-profile-note {
-          font-family:${t.sans}; font-size:12px; line-height:1.55;
-          color:${t.fg3}; margin:8px auto 0; max-width:34ch; min-height:5.6em;
-          text-align:center;
+          font-family:${t.sans}; font-size:12px; line-height:1.45;
+          color:${t.fg3}; margin:4px auto 0; max-width:34ch; min-height:7.4em;
+          text-align:center; position:relative; z-index:1;
         }
         .bl-profile-note[data-axis="true"] { color:${t.fg2}; }
         .bl-profile-note-axis {
-          display:block; margin-bottom:6px;
-          font-size:10px; letter-spacing:0.14em; text-transform:uppercase; color:${t.fg};
+          display:block; margin-bottom:3px;
+          font-size:10px; letter-spacing:0; text-transform:uppercase; color:${t.fg};
         }
 
         /* the map */
-        .bl-radar { display:block; width:100%; height:auto; margin:2px 0 4px; overflow:visible; }
+        .bl-radar { display:block; width:100%; height:auto; margin:-26px 0 4px; overflow:visible; }
         .bl-radar-ring {
           fill:none; stroke:url(#bl-metal); stroke-width:1.15;
           stroke-linejoin:round; opacity:0.45;
@@ -4691,8 +6907,8 @@ function Dashboard() {
         .bl-radar-node[data-hot="true"] .bl-radar-idx,
         .bl-radar-node[data-on="true"] .bl-radar-idx { fill:#0A0C10; }
         .bl-radar-label {
-          font-family:${t.sans}; font-size:9.5px; letter-spacing:0.1em;
-          text-transform:uppercase; fill:${t.fg3}; transition: fill 200ms ease;
+          font-family:${t.sans}; font-size:9.5px; font-weight:500; letter-spacing:0;
+          text-transform:uppercase; fill:rgba(255,255,255,0.82); transition: fill 200ms ease;
         }
         .bl-radar-node[data-hot="true"] .bl-radar-label,
         .bl-radar-node[data-on="true"] .bl-radar-label { fill:${t.fg}; }
@@ -4709,9 +6925,9 @@ function Dashboard() {
         }
         .bl-readout-head { display:flex; align-items:baseline; gap:9px; }
         .bl-readout-idx {
-          font-family:${t.sans}; font-size:10px; letter-spacing:0.14em; color:${t.fg3};
+          font-family:${t.sans}; font-size:10px; letter-spacing:0; color:${t.fg3};
         }
-        .bl-readout-axis { font-family:${t.serif}; font-size:16px; font-weight:500; letter-spacing:-0.015em; color:${t.fg}; }
+        .bl-readout-axis { font-family:${t.serif}; font-size:16px; font-weight:500; letter-spacing:0; color:${t.fg}; }
         .bl-readout-val {
           margin-left:auto; font-family:${t.sans}; font-size:11px; color:${t.fg3};
         }
@@ -4720,285 +6936,446 @@ function Dashboard() {
           line-height:1.6; color:${t.fg2};
         }
 
-        .bl-cv { margin-top:28px; padding-top:0; border-top:none; text-align:center; }
-        .bl-cv-label {
-          font-family:${t.sans}; font-size:16px; font-weight:600; letter-spacing:0.14em;
-          text-transform:uppercase; color:${t.fg}; margin-bottom:16px; text-align:center;
+        /* testimonials: one quote at a time, centred like the rest of the pill */
+        .bl-tm { margin-top:28px; text-align:center; }
+        .bl-tm-label {
+          font-family:${t.sans}; font-size:16px; font-weight:600; letter-spacing:0;
+          text-transform:uppercase; color:${t.fg}; margin-bottom:14px;
         }
-        .bl-cv-track { display:flex; flex-direction:column; align-items:stretch; gap:0; }
+        .bl-tm-card {
+          margin:0; display:flex; flex-direction:column; align-items:center; gap:14px;
+          min-height:178px; animation: bl-readout-in 320ms ease both;
+        }
+        .bl-tm-mark {
+          display:block; height:22px; font-size:44px; line-height:1; color:${t.fg3};
+          font-family:Georgia, serif !important;
+        }
+        .bl-tm-quote {
+          margin:0; max-width:30ch; font-family:${t.sans}; font-size:14px; line-height:1.5;
+          letter-spacing:0; color:${t.fg};
+        }
+        .bl-tm-who { display:flex; align-items:center; gap:10px; text-align:left; }
+        .bl-tm-face {
+          display:grid; place-items:center; width:30px; height:30px; border-radius:50%;
+          background:linear-gradient(145deg, #f4f4f2, #9c9c98); color:#1a1a18;
+          font-size:10.5px; font-weight:600; letter-spacing:0;
+        }
+        .bl-tm-id { display:flex; flex-direction:column; gap:1px; }
+        .bl-tm-name { font-size:12px; font-weight:500; color:${t.fg}; }
+        .bl-tm-role { font-size:10.5px; color:${t.fg3}; }
+        .bl-tm-nav { display:flex; align-items:center; justify-content:center; gap:14px; margin-top:16px; }
+        .bl-tm-arrow {
+          display:grid; place-items:center; width:30px; height:30px; border-radius:50%;
+          border:1px solid ${t.lineUp}; background:transparent; color:${t.fg2}; cursor:pointer;
+          transition: background 160ms ease, color 160ms ease;
+        }
+        .bl-tm-arrow:hover { background:rgba(255,255,255,0.08); color:${t.fg}; }
+        .bl-tm-dots { display:flex; gap:6px; }
+        .bl-tm-dots button {
+          width:6px; height:6px; padding:0; border:0; border-radius:99px; cursor:pointer;
+          background:${t.fg4}; transition: width 260ms cubic-bezier(.2,.8,.3,1), background 200ms ease;
+        }
+        .bl-tm-dots button[data-on="true"] { width:18px; background:${t.fg}; }
+        .bl-tm-arrow:focus-visible, .bl-tm-dots button:focus-visible { outline:2px solid ${t.fg2}; outline-offset:2px; }
 
-        .bl-cv-band {
-          position:relative; display:flex; justify-content:center; width:100%;
-          padding:0 0 20px; border:none; background:transparent;
-          text-align:center; cursor:pointer;
-          transition: opacity 200ms ease;
+        /* How I work inside the Range pill: the same node cards stacked in one
+           column, the wire dropping from the middle of each card to the next */
+        .bl-pr[data-variant="pill"] { --gap:16px; margin-top:28px; padding:0 0 6px; }
+        .bl-pr[data-variant="pill"] .bl-pr-heading {
+          text-align:center; padding:0; margin:0 0 14px;
+          font-size:16px; font-weight:600; letter-spacing:0; color:${t.fg};
         }
-        .bl-cv-band + .bl-cv-band {
-          margin-top:8px; padding-top:20px;
-          border-top:1px solid rgba(255,255,255,0.16);
+        .bl-pr[data-variant="pill"] .bl-pr-list { grid-template-columns:1fr; row-gap:var(--gap); }
+        .bl-pr[data-variant="pill"] .bl-pr-port { display:none !important; }
+        .bl-pr[data-variant="pill"] .bl-pr-list li .bl-pr-wire {
+          display:block; top:100%; left:50%; width:1.5px; height:var(--gap); margin:0 0 0 -0.75px;
+          background:rgba(255,255,255,0.18);
         }
-
-        .bl-cv-body { display:flex; flex-direction:column; align-items:center; gap:2px; flex:0 1 auto; min-width:0; }
-        .bl-cv-top { display:flex; align-items:baseline; justify-content:center; gap:8px; }
-        .bl-cv-period {
-          font-family:${t.sans}; font-size:10px; letter-spacing:0.1em;
-          text-transform:uppercase; color:${t.fg3};
+        .bl-pr[data-variant="pill"] .bl-pr-list li:last-child .bl-pr-wire { display:none; }
+        .bl-pr[data-variant="pill"] .bl-pr-wire::after {
+          background:${t.fg}; transform:scaleY(0); transform-origin:center top;
         }
-        .bl-cv-span {
-          font-family:${t.sans}; font-size:10px;
-          color:${t.fg4}; white-space:nowrap;
-        }
-        .bl-cv-role { font-family:${t.sans}; font-size:13px; color:${t.fg2}; }
-        .bl-cv-band[data-on="true"] .bl-cv-role,
-        .bl-cv-band[data-now="true"] .bl-cv-role { color:${t.fg}; }
-        .bl-cv-org { font-family:${t.sans}; font-size:11.5px; color:${t.fg3}; }
-        .bl-cv-note {
-          margin-top:7px; font-family:${t.sans}; font-size:12px; line-height:1.55;
-          color:${t.fg2}; animation: bl-readout-in 240ms ease both;
-        }
-
-        .bl-cv-foot {
-          margin:22px auto 0; padding-top:0; border-top:none; max-width:26ch;
-          font-family:${t.sans}; font-size:11.5px; line-height:1.5; color:${t.fg3};
-          text-align:center;
-        }
-        .bl-cv-foot span {
-          display:block; font-size:10px; letter-spacing:0.16em;
-          text-transform:uppercase; color:${t.fg4}; margin-bottom:4px;
-        }
-
-        .bl-board {
-          position:absolute; inset:12px; z-index:20; display:flex; flex-direction:column;
-          background:#FAFAF8; border-radius:36px; overflow:hidden;
-          transform: translateY(101%);
-          transition: transform 420ms cubic-bezier(.22,.72,.24,1);
-        }
-        .bl-board[data-open="true"] { transform: translateY(0); }
-
-        .bl-board-bar {
-          display:flex; align-items:center; gap:14px; flex-shrink:0;
-          height:56px; padding: 0 18px; background:#FFFFFF;
-          border-bottom:1px solid #E6E5E1;
-        }
-        .bl-board-close {
-          display:flex; align-items:center; gap:7px; background:transparent; border:none;
-          font-family:${t.sans}; font-size:13px; color:#5A5D63; cursor:pointer; padding:0;
-        }
-        .bl-board-close:hover { color:#16181C; }
-        .bl-board-title { font-family:${t.serif}; font-size:16px; font-weight:500; letter-spacing:-0.015em; color:#16181C; }
-        .bl-board-count { font-family:${t.sans}; font-size:12px; color:#9A9DA3; }
-        .bl-zoom {
-          display:flex; align-items:center; gap:2px; height:30px; padding:0 4px;
-          border:1px solid #E0DFDB; border-radius:7px; background:#FFF;
-          font-family:${t.sans}; font-size:11.5px; color:#5A5D63;
-        }
-        .bl-zoom > span { min-width:36px; text-align:center; }
-        .bl-zoom button {
-          display:flex; width:22px; height:22px; align-items:center; justify-content:center;
-          border:none; background:transparent; color:#5A5D63; cursor:pointer; border-radius:5px;
-        }
-        .bl-zoom button:hover { background:#F0EFEC; color:#16181C; }
-
-        .bl-canvas {
-          position:relative; flex:1; overflow:hidden; touch-action:none;
-          user-select:none; -webkit-user-select:none;
-          background-color:#FAFAF8;
-          background-image: radial-gradient(#DEDDD8 1px, transparent 1px);
-          background-size: 26px 26px;
-        }
-        .bl-plane { position:absolute; top:0; left:0; transform-origin: 0 0; }
-
-        /* masthead */
-        .bl-mast {
-          position:absolute; left:0; top:0; padding-bottom:34px;
-          border-bottom:1px solid #E3E2DE; pointer-events:none; user-select:none;
-        }
-        .bl-mast-row {
-          display:flex; justify-content:space-between;
-          font-family:${t.sans}; font-size:11px; color:#8B8E94;
-          padding-bottom:44px;
-        }
-        .bl-mast-word {
-          font-family:${t.sans}; font-size:104px; line-height:0.92; font-weight:300;
-          letter-spacing:-0.05em; color:#16181C; text-align:center;
-        }
-        .bl-mast-sub {
-          font-family:${t.sans}; font-size:11px; letter-spacing:0.17em;
-          text-transform:uppercase; color:#9A9DA3; text-align:center; margin-top:18px;
+        .bl-pr[data-variant="pill"] .bl-pr-list[data-run="true"] .bl-pr-wire::after { transform:scaleY(1); }
+        .bl-pr[data-variant="pill"] .bl-pr-card { background:rgba(255,255,255,0.06); }
+        .bl-pr[data-variant="pill"] .bl-pr-list[data-run="true"] .bl-pr-card {
+          background:#2a2a27; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.12), 0 10px 18px -12px rgba(0,0,0,0.6);
         }
 
-        /* items */
-        .bl-item { position:absolute; cursor:grab; font-family:${t.sans}; }
-        .bl-item textarea { user-select:text; -webkit-user-select:text; }
-        .bl-item textarea {
-          width:100%; resize:none; border:none; outline:none; background:transparent;
-          font-family:${t.sans}; font-size:13px; line-height:1.45; color:#26282C;
+        /* Testimonials on the About sheet: the carousel design on a horizontal
+           track that scrolls and snaps one quote at a time, in large type
+           and the sheet's dark ink */
+        .bl-me .bl-tm[data-variant="sheet"] { flex:none; margin:0; padding:22px 0 26px; text-align:center; border-top:1px solid rgba(12,12,10,0.22); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-label {
+          /* the dot font, matching "Things I am proud of" above it */
+          margin:0 0 18px; padding:0 2px; text-align:left; font-family:"Doto", ${t.sans}; font-size:clamp(30px, 3.4cqi, 40px);
+          font-weight:700; line-height:1; letter-spacing:0; word-spacing:-0.18em; text-transform:uppercase; color:#0c0c0a;
         }
-        .bl-item-body { white-space:pre-wrap; word-break:break-word; color:#26282C; }
+        .bl-tm-track {
+          display:flex; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory;
+          overscroll-behavior-x:contain; scrollbar-width:none; outline:none;
+        }
+        .bl-tm-track::-webkit-scrollbar { display:none; }
+        .bl-tm-track:focus-visible { outline:2px solid rgba(12,12,10,0.4); outline-offset:4px; border-radius:6px; }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-card {
+          flex:0 0 100%; scroll-snap-align:center; box-sizing:border-box;
+          min-height:0; gap:18px; padding:4px 24px 0; animation:none;
+        }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-card * { font-family:${t.sans}; }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-mark {
+          height:40px; font-size:72px; color:rgba(12,12,10,0.38); font-family:Georgia, serif;
+        }
+        /* the quotes are full paragraphs, so they are set for reading: a
+           calmer size on a wider measure, about five or six lines each */
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-quote {
+          max-width:58ch; font-size:clamp(16px, 1.45vw, 20px); line-height:1.5; letter-spacing:0;
+          font-weight:400; color:rgba(12,12,10,0.92); text-wrap:pretty;
+        }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-face { width:38px; height:38px; font-size:12px; }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-name { font-size:13px; font-weight:500; color:#121210; }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-role { font-size:11px; font-weight:400; color:rgba(12,12,10,0.55); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-nav { margin-top:20px; }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-arrow {
+          width:36px; height:36px; color:#121210; border-color:rgba(12,12,10,0.3);
+        }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-arrow:hover { background:rgba(12,12,10,0.07); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-dots button { background:rgba(12,12,10,0.22); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-dots button[data-on="true"] { background:#121210; }
 
-        .bl-item-note {
-          width:176px; min-height:104px; padding:11px 11px 7px;
-          display:flex; flex-direction:column;
-          box-shadow: 0 6px 14px -6px rgba(0,0,0,0.32), 0 1px 2px rgba(0,0,0,0.12);
-        }
-        .bl-item-note textarea { flex:1; min-height:62px; }
-        .bl-item-note .bl-item-body { flex:1; font-size:13px; line-height:1.45; }
-        .bl-item-foot { margin-top:8px; font-size:10.5px; color:rgba(0,0,0,0.4); }
+        /* --- the About page rides on the dark golden field, so its text is light --- */
+        /* two inks: the core texts (the intro, the quotes, the words on the
+           cards) stay light; headings and the details round them take the
+           testimonial quote mark's soft dark ink */
+        .bl-me { --me-detail: rgba(12,12,10,0.38); --me-detail-faint: rgba(12,12,10,0.18); }
+        .bl-me .bl-me-statement p { color:rgba(255,255,255,0.92); }
+        .bl-me .bl-me-statement strong { color:#ffffff; }
+        .bl-me .bl-ach-heading { color:var(--me-detail); }
+        .bl-me .bl-ach-title { color:#ffffff; }
+        .bl-me .bl-ach-note { color:rgba(255,255,255,0.9); }
+        .bl-me .bl-ach-ticks span { background:var(--me-detail-faint); }
+        .bl-me .bl-ach-ticks span[data-on="true"] { background:var(--me-detail); }
+        .bl-me .bl-tm[data-variant="sheet"] { border-top-color:var(--me-detail-faint); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-label { color:var(--me-detail); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-quote { color:rgba(255,255,255,0.92); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-name { color:#ffffff; }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-role { color:rgba(255,255,255,0.7); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-arrow { color:var(--me-detail); border-color:var(--me-detail-faint); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-arrow:hover { background:rgba(12,12,10,0.06); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-dots button { background:var(--me-detail-faint); }
+        .bl-me .bl-tm[data-variant="sheet"] .bl-tm-dots button[data-on="true"] { background:var(--me-detail); }
 
-        .bl-item-text { width:300px; padding:4px; }
-        .bl-item-text .bl-item-body { color:#16181C; letter-spacing:-0.01em; }
-        .bl-item-text textarea { color:#16181C; letter-spacing:-0.01em; }
+        /* career history: a clean timeline in the pill, in place of How I work */
+        .bl-cr { flex:none; padding:6px 18px 6px; }
+        /* centred over the list, the same as the Range title above it */
+        .bl-cr-heading {
+          margin:0 0 26px; font-family:${t.serif}; font-size:18px; font-weight:500;
+          letter-spacing:0; color:${t.fg}; text-align:center;
+        }
+        .bl-cr-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+        .bl-cr-item {
+          display:grid; grid-template-columns:62px minmax(0,1fr); gap:14px;
+          padding:14px 0; border-top:1px solid ${t.line};
+        }
+        .bl-cr-item:first-child { border-top:none; padding-top:2px; }
+        .bl-cr-period {
+          font-family:${t.sans}; font-size:11px; font-weight:500; letter-spacing:0;
+          color:${t.fg3}; padding-top:2px; font-variant-numeric:tabular-nums;
+        }
+        .bl-cr-main { display:flex; flex-direction:column; gap:2px; min-width:0; }
+        .bl-cr-role { font-family:${t.sans}; font-size:14px; font-weight:500; color:${t.fg}; }
+        .bl-cr-org { font-family:${t.sans}; font-size:12.5px; color:${t.fg2}; }
+        .bl-cr-note { margin-top:5px; font-family:${t.sans}; font-size:12px; line-height:1.45; color:${t.fg3}; }
 
-        .bl-item-image { width:220px; }
-        .bl-item-image img {
-          display:block; width:100%; border-radius:3px;
-          box-shadow: 0 2px 6px rgba(0,0,0,0.16); user-select:none;
+        /* résumé: the pill's silver foot, now a download (reuses .bl-sk's metal) */
+        /* .bl-sk.bl-resume so it outranks the base .bl-sk padding declared below.
+           The metal is a lens: widest just under its dome, narrowing to the
+           foot, so the row sits in that wide band, inset clear of the curve */
+        /* as when this was the skills widget, the silver follows the panel's
+           round foot at one even distance: 273px tall gives the metal its full
+           231px, so its 165px bowl isn't scaled down and stays concentric with
+           the panel's 183px curve, 18px in at the sides, round the curve and
+           at the floor (the 6px bottom margin sets that floor gap). The pill
+           sits centred in the bowl: 100 + 62 pill + 111 = 273 */
+        .bl-sk.bl-resume { padding:100px 46px 111px; gap:0; margin-top:0; margin-bottom:6px; }
+        .bl-resume-link {
+          /* even 9px ring round the disc; the text side opens to half the
+             pill's height, so the curve and the copy start agree */
+          position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between;
+          gap:16px; width:100%; box-sizing:border-box; padding:9px 9px 9px 24px; border-radius:999px;
+          text-decoration:none; color:#121210;
+          background:rgba(255,255,255,0.46);
+          backdrop-filter:blur(10px) saturate(1.2); -webkit-backdrop-filter:blur(10px) saturate(1.2);
+          border:1px solid rgba(255,255,255,0.75);
+          box-shadow:0 6px 16px -10px rgba(0,0,0,0.35);
+          transition:background 200ms ease;
         }
-        .bl-item-ph {
-          height:148px; border-radius:3px; display:flex; align-items:flex-end;
-          padding:9px; box-shadow: 0 2px 6px rgba(0,0,0,0.16);
+        .bl-resume-link:hover { background:rgba(255,255,255,0.62); }
+        .bl-resume-link:focus-visible { outline:2px solid #121210; outline-offset:3px; }
+        .bl-resume-copy { display:flex; flex-direction:column; gap:4px; min-width:0; text-align:left; }
+        .bl-resume-title {
+          font-family:${t.serif}; font-size:17px; font-weight:500; line-height:1.15;
+          letter-spacing:0; color:#121210; white-space:nowrap;
         }
-        .bl-item-ph span { font-size:10.5px; color:rgba(255,255,255,0.7); }
-
-        .bl-item[data-sel="true"] { outline:1.5px solid #16181C; outline-offset:3px; }
-
-        .bl-ctx {
-          position:absolute; bottom:100%; left:0; margin-bottom:9px;
-          transform-origin: 0 100%;
-          display:flex; align-items:center; gap:3px; padding:4px;
-          background:#FFF; border:1px solid #E6E5E1; border-radius:9px;
-          box-shadow: 0 8px 20px -8px rgba(0,0,0,0.3); cursor:default;
-        }
-        .bl-ctx-swatch {
-          width:17px; height:17px; border-radius:4px; border:1px solid rgba(0,0,0,0.1);
-          cursor:pointer; padding:0;
-        }
-        .bl-ctx-swatch[data-on="true"] { outline:1.5px solid #16181C; outline-offset:1.5px; }
-        .bl-ctx-font, .bl-ctx-btn {
+        .bl-resume-sub { font-family:${t.sans}; font-size:10.5px; letter-spacing:0; color:rgba(18,18,16,0.55); }
+        .bl-resume-disc {
+          flex:0 0 auto; width:42px; height:42px; border-radius:50%;
           display:flex; align-items:center; justify-content:center;
-          min-width:26px; height:24px; padding:0 9px; border-radius:999px;
-          border:none; background:transparent; color:#4B4E54; cursor:pointer;
+          background:#121210; color:#f4f4f2;
+          transition:transform 220ms cubic-bezier(.22,.72,.24,1);
         }
-        .bl-ctx-font:hover, .bl-ctx-btn:hover { background:#F0EFEC; color:#16181C; }
-        .bl-ctx-font[data-on="true"] { background:#16181C; color:#FFF; }
-        .bl-ctx-url {
-          width:150px; height:24px; padding:0 8px; border-radius:6px;
-          border:1px solid #E6E5E1; outline:none;
-          font-family:${t.sans}; font-size:11.5px; color:#16181C;
+        .bl-resume-link:hover .bl-resume-disc { transform:translateY(2px); }
+
+        /* the skills, relocated into the brown square widget as a sleek
+           fill-in-the-blank: pick the position, the rest fills from it */
+        .bl-rail-sk { margin-top:auto; }
+        .bl-rail-sk .bl-sk {
+          position:relative; overflow:visible; isolation:isolate;
+          /* the card is a droplet traced from the serum reference (see
+             DROP_PATH): the box is transparent and the drawn drop behind the
+             content carries the lacquer. Its shape is near-round (1 : 1.01 in
+             the reference); the content sits in its body, nudged a little
+             left where the drop is fuller, 11px+ clear of the outline */
+          width:100%; aspect-ratio:1 / 1.05; box-sizing:border-box;
+          margin:0; padding:26px 32px 24px 24px; gap:0;
+          font-family:${t.sans}; /* the rail sits outside the font root */
+          display:flex; flex-direction:column; align-items:stretch; justify-content:center;
+          border:0; border-radius:0; background:none; box-shadow:none;
+        }
+        /* the drop: fills the card box; its shadow follows the outline */
+        .bl-rail-sk .bl-sk-drop {
+          position:absolute; inset:0; z-index:-1; width:100%; height:100%;
+          overflow:visible; pointer-events:none;
+          filter: drop-shadow(0 12px 12px rgba(0,0,0,0.42)) drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+        }
+        .bl-sk-drop { display:none; }
+        .bl-rail-sk .bl-sk-drop { display:block; }
+        .bl-rail-sk .bl-sk-metal, .bl-rail-sk .bl-sk-arcs { display:none; }
+        .bl-rail-sk .bl-sk-copy { flex:none; align-items:center; text-align:center; gap:10px; }
+        /* the three lights sit up at the drop's crown, close under its top
+           edge (the crown peaks ~60% across), apart from the content below */
+        .bl-rail-sk .bl-sk-head { justify-content:center; width:auto; }
+        .bl-rail-sk .bl-sk-copy { position:static; }
+        .bl-rail-sk .bl-sk-dots { position:absolute; top:14px; left:58%; transform:translateX(-50%); }
+        .bl-rail-sk .bl-sk-kicker { font-size:8.5px; letter-spacing:0; color:rgba(255,255,255,0.56); }
+        .bl-rail-sk .bl-sk-blank {
+          display:inline-flex; align-items:center; gap:7px; align-self:center; max-width:100%;
+          padding:0 2px 4px; background:none; border:none; cursor:pointer;
+          border-bottom:1.5px dashed rgba(255,255,255,0.5); transition:border-color 160ms ease;
+        }
+        .bl-rail-sk .bl-sk-blank:hover,
+        .bl-rail-sk .bl-sk-blank[aria-expanded="true"] { border-bottom-color:rgba(255,255,255,0.9); }
+        .bl-rail-sk .bl-sk-title { font-size:16px; color:#fff; letter-spacing:0; line-height:1.1; text-align:center; }
+        .bl-rail-sk .bl-sk-caret { flex:0 0 auto; color:rgba(255,255,255,0.72); transition:transform 200ms ease; }
+        .bl-rail-sk .bl-sk-blank[aria-expanded="true"] .bl-sk-caret { transform:rotate(180deg); }
+        /* the tools tray follows the title directly, no gap held open */
+        .bl-rail-sk .bl-sk-spec {
+          display:flex; flex-direction:column; align-self:center;
+          width:156px; margin:3px 0 0; padding:0; border:0; border-radius:0;
+          background:none; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none;
+        }
+        .bl-rail-sk .bl-sk-spec dd { margin:0; }
+        /* the tools: a glass capsule under the title, one logo disc per tool */
+        /* no tray: the glass discs sit straight on the brown, names under them */
+        .bl-rail-sk .bl-sk-tools {
+          position:relative; display:block; padding:4px 9px 0; border:0; border-radius:0;
+          background:none; box-shadow:none;
+        }
+        .bl-rail-sk .bl-sk-tools dt {
+          position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
+        }
+        .bl-rail-sk .bl-sk-tools ul {
+          margin:0; padding:0; list-style:none;
+          display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:2px;
+        }
+        .bl-rail-sk .bl-sk-tools li {
+          display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0;
+          animation: bl-readout-in 320ms calc(80ms + var(--i) * 50ms) ease both;
+        }
+        .bl-rail-sk .bl-sk-tool-mark {
+          /* a bead of glass on the lacquer: clear, lit along its upper rim,
+             a little brighter where light gathers at the top, shadowed below */
+          display:grid; place-items:center; width:30px; height:30px; border-radius:50%;
+          background:
+            radial-gradient(70% 45% at 50% 12%, rgba(255,255,255,0.32), rgba(255,255,255,0) 100%),
+            linear-gradient(160deg, rgba(255,255,255,0.2), rgba(255,255,255,0.05) 55%, rgba(255,255,255,0.12));
+          backdrop-filter:blur(6px) saturate(1.3); -webkit-backdrop-filter:blur(6px) saturate(1.3);
+          color:#fff;
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.5),
+            inset 0 0 0 1px rgba(255,255,255,0.16),
+            inset 0 -2px 3px rgba(0,0,0,0.22),
+            0 4px 10px -4px rgba(0,0,0,0.55);
+        }
+        .bl-rail-sk .bl-sk-tool-mark svg { width:18px; height:18px; display:block; }
+        .bl-rail-sk .bl-sk-tool-mark svg.lucide { width:15px; height:15px; }
+        .bl-rail-sk .bl-sk-tool-name {
+          /* never cut: a long name wraps onto a second line instead */
+          max-width:100%; font-size:9px; font-weight:500; line-height:1.15; letter-spacing:0;
+          color:rgba(255,255,255,0.82); text-align:center;
+          white-space:normal; text-wrap:balance;
+        }
+        /* the heading row: kicker left, three engraved lights right. Each dot
+           is a dark cut in the metal with a gold lamp sat a hair above its
+           floor, glowing up through it, the same as the entry key's lights */
+        .bl-sk-head { display:flex; align-items:center; justify-content:flex-start; gap:7px; width:100%; }
+        /* drawn exactly as the key's lights (same units, same 0.82px scale):
+           a dark cut, and a flat gold lamp half a unit above its floor */
+        .bl-sk-dots { flex:0 0 auto; display:block; width:20px; height:6.6px; overflow:visible; }
+        .bl-sk-dot-cut { fill:rgba(0,0,0,.6); }
+        .bl-sk-dot-light {
+          fill:#E8CF62;
+          filter:drop-shadow(0 0 1.6px rgba(232,207,98,.9));
+          opacity:0; /* off: only the cuts show, as in the key's blink */
+          transition:opacity 140ms ease;
+        }
+        /* the lamps come on when the mouse (or keyboard focus) enters the card */
+        .bl-sk:hover .bl-sk-dot-light,
+        .bl-sk:focus-within .bl-sk-dot-light { opacity:1; }
+        .bl-sk-dots g:nth-child(2) .bl-sk-dot-light { transition-delay:70ms; }
+        .bl-sk-dots g:nth-child(3) .bl-sk-dot-light { transition-delay:140ms; }
+        /* the options rise from the blank, escaping the card upward */
+        .bl-rail-sk .bl-sk-menu {
+          left:12px; right:12px; width:auto; top:auto; bottom:calc(100% - 56px);
+          max-height:300px; overflow:auto;
+          transform:translateY(8px) scale(0.97);
+        }
+        .bl-rail-sk .bl-sk-menu[data-open="true"] { transform:translateY(0) scale(1); }
+        .bl-rail[data-collapsed="true"] .bl-rail-sk { display:none; }
+
+        /* skills: the pill's silver foot. A sheet of liquid metal fills the
+           round bottom of the pill, two fine arcs ride over it, and a round
+           button and a black capsule sit on top, after the reference */
+        .bl-sk {
+          position:relative; margin-top:44px; padding:100px 22px 74px;
+          display:flex; flex-direction:column; align-items:center; gap:22px;
+          isolation:isolate;
+        }
+        .bl-sk-arcs, .bl-sk-arcs::before {
+          position:absolute; left:-30%; right:-30%; top:0; height:180px; pointer-events:none;
+          border-radius:50% 50% 0 0 / 170px 170px 0 0; border-top:1px solid rgba(255,255,255,0.16);
+        }
+        .bl-sk-arcs::before { content:""; left:4%; right:4%; top:14px; border-top-color:rgba(255,255,255,0.1); }
+        .bl-sk-metal {
+          /* inset a little on every side so it floats, with room below for
+             its shadow; the bottom radius stays concentric with the pill */
+          position:absolute; left:10px; right:10px; top:30px; bottom:12px; z-index:-1; overflow:hidden;
+          border-radius:50% 50% 165px 165px / 66px 66px 165px 165px;
+          background:
+            radial-gradient(60% 40% at 30% 28%, rgba(255,255,255,0.95), rgba(255,255,255,0) 70%),
+            radial-gradient(40% 30% at 82% 62%, rgba(255,255,255,0.8), rgba(255,255,255,0) 70%),
+            radial-gradient(34% 26% at 8% 58%, rgba(112,140,168,0.55), rgba(112,140,168,0) 72%),
+            radial-gradient(30% 24% at 92% 30%, rgba(176,150,112,0.5), rgba(176,150,112,0) 72%),
+            radial-gradient(50% 30% at 60% 92%, rgba(96,122,150,0.45), rgba(96,122,150,0) 72%),
+            linear-gradient(170deg, #e9e9e7 0%, #b9b9b6 34%, #e2e2df 56%, #9d9d9a 78%, #cfcfcc 100%);
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.9),
+            inset 0 -22px 44px rgba(40,40,40,0.3),
+            /* kept inside the 10–12px margin so no edge of the pill clips it */
+            0 6px 10px -4px rgba(0,0,0,0.5),
+            0 2px 4px -1px rgba(0,0,0,0.28);
+        }
+        /* a slow highlight that drifts across the metal */
+        .bl-sk-sheen {
+          position:absolute; inset:-40%;
+          background:
+            radial-gradient(22% 16% at 50% 50%, rgba(255,255,255,0.75), rgba(255,255,255,0) 70%),
+            radial-gradient(18% 12% at 30% 64%, rgba(70,70,70,0.22), rgba(70,70,70,0) 70%);
+          filter: blur(6px);
+          animation: bl-sk-drift 14s ease-in-out infinite alternate;
+        }
+        @keyframes bl-sk-drift {
+          from { transform: translate(-14%, -6%) rotate(-6deg); }
+          to { transform: translate(12%, 8%) rotate(8deg); }
         }
 
-        .bl-ink { position:absolute; overflow:visible; pointer-events:none; }
-        .bl-ctx-ink {
-          position:absolute; bottom:auto; margin:0;
-          transform-origin: 0 0; pointer-events:auto;
-          translate: 0 -44px;
+        .bl-sk-copy {
+          display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
+          width:100%;
         }
-        .bl-ink-wrap { position:absolute; inset:0; pointer-events:none; }
-        .bl-ink-wrap path { pointer-events:stroke; cursor:grab; }
-        .bl-ink-wrap[data-sel="true"] path { filter: drop-shadow(0 0 3px rgba(22,24,28,0.35)); }
-
-        .bl-warn {
-          font-family:${t.sans}; font-size:11.5px; color:#A4534A;
-          background:#FBEEEC; border-radius:999px; padding:4px 10px;
+        .bl-sk-kicker {
+          display:flex; align-items:center; gap:8px;
+          font-size:9.5px; font-weight:500; letter-spacing:0; text-transform:uppercase;
+          color:rgba(18,18,16,0.62);
         }
-
-        .bl-fly-swatch[data-on="true"] { outline:1.5px solid #16181C; outline-offset:2px; }
-
-        /* side rail */
-        .bl-rail-tools {
-          position:absolute; left:32px; top:50%; transform:translateY(-50%); z-index:6;
-          display:flex; flex-direction:column; gap:3px; padding:5px;
-          background:#FFF; border:1px solid #E6E5E1; border-radius:999px;
-          box-shadow: 0 10px 26px -12px rgba(0,0,0,0.34);
+        .bl-sk-count {
+          padding:2px 7px; border-radius:99px; background:rgba(18,18,16,0.82); color:#f4f4f2;
+          font-size:9px; letter-spacing:0; font-variant-numeric:tabular-nums;
         }
-        .bl-tool-wrap { position:relative; display:flex; }
-        .bl-tool {
-          display:flex; align-items:center; justify-content:center;
-          width:34px; height:34px; border-radius:999px;
-          border:none; background:transparent; color:#5A5D63; cursor:pointer;
-          transition: background 140ms ease, color 140ms ease;
+        .bl-sk-title {
+          margin:0; font-size:26.5px; font-weight:500; line-height:1.05; letter-spacing:0;
+          color:#0e0e0d; animation: bl-readout-in 320ms ease both;
         }
-        .bl-tool:hover { background:#F2F1EE; color:#16181C; }
-        .bl-tool[data-on="true"] { background:#16181C; color:#FFF; }
-
-        .bl-flyout {
-          position:absolute; left:calc(100% + 8px); top:50%; transform:translateY(-50%);
-          display:flex; gap:4px; padding:6px;
-          background:#FFF; border:1px solid #E6E5E1; border-radius:10px;
-          box-shadow: 0 10px 26px -12px rgba(0,0,0,0.34);
+        /* the spec: a slim pane of frosted glass, rounded like the capsule below */
+        .bl-sk-spec {
+          margin:0; width:min(100%, 277px); padding:2px 13px; border-radius:20px;
+          background:rgba(255,255,255,0.42);
+          backdrop-filter:blur(10px) saturate(1.2); -webkit-backdrop-filter:blur(10px) saturate(1.2);
+          border:1px solid rgba(255,255,255,0.7);
+          box-shadow: 0 4px 12px -8px rgba(0,0,0,0.3);
+          text-align:left; animation: bl-readout-in 320ms 60ms ease both;
         }
-        .bl-fly-swatch {
-          width:24px; height:24px; border-radius:5px; cursor:pointer; padding:0;
-          border:1px solid rgba(0,0,0,0.08);
-          transition: transform 140ms ease;
+        .bl-sk-spec div { display:grid; grid-template-columns:42px 1fr; gap:9px; align-items:baseline; padding:8px 0; }
+        .bl-sk-spec div + div { border-top:1px solid rgba(18,18,16,0.08); }
+        .bl-sk-spec dt {
+          font-size:9px; font-weight:500; letter-spacing:0; text-transform:uppercase;
+          color:rgba(18,18,16,0.45);
         }
-        .bl-fly-swatch:hover { transform: translateY(-2px); }
-        .bl-flyout-text { flex-direction:column; align-items:flex-start; width:132px; }
-        .bl-flyout-text button {
-          width:100%; text-align:left; padding:6px 9px; border-radius:7px;
-          border:none; background:transparent; color:#16181C; cursor:pointer;
-        }
-        .bl-flyout-text button:hover { background:#F2F1EE; }
-
-        /* leave a note */
-        .bl-leave {
-          position:absolute; right:36px; top:50%; z-index:6;
-          width:208px; padding:14px 14px 13px;
-          transform: translateY(-50%) rotate(-1.4deg);
-          font-family:${t.sans};
-          box-shadow: 0 14px 28px -12px rgba(0,0,0,0.42), 0 2px 4px rgba(0,0,0,0.14);
-        }
-        .bl-leave-title {
-          font-family:${t.serif}; font-size:16px; font-weight:500; letter-spacing:-0.015em; color:#16181C; margin-bottom:9px;
-        }
-        .bl-leave textarea {
-          display:block; width:100%; height:84px; box-sizing:border-box; resize:none;
-          padding:8px 9px; margin-bottom:7px; outline:none;
-          border:1px solid rgba(0,0,0,0.14); border-radius:4px;
-          background:rgba(255,255,255,0.5);
-          font-family:${t.sans}; font-size:12.5px; line-height:1.45; color:#26282C;
-        }
-        .bl-leave input {
-          display:block; width:100%; height:30px; box-sizing:border-box;
-          padding:0 9px; margin-bottom:9px; outline:none;
-          border:1px solid rgba(0,0,0,0.14); border-radius:4px;
-          background:rgba(255,255,255,0.5);
-          font-family:${t.sans}; font-size:12.5px; color:#26282C;
-        }
-        .bl-leave textarea::placeholder, .bl-leave input::placeholder { color:rgba(0,0,0,0.34); }
-        .bl-leave textarea:focus, .bl-leave input:focus { border-color:rgba(0,0,0,0.34); }
-
-        .bl-leave-colors { display:flex; gap:5px; margin-bottom:11px; }
-        .bl-leave-colors button {
-          width:18px; height:18px; border-radius:4px; cursor:pointer; padding:0;
-          border:1px solid rgba(0,0,0,0.12);
-        }
-        .bl-leave-colors button[data-on="true"] { outline:1.5px solid #16181C; outline-offset:1.5px; }
-
-        .bl-leave-btn {
-          display:flex; align-items:center; justify-content:center;
-          width:100%; height:34px; border:none; border-radius:999px;
-          background:#16181C; color:#FFF; font-family:${t.sans}; font-size:12.5px;
-          cursor:pointer; transition: background 140ms ease;
-        }
-        .bl-leave-btn:hover:not(:disabled) { background:#2C2F35; }
-        .bl-leave-btn:disabled { background:rgba(0,0,0,0.22); cursor:default; }
-
-        .bl-board-empty {
-          position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-          font-family:${t.sans}; font-size:13.5px; color:#A9ACB2; pointer-events:none;
-        }
-        .bl-board-hint {
-          position:absolute; left:50%; bottom:16px; transform:translateX(-50%);
-          font-family:${t.sans}; font-size:11px; color:#9A9DA3;
-          background:rgba(250,250,248,0.92); padding:5px 11px; border-radius:6px;
-          pointer-events:none; white-space:nowrap;
+        .bl-sk-spec dd {
+          margin:0; font-size:12.5px; line-height:1.3; color:#141413;
+          white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
         }
 
-        @media (max-width: 900px) {
-          .bl-rail-tools { left:14px; }
-          .bl-leave { display:none; }
-          .bl-board-hint { display:none; }
+        .bl-sk-controls {
+          display:flex; align-items:center; gap:6px; padding:5px; border-radius:999px;
+          background:rgba(255,255,255,0.32);
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), 0 10px 24px -14px rgba(0,0,0,0.5);
+          backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+        }
+        .bl-sk-next {
+          display:grid; place-items:center; width:50px; height:50px; border-radius:50%;
+          border:0; cursor:pointer; color:#121210;
+          background:linear-gradient(160deg, #fbfbfa, #e4e4e1);
+          box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(0,0,0,0.18);
+          transition: transform 260ms cubic-bezier(.2,.8,.3,1);
+        }
+        .bl-sk-next:hover { transform:translateX(2px); }
+        .bl-sk-pick {
+          display:inline-flex; align-items:center; justify-content:center; gap:8px;
+          height:50px; min-width:187px; padding:0 24px; border-radius:999px; cursor:pointer;
+          border:1.5px solid rgba(255,255,255,0.85); background:#0c0c0b; color:#f4f4f2;
+          font-size:12px; font-weight:500; letter-spacing:0; text-transform:uppercase;
+          white-space:nowrap; outline:none;
+        }
+        .bl-sk-pick svg { transition: transform 260ms cubic-bezier(.2,.8,.3,1); }
+        .bl-sk-pick[aria-expanded="true"] svg { transform:rotate(180deg); }
+        .bl-sk-pick:focus-visible, .bl-sk-next:focus-visible { box-shadow:0 0 0 2px #0c0c0b, 0 0 0 4px rgba(255,255,255,0.8); }
+
+        /* the list rises from the capsule over the metal, in the same black */
+        .bl-sk-menu {
+          position:absolute; left:50%; bottom:142px; z-index:5; width:220px;
+          margin:0; padding:5px; list-style:none; display:flex; flex-direction:column; gap:2px;
+          border-radius:22px; background:rgba(12,12,11,0.92);
+          backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+          box-shadow: 0 18px 40px -16px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.1);
+          transform-origin: 50% 100%;
+          opacity:0; transform:translate(-50%, 8px) scale(0.97); pointer-events:none; visibility:hidden;
+          transition: opacity 180ms ease, transform 260ms cubic-bezier(.2,.8,.3,1), visibility 0s 260ms;
+        }
+        .bl-sk-menu[data-open="true"] {
+          opacity:1; transform:translate(-50%, 0); pointer-events:auto; visibility:visible;
+          transition: opacity 180ms ease, transform 260ms cubic-bezier(.2,.8,.3,1), visibility 0s;
+        }
+        .bl-sk-menu li {
+          display:flex; align-items:center; justify-content:center; height:34px; border-radius:999px;
+          cursor:pointer; font-size:10.5px; font-weight:500; letter-spacing:0; text-transform:uppercase;
+          color:rgba(244,244,242,0.62); transition: background 140ms ease, color 140ms ease;
+        }
+        .bl-sk-menu li[data-hi="true"] { background:rgba(255,255,255,0.08); color:#f4f4f2; }
+        .bl-sk-menu li[aria-selected="true"] { background:#f4f4f2; color:#0c0c0b; }
+
+        @media (prefers-reduced-motion: reduce) {
+          .bl-sk-sheen { animation:none; }
+          .bl-sk-menu, .bl-sk-menu[data-open="true"] { transition:none; }
+          .bl-tm-card, .bl-sk-title, .bl-sk-spec, .bl-rail-sk .bl-sk-tools li { animation:none; }
         }
 
         .bl-card:focus-visible, .bl-hex-btn:focus-visible, .bl-seg button:focus-visible,
@@ -5012,6 +7389,25 @@ function Dashboard() {
           width:min(300px, calc(100% - 28px)); aspect-ratio:1;
           transform:translateX(-50%);
           pointer-events:none;
+          transition: transform 480ms cubic-bezier(.22,.72,.24,1);
+        }
+        /* folded: only the round button shows, resting low at the foot of the
+           screen; the petals and their glass are tucked away behind it */
+        .bl-flower[data-bloom="false"] { transform:translate(-50%, calc(50% - 36px)); }
+        .bl-flower-glass {
+          transform-origin:50% 50%;
+          transition: opacity 260ms ease, transform 480ms cubic-bezier(.22,.72,.24,1);
+        }
+        .bl-flower[data-bloom="false"] .bl-flower-glass { opacity:0; transform:scale(0.3); }
+        .bl-flower-petal {
+          transition: scale 420ms cubic-bezier(.3,1.4,.5,1), opacity 220ms ease;
+          transition-delay: calc(var(--i, 0) * 30ms);
+        }
+        .bl-flower[data-bloom="false"] .bl-flower-petal {
+          scale:0.2; opacity:0; pointer-events:none; transition-delay:0ms;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .bl-flower, .bl-flower-glass, .bl-flower-petal { transition:none; }
         }
         .bl-flower-glass {
           position:absolute; inset:0;
@@ -5062,8 +7458,15 @@ function Dashboard() {
           width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:999px;
           background:rgba(255,255,255,0.62); color:#1c1c1c; z-index:2;
           backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+          transition: background 260ms ease, color 260ms ease, box-shadow 260ms ease;
         }
-        .bl-flower-hub svg { display:block; }
+        /* folded, the button is a dark glass drop so it reads on any page */
+        .bl-flower[data-bloom="false"] .bl-flower-hub {
+          background:rgba(16,16,14,0.82); color:#fff;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 10px 24px -10px rgba(0,0,0,0.7);
+        }
+        .bl-flower-hub svg { display:block; transition: transform 380ms cubic-bezier(.22,.72,.24,1); }
+        .bl-flower[data-bloom="true"] .bl-flower-hub svg { transform:rotate(45deg); }
         .bl-dock { position:relative; z-index:20; flex-shrink:0; order:2; }
         .bl-dock-bar {
           position:relative; z-index:2; display:flex; align-items:center; gap:10px;
@@ -5089,12 +7492,12 @@ function Dashboard() {
           border:none; background:transparent; cursor:pointer; text-align:left;
         }
         .bl-dock-mid span {
-          font-family:${t.sans}; font-size:9.5px; letter-spacing:0.18em;
+          font-family:${t.sans}; font-size:9.5px; letter-spacing:0;
           text-transform:uppercase; color:${t.fg4};
         }
         .bl-dock-mid strong {
           font-family:${t.sans}; font-size:15px; font-weight:400;
-          letter-spacing:-0.02em; color:${t.fg};
+          letter-spacing:0; color:${t.fg};
         }
 
         .bl-dock-right { display:flex; gap:8px; flex-shrink:0; }
@@ -5181,11 +7584,11 @@ function Dashboard() {
         }
         .bl-dial-name {
           font-family:${t.sans}; font-size:22px; font-weight:400;
-          letter-spacing:-0.03em; color:${t.fg};
+          letter-spacing:0; color:${t.fg};
         }
         .bl-dial-role {
           font-family:${t.sans}; font-size:10px;
-          letter-spacing:0.16em; text-transform:uppercase; color:${t.fg3};
+          letter-spacing:0; text-transform:uppercase; color:${t.fg3};
         }
 
         /* the ring: a hub at the centre, seven glyphs orbiting it */
@@ -5249,12 +7652,16 @@ function Dashboard() {
           .bl-profile-video {
             width:min(100% - 40px, 300px); aspect-ratio:1/1; margin:22px auto 0;
           }
-          .bl-profile-close { top:14px; right:14px; background:rgba(0,0,0,0.6); }
+          .bl-profile-close { top:14px; right:14px; background:var(--bl-join); transform:none; }
           .bl-profile-inner { padding:14px 22px 34px; max-width:760px; margin:0 auto; }
           .bl-profile-note { max-width:32ch; }
-          .bl-radar { max-width:340px; margin:6px auto 4px; }
+          .bl-radar { max-width:340px; margin:-22px auto 4px; }
           .bl-readout { max-width:52ch; }
-          .bl-cv { max-width:52ch; margin-left:auto; margin-right:auto; }
+          .bl-tm { max-width:52ch; margin-left:auto; margin-right:auto; }
+          .bl-pr[data-variant="pill"] { max-width:420px; margin-left:auto; margin-right:auto; }
+          .bl-sk { max-width:520px; margin:36px auto 18px; padding-bottom:46px; }
+          .bl-sk-metal { border-radius:50% 50% 32px 32px / 56px 56px 32px 32px; }
+          .bl-sk-arcs { left:-10%; right:-10%; }
         }
 
         /* tablet: two columns, so the page isn't a long single stack */
@@ -5266,14 +7673,14 @@ function Dashboard() {
           .bl-profile-head { grid-column:1 / -1; }
           .bl-radar { grid-column:1 / -1; justify-self:center; }
           .bl-profile-note { grid-column:1 / -1; }
-          .bl-cv { grid-column:1 / -1; justify-self:center; width:min(100%, 52ch); margin-top:24px; }
+          .bl-tm { grid-column:1 / -1; justify-self:center; width:min(100%, 52ch); margin-top:24px; }
+          .bl-pr[data-variant="pill"] { grid-column:1 / -1; justify-self:center; width:min(100%, 420px); margin-top:24px; }
         }
 
         @media (max-width: 760px) {
           .bl-profile-video { width:min(100% - 40px, 240px); }
           .bl-profile-inner { padding:12px 18px 30px; }
           .bl-radar { max-width:300px; }
-          .bl-cv-band { padding:8px 0; }
         }
 
         @media (max-width: 1080px) {
@@ -5314,20 +7721,27 @@ function Dashboard() {
           }
           .bl-profile[data-open="false"] { transform:none; margin-right:0; opacity:1; }
           .bl-profile-join { display:none; }
-          .bl-profile-close { top:14px; right:14px; background:rgba(0,0,0,0.6); box-shadow:none; }
+          .bl-profile-close { top:14px; right:14px; background:var(--bl-join); box-shadow:none; transform:none; }
           .bl-profile-inner { padding:10px 18px 24px; }
-          .bl-board { inset:0; border-radius:0; }
-          .bl-leave, .bl-board-hint { display:none; }
-          .bl-rail-tools { left:14px; }
 
           .bl-topbar { height:62px; padding:0 10px 0 16px; }
           .bl-search { max-width:none; flex:1; height:38px; }
           .bl-range-btn { display:none; }
-          .bl-scroll { padding-bottom: 280px; }
+          .bl-range-btn.bl-top-contact { display:flex; height:40px; }
+          .bl-top-contact .bl-range-disc { width:32px; height:32px; }
+          /* room for the folded flower button at the foot */
+          .bl-scroll { padding-bottom: 96px; }
           .bl-band, .bl-empty { padding-left:16px; padding-right:16px; }
           .bl-band-head { padding-top:22px; padding-bottom:18px; }
           .bl-me { padding:10px; }
-          .bl-main[data-view="about"] .bl-me { padding-top:76px; }
+          .bl-main[data-view="about"] .bl-me { padding-top:10px; }
+          /* About: the room for the button is part of the yellow page */
+          .bl-main[data-view="about"] .bl-scroll { padding-bottom:0; }
+          .bl-main[data-view="about"] .bl-me { padding-bottom:92px; }
+          /* tall screens: the achievements keep their own height instead of
+             stretching to fill the page, and the footer follows right after */
+          .bl-ach, .bl-ach-sheet { flex:none; }
+          .bl-me-foot { margin-top:14px; }
           .bl-me-foot-link { width:56px; }
         }
 
@@ -5382,19 +7796,29 @@ function Dashboard() {
           {/* rail */}
           <aside className="bl-rail" data-collapsed={railCollapsed ? "true" : "false"}>
             <div className="bl-brand">
-              <span
+              <img
+                src="/headshot.jpg"
+                alt=""
+                width={26}
+                height={26}
                 style={{
                   width: 26,
                   height: 26,
                   borderRadius: 999,
-                  background:
-                    "linear-gradient(150deg, #6D8A93 0%, #1A1D22 90%)",
+                  objectFit: "cover",
                   flexShrink: 0,
+                  boxShadow: "0 0 0 1px rgba(255,255,255,0.14)",
                 }}
               />
               <span
                 className="bl-brand-name"
-                style={{ fontFamily: t.serif, fontSize: 15, fontWeight: 500, letterSpacing: "-0.01em", color: t.fg }}
+                /* the dot font of the headline mark and the pill's titles */
+                style={{
+                  /* 17px with a touch of tightening is the largest that keeps
+                     the right margin (20px) at least the left one (18px) */
+                  fontFamily: `"Doto", ${t.sans}`, fontSize: 17, fontWeight: 700, letterSpacing: 0,
+                  wordSpacing: "-0.18em", textTransform: "uppercase", whiteSpace: "nowrap", color: t.fg,
+                }}
               >
                 Deeksha Satapathy
               </span>
@@ -5444,7 +7868,11 @@ function Dashboard() {
                               <span className="bl-hex-disc">
                                 <Glyph name={item.glyph} size={27} />
                               </span>
-                              <span className="bl-hex-name">{item.label}</span>
+                              <span className="bl-hex-name">
+                                {item.label.split("\n").flatMap((part, idx) =>
+                                  idx === 0 ? [part] : [<br key={idx} />, part]
+                                )}
+                              </span>
                             </button>
                           );
                         })}
@@ -5455,15 +7883,9 @@ function Dashboard() {
               })}
             </div>
 
-            <button
-              className="bl-rail-compact"
-              onClick={() => setBoard(true)}
-              aria-label="Open the ideation board"
-            >
-              <StickyNote size={17} strokeWidth={1.5} />
-            </button>
-
-            <BoardCard bar={short} onOpen={() => setBoard(true)} />
+            <div className="bl-rail-sk">
+              <SkillPicker />
+            </div>
 
           </aside>
 
@@ -5478,7 +7900,7 @@ function Dashboard() {
                   )}
                 </div>
                 <div className="bl-dial-name">Deeksha Satapathy</div>
-                <div className="bl-dial-role">Designer, Cuttack</div>
+                <div className="bl-dial-role">Designer, India</div>
               </div>
 
               <div className="bl-ring">
@@ -5546,12 +7968,6 @@ function Dashboard() {
               </div>
 
               <div className="bl-dial-foot">
-                <BoardCard
-                  bar
-                  onOpen={() =>
-                    leaveDial(() => setBoard(true))
-                  }
-                />
                 <button
                   className="bl-dial-chip"
                   onClick={() => leaveDial(() => setProfile(true))}
@@ -5563,7 +7979,12 @@ function Dashboard() {
           )}
 
           {narrow && !open && !article && (
-            <nav className="bl-flower" aria-label="Sections">
+            <nav
+              className="bl-flower"
+              aria-label="Sections"
+              ref={flowerRef}
+              data-bloom={bloom ? "true" : "false"}
+            >
               <span className="bl-flower-glass" aria-hidden="true" />
               {nav.flatMap((g) => g.items).map((item, i) => {
                 const angle = ((-90 + i * 60) * Math.PI) / 180;
@@ -5578,10 +7999,14 @@ function Dashboard() {
                     className="bl-flower-petal"
                     data-on={on ? "true" : "false"}
                     aria-current={on ? "page" : undefined}
+                    tabIndex={bloom ? undefined : -1}
+                    aria-hidden={bloom ? undefined : true}
                     style={{
                       transform: `translate(${Math.cos(angle) * orbit}px, ${Math.sin(angle) * orbit}px)`,
+                      "--i": i,
                     }}
                     onClick={() => {
+                      setBloom(false);
                       setOpen(null);
                       setArticle(null);
                       setProfile(false);
@@ -5602,13 +8027,9 @@ function Dashboard() {
               <button
                 type="button"
                 className="bl-flower-hub"
-                aria-label="About me"
-                onClick={() => {
-                  setOpen(null);
-                  setArticle(null);
-                  setProfile(false);
-                  setView("about");
-                }}
+                aria-label={bloom ? "Close menu" : "Open menu"}
+                aria-expanded={bloom}
+                onClick={() => setBloom((b) => !b)}
               >
                 <Plus size={22} strokeWidth={1.6} />
               </button>
@@ -5623,29 +8044,16 @@ function Dashboard() {
             data-cards-condensed={open || profile ? "true" : "false"}
           >
             <div className="bl-topbar">
-              <div className="bl-search">
-                <Search size={14} strokeWidth={1.6} color={t.fg3} />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search work"
-                />
-                {query && (
-                  <button
-                    onClick={() => setQuery("")}
-                    style={{
-                      background: "transparent",
-                      border: "none",
-                      cursor: "pointer",
-                      padding: 0,
-                      display: "flex",
-                    }}
-                    aria-label="Clear search"
-                  >
-                    <X size={13} strokeWidth={1.6} color={t.fg3} />
-                  </button>
-                )}
-              </div>
+              {/* contact, where the place and time used to sit */}
+              <ContactButton
+                className="bl-top-contact"
+                onClick={() => {
+                  setOpen(null);
+                  setArticle(null);
+                  setProfile(false);
+                  setView("about");
+                }}
+              />
               <button
                 className="bl-range-btn"
                 style={{ marginLeft: "auto" }}
@@ -5707,10 +8115,12 @@ function Dashboard() {
                     fontFamily: t.serif,
                     fontSize: "clamp(28px, 4vw, 40px)",
                     fontWeight: 400,
-                    lineHeight: 1.04,
+                    lineHeight: 1.23,
                     color: t.fg,
                     margin: 0,
-                    letterSpacing: "-0.035em",
+                    letterSpacing: 0,
+                    maxWidth: "38ch",
+                    textWrap: "balance",
                   }}
                 >
                   {heading[0]}
@@ -5732,39 +8142,6 @@ function Dashboard() {
 
               {view === "work" && (
                 <>
-                  <div className="bl-band bl-band-filters">
-                    <div className="bl-seg">
-                      <span className="bl-seg-goo" aria-hidden="true">
-                        <span
-                          className="bl-seg-thumb"
-                          style={{
-                            left: `calc(3px + (100% - 6px) * ${sorts.findIndex(
-                              (x) => x.id === sort
-                            )} / ${sorts.length})`,
-                            right: `calc(3px + (100% - 6px) * ${
-                              sorts.length - 1 - sorts.findIndex((x) => x.id === sort)
-                            } / ${sorts.length})`,
-                          }}
-                        />
-                      </span>
-                      {sorts.map((x) => (
-                        <button
-                          key={x.id}
-                          data-on={sort === x.id ? "true" : "false"}
-                          onClick={() => setSort(x.id)}
-                        >
-                          {x.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <span className="bl-band-count">
-                      {filter === "all"
-                        ? `${projects.length} projects`
-                        : `${visible.length} of ${projects.length}`}
-                    </span>
-                  </div>
-
                   {visible.length > 0 ? (
                     <div className="bl-grid">
                       {visible.map((p) => (
@@ -5807,23 +8184,48 @@ function Dashboard() {
                 <WritingView
                   onOpen={(piece) => {
                     setProfile(false);
+                    const study = piece.caseStudy && projects.find((p) => p.id === piece.caseStudy);
+                    if (study) { setOpen(study); return; }
                     setArticle(piece);
                   }}
                 />
               )}
-              {view === "about" && <AboutView />}
+              {view === "about" && <AboutView onReachEnd={() => { if (!narrow) setProfile(true); }} />}
             </div>
 
-            {open && <CaseStudy
+            {open && open.layout === "article" && (
+              <CaseArticle
+                key={open.id}
+                project={open}
+                onOpen={setOpen}
+                onClose={() => setOpen(null)}
+                onContact={() => {
+                  setOpen(null);
+                  setArticle(null);
+                  setProfile(false);
+                  setView("about");
+                }}
+              />
+            )}
+            {open && open.layout !== "article" && <CaseStudy
               key={open.id}
               project={open}
               onClose={() => setOpen(null)}
               onOpen={setOpen}
               relatedStudies={relatedCaseStudies(open)}
+              onContact={() => {
+                setOpen(null);
+                setArticle(null);
+                setProfile(false);
+                setView("about");
+              }}
               renderActions={(backRef) => <CaseStudyActions
                 backRef={backRef}
                 onBack={() => setOpen(null)}
-                onContact={() => {
+              />}
+              renderContact={() => <ContactButton
+                className="cs-visual-contact"
+                onClick={() => {
                   setOpen(null);
                   setArticle(null);
                   setProfile(false);
@@ -5844,15 +8246,7 @@ function Dashboard() {
           </main>
 
           <ProfilePanel open={profile} onClose={() => setProfile(false)} paused={!!open} />
-
-          <Board
-            open={board}
-            onClose={() => setBoard(false)}
-            notes={notes}
-            setNotes={setNotes}
-            mine={mine}
-            setMine={setMine}
-          />
+          <HowIWork open={howOpen} onClose={() => setHowOpen(false)} />
       </div>
     </>
   );
@@ -5864,8 +8258,41 @@ function Dashboard() {
    The front door is the live 3D garden from src/stillworld.
 ---------------------------------------------------------------- */
 
+/* the How I work page, opened from "shipped product" on the Tools page.
+   TEXT TO COME: replace the placeholder paragraph with your own copy */
+function HowIWork({ open, onClose }) {
+  const closeRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    closeRef.current?.focus();
+    const esc = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="bl-how" role="dialog" aria-modal="true" aria-labelledby="bl-how-title"
+      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <article className="bl-how-sheet">
+        <button type="button" className="bl-how-close" ref={closeRef} onClick={onClose} aria-label="Close How I work">
+          <X size={18} strokeWidth={1.8} />
+        </button>
+        <h2 className="bl-how-title" id="bl-how-title">How I work</h2>
+        <div className="bl-how-body">
+          <p className="bl-how-placeholder">
+            Your “How I work” text goes here. Send it over and it replaces this paragraph.
+          </p>
+        </div>
+      </article>
+    </div>
+  );
+}
+
 export default function PortfolioDashboard() {
   const [entered, setEntered] = useState(false);
+  // TEMPORARY: the studio shows in light mode for a look; add ?dark to the
+  // address to see the dark version. Set this back to `.has("light")` to undo.
+  const [lightPreview] = useState(() => !new URLSearchParams(window.location.search).has("dark"));
 
   useEffect(() => {
     if (!entered) return;
@@ -5878,11 +8305,101 @@ export default function PortfolioDashboard() {
 
   if (entered) {
     return (
-      <div className="bl-site">
+      <div className="bl-site" data-theme={lightPreview ? "light" : undefined}>
+        {/* these live here too: the intro's stylesheet isn't on the page once you've entered */}
+        <style>{`
+          .bl-site { position:relative; height:100vh; height:100dvh; overflow:hidden; background:#06070A; }
+          /* light preview (open the site with ?light in the address bar): the
+             same layout on warm paper, with dark ink for the text */
+          .bl-site[data-theme="light"] {
+            --bl-shell:#e7e5e0; --bl-rail:#f5f4f0; --bl-card:#f5f4f0; --bl-card-up:#ffffff;
+            --bl-line:rgba(18,18,16,0.08); --bl-line-up:rgba(18,18,16,0.16);
+            --bl-fg:rgba(18,18,16,0.9); --bl-fg2:rgba(18,18,16,0.62);
+            --bl-fg3:rgba(18,18,16,0.42); --bl-fg4:rgba(18,18,16,0.2);
+            background:#e7e5e0;
+          }
+          .bl-site[data-theme="light"] .bl-stage { background:#e7e5e0; }
+          .bl-site[data-theme="light"] .bl-hex-heading { color:rgba(18,18,16,0.5); }
+          .bl-site[data-theme="light"] .bl-hex-name { color:rgba(18,18,16,0.72) !important; }
+          .bl-site[data-theme="light"] [aria-current="page"] .bl-hex-name,
+          .bl-site[data-theme="light"] .bl-hex-name[data-on="true"] { color:rgba(18,18,16,0.95); }
+          /* light: the Range pill in dark ink, so the map and its words read */
+          /* light: the pill is plain paper, no gradient, so the close button is
+             paper too. (PILL_SHADE_CSS still holds the poster gradient: put it
+             back as the background of .bl-profile-scroll and .bl-profile-body,
+             with background-attachment:local, to bring it back) */
+          .bl-site[data-theme="light"] .bl-profile-slot {
+            --bl-join:#f5f4f0; --bl-join-ink:rgba(18,18,16,0.82);
+          }
+          /* the video ring is smoked glass made for a dark backdrop; on the light
+             pill it washed out to a muddy beige, so it gets its own dark bed */
+          .bl-site[data-theme="light"] .bl-profile-video {
+            background:radial-gradient(circle closest-side, #241c17 0%, #1a1411 88%, #2a211b 100%);
+            box-shadow:0 10px 24px -14px rgba(40,28,20,0.55);
+          }
+          .bl-site[data-theme="light"] .bl-profile-title { color:#121210; }
+          .bl-site[data-theme="light"] .bl-profile-note { color:rgba(18,18,16,0.82); }
+          .bl-site[data-theme="light"] .bl-profile-note[data-axis="true"] { color:rgba(18,18,16,0.85); }
+          .bl-site[data-theme="light"] .bl-profile-note-axis { color:#121210; }
+          /* the map sits on the grey part of the shade, drawn in white */
+          .bl-site[data-theme="light"] .bl-radar-label { fill:#121210; font-weight:600; }
+          .bl-site[data-theme="light"] .bl-radar-node[data-hot="true"] .bl-radar-label,
+          .bl-site[data-theme="light"] .bl-radar-node[data-on="true"] .bl-radar-label { fill:#121210; }
+          .bl-site[data-theme="light"] .bl-radar-ring { stroke:rgba(18,18,16,0.22); opacity:1; }
+          .bl-site[data-theme="light"] .bl-radar-spoke { stroke:rgba(18,18,16,0.35); }
+          .bl-site[data-theme="light"] .bl-radar-shape { fill:rgba(18,18,16,0.07); filter:none; }
+          .bl-site[data-theme="light"] .bl-radar-shape-line { stroke:#121210; filter:none; }
+          .bl-site[data-theme="light"] .bl-radar-core { fill:#121210; }
+          .bl-site[data-theme="light"] .bl-radar-glyph > * { fill:rgba(255,255,255,0.75); stroke:rgba(18,18,16,0.7); }
+          .bl-site[data-theme="light"] .bl-radar-node[data-hot="true"] .bl-radar-glyph > *,
+          .bl-site[data-theme="light"] .bl-radar-node[data-on="true"] .bl-radar-glyph > * { fill:#121210; stroke:#121210; }
+          .bl-site[data-theme="light"] .bl-radar-idx { fill:#121210; }
+          .bl-site[data-theme="light"] .bl-radar-node[data-hot="true"] .bl-radar-idx,
+          .bl-site[data-theme="light"] .bl-radar-node[data-on="true"] .bl-radar-idx,
+          .bl-site[data-theme="light"] .bl-radar-node:focus-visible .bl-radar-idx { fill:#ffffff; }
+          .bl-site[data-theme="light"] .bl-pr[data-variant="pill"] .bl-pr-heading { color:#121210; }
+          .bl-site[data-theme="light"] .bl-pr[data-variant="pill"] .bl-pr-wire { background:rgba(18,18,16,0.18); }
+          .bl-site[data-theme="light"] .bl-pr[data-variant="pill"] .bl-pr-wire::after { background:#121210; }
+          .bl-site[data-theme="light"] .bl-pr[data-variant="pill"] .bl-pr-card { background:rgba(28,28,26,0.28); }
+          .bl-site[data-theme="light"] .bl-tm-label,
+          .bl-site[data-theme="light"] .bl-tm-name { color:#121210; }
+          .bl-site[data-theme="light"] .bl-tm-quote { color:rgba(18,18,16,0.88); }
+          .bl-site[data-theme="light"] .bl-tm-role,
+          .bl-site[data-theme="light"] .bl-tm-mark { color:rgba(18,18,16,0.6); }
+          .bl-site[data-theme="light"] .bl-tm-arrow { color:#121210; border-color:rgba(18,18,16,0.25); }
+          .bl-site[data-theme="light"] .bl-tm-arrow:hover { background:rgba(18,18,16,0.06); }
+          .bl-site[data-theme="light"] .bl-tm-dots button { background:rgba(18,18,16,0.22); }
+          .bl-site[data-theme="light"] .bl-tm-dots button[data-on="true"] { background:#121210; }
+          .bl-site[data-theme="light"] .bl-hex-disc {
+            background:#ffffff; box-shadow:0 1px 2px rgba(18,18,16,0.1), 0 6px 14px -8px rgba(18,18,16,0.25);
+          }
+          .bl-back-to-world {
+            position:fixed; left:50%; bottom:10px; transform:translateX(-50%); z-index:60;
+            padding:7px 15px; border:0; border-radius:999px; cursor:pointer;
+            background:rgba(255,255,255,.07); backdrop-filter:blur(12px);
+            color:rgba(255,255,255,.62); font-family:'Neue Haas Grotesk Display Pro', 'Inter Tight',sans-serif;
+            font-size:10.5px; letter-spacing:0; text-transform:uppercase;
+            opacity:.3; transition:opacity .25s, background .25s, color .25s;
+          }
+          .bl-back-to-world:hover { opacity:1; background:rgba(255,255,255,.13); color:#fff; }
+          @media (max-width:650px) { .bl-back-to-world { bottom:92px; } }
+          /* the mind map is full screen with its own back button */
+          .bl-site:has(.mm[data-open="true"]) .bl-back-to-world { display:none; }
+          /* narrow screens: the flower menu owns the bottom centre, so the way
+             back moves up to the top right, a dark pill beside the location one */
+          @media (max-width: 1080px) {
+            .bl-back-to-world {
+              top:25px; right:16px; bottom:auto; left:auto; transform:none;
+              padding:0 15px; height:36px; display:flex; align-items:center; opacity:1;
+              background:rgba(12,12,10,0.86); color:rgba(255,255,255,0.82);
+            }
+            .bl-back-to-world:hover { background:#000; }
+          }
+          /* more specific than the stage's thin-scrollbar rule, which comes later */
+          .bl-stage .bl-scroll { scrollbar-width:none; }
+          .bl-stage .bl-scroll::-webkit-scrollbar { display:none; width:0; }
+        `}</style>
         <Dashboard />
-        <button className="bl-back-to-world" onClick={() => setEntered(false)}>
-          Return to the world
-        </button>
       </div>
     );
   }
@@ -5891,47 +8408,214 @@ export default function PortfolioDashboard() {
     <div className="bl-intro">
       <style>{`
         .bl-intro {
-          position:relative; height:100svh; overflow:hidden; background:#a7abc2;
-          font-family:'Inter','Helvetica Neue',Arial,sans-serif;
+          position:relative; height:100svh; overflow:hidden; background:#e3eaeb;
+          font-family:'Neue Haas Grotesk Display Pro', 'Inter Tight','Helvetica Neue',Arial,sans-serif;
         }
+        /* The one control on the world page: a frosted glass pill holding the
+           studio's mark and a slide track with a metal key. It sits under the
+           heading in the centred column below. */
         .bl-enter {
-          position:absolute; left:50%; bottom:9%; transform:translateX(-50%);
-          z-index:90; display:flex; align-items:center;
-          background:none; border:0; padding:16px 26px; cursor:pointer;
-          color:#eaf1f3; text-shadow:0 1px 14px rgba(4,16,26,.55);
+          position:relative;
+          z-index:90; display:flex; align-items:center; gap:14px;
+          padding:10px; border-radius:999px;
+          border:1px solid rgba(255,255,255,.6);
+          background:linear-gradient(160deg, rgba(255,255,255,.34), rgba(255,255,255,.12));
+          -webkit-backdrop-filter:blur(28px) saturate(1.5); backdrop-filter:blur(28px) saturate(1.5);
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,.85),
+            inset 0 -1px 0 rgba(255,255,255,.2),
+            0 24px 60px -28px rgba(40,60,80,.45);
+          font-family:'Neue Haas Grotesk Display Pro', 'Inter Tight',sans-serif; color:#16202b;
+          transition:opacity .4s ease, transform .4s ease;
         }
-        .bl-enter-action {
-          font-family:Georgia,'Times New Roman',serif; font-style:italic; font-size:18px;
-          padding:9px 22px; border-radius:999px;
-          border:1px solid rgba(234,241,243,.42);
-          background:rgba(10,24,34,.34); backdrop-filter:blur(10px);
-          transition:background .3s, border-color .3s;
+        .bl-enter[data-open="true"] { opacity:0; transform:scale(.97); transition-delay:.15s; }
+
+        /* the studio's mark, as on the dashboard */
+        .bl-pill-mark {
+          flex-shrink:0; width:48px; aspect-ratio:1; border-radius:50%; margin-left:4px;
+          display:block; object-fit:cover; height:auto;
+          background:#1A1D22;
+          box-shadow:0 4px 10px -4px rgba(20,30,40,.4), 0 0 0 1.5px rgba(255,255,255,.7);
+          font-family:'Neue Haas Grotesk Display Pro', 'Inter Tight',sans-serif; font-weight:400; font-size:15px; letter-spacing:0; color:#fff;
         }
-        .bl-enter:hover .bl-enter-action {
-          background:rgba(234,241,243,.16); border-color:rgba(234,241,243,.7);
+
+        /* the slide track: a soft groove in the glass */
+        .bl-slide {
+          position:relative; width:340px; height:82px; border-radius:999px;
+          background:rgba(255,255,255,.16);
+          box-shadow:inset 0 1px 3px rgba(30,45,60,.16), inset 0 -1px 0 rgba(255,255,255,.55);
+        }
+        .bl-pill-text {
+          position:absolute; inset:0 44px 0 92px;
+          display:grid; align-content:center; justify-items:start; gap:3px;
+          pointer-events:none;
+        }
+        .bl-pill-title { font-size:17px; font-weight:500; letter-spacing:0; color:#16202b; }
+        .bl-pill-fact {
+          font-size:13px; font-weight:300; letter-spacing:0; color:rgba(22,32,43,.62);
+          white-space:nowrap; animation:bl-pill-fact .5s ease both;
+        }
+        @keyframes bl-pill-fact { from { opacity:0; transform:translateY(4px) } to { opacity:1; transform:none } }
+        .bl-slide-hint { position:absolute; right:16px; top:50%; transform:translateY(-50%); pointer-events:none; }
+        .bl-slide-hint svg { display:block; width:26px; height:11px; fill:none; stroke:#3b4b5c; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+        /* the arrows stay hidden until the key wakes, then slide in one by one
+           and keep a gentle travelling shimmer */
+        .bl-slide-hint path {
+          opacity:0; transform:translateX(-7px);
+          transition:opacity .35s ease, transform .5s cubic-bezier(.22,.72,.24,1);
+          transition-delay:calc(var(--i) * 90ms);
+        }
+        .bl-enter[data-awake="true"] .bl-slide-hint path {
+          opacity:.75; transform:none;
+          animation:bl-slide-hint 1.6s ease-in-out infinite;
+          animation-delay:calc(.5s + var(--i) * 160ms);
+        }
+        @keyframes bl-slide-hint { 0%,100% { opacity:.3 } 50% { opacity:.85 } }
+
+        /* the glaze: faint yellow light filling the track behind the key */
+        .bl-slide-glaze {
+          position:absolute; left:0; top:0; bottom:0; border-radius:999px; pointer-events:none;
+          background:linear-gradient(90deg, rgba(232,207,98,0) 0%, rgba(232,207,98,.10) 55%, rgba(240,214,110,.3) 100%);
+          filter:blur(4px);
+        }
+
+        /* the key: the studio's bronze metal (as on the dashboard widgets) set
+           in a ring of its brushed silver (as on the card buttons), its lights
+           cut into the face */
+        .bl-key {
+          position:absolute;
+          width:70px; height:70px; padding:4px; border:0; border-radius:50%;
+          cursor:grabbing; touch-action:none;
+          background:linear-gradient(148deg,
+            #FDFCFA 0%, #E9E6E0 22%, #B7B4AE 48%,
+            #DEDBD5 66%, #FCFBF8 86%, #C2BFB8 100%);
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.95),
+            inset 0 -1.5px 1px rgba(30,26,18,0.4),
+            0 12px 22px -10px rgba(0,0,0,.55),
+            0 2px 4px rgba(0,0,0,.18);
+        }
+        /* while it moves, the key carries a soft yellow halo */
+        .bl-enter[data-moving="true"] .bl-key {
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.95),
+            inset 0 -1.5px 1px rgba(30,26,18,0.4),
+            0 12px 22px -10px rgba(0,0,0,.55),
+            0 2px 4px rgba(0,0,0,.18),
+            0 0 26px 6px rgba(232,207,98,.3);
+        }
+        .bl-key:focus-visible { outline:2px solid #4e6fa8; outline-offset:4px; }
+        .bl-key-face {
+          position:relative; display:grid; place-items:center; overflow:hidden;
+          width:100%; height:100%; border-radius:50%;
+          background:linear-gradient(157deg,
+            #8C7365 0%, #6A5349 26%, #40322B 58%, #4C3C34 82%, #7B6357 100%);
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.24),
+            inset 0 -1px 0 rgba(0,0,0,0.55),
+            inset 0 0 0 1px rgba(0,0,0,.35);
+        }
+        /* a light streak across the polish */
+        .bl-key-face::after {
+          content:""; position:absolute; inset:0; pointer-events:none;
+          background:linear-gradient(102deg, transparent 34%, rgba(255,255,255,0.10) 46%, rgba(255,255,255,0.03) 52%, transparent 64%);
+        }
+        .bl-key-face svg { position:relative; width:58%; height:58%; }
+        .bl-key-cut { fill:rgba(0,0,0,.6); }
+        .bl-key-light {
+          fill:#E8CF62;
+          filter:drop-shadow(0 0 1.6px rgba(232,207,98,.9));
+          opacity:1;
+          animation:bl-key-blink 1s steps(1, end) infinite;
+        }
+        /* asleep, every light blinks together: all on, all off, no fade */
+        @keyframes bl-key-blink {
+          0% { opacity:1 }
+          50% { opacity:0 }
+        }
+        .bl-enter[data-awake="true"] .bl-key-light { animation:none; opacity:1; }
+        .bl-enter[data-open="true"] .bl-key-light { opacity:1; fill:#f6e48f; }
+
+        @media (prefers-reduced-motion:reduce) {
+          .bl-pill-fact, .bl-slide-hint path, .bl-key-light { animation:none; }
+          .bl-slide-hint path { transition:none; }
         }
         .bl-site { position:relative; height:100vh; overflow:hidden; background:#06070A; }
         .bl-back-to-world {
           position:fixed; left:50%; bottom:10px; transform:translateX(-50%); z-index:60;
           padding:7px 15px; border:0; border-radius:999px; cursor:pointer;
           background:rgba(255,255,255,.07); backdrop-filter:blur(12px);
-          color:rgba(255,255,255,.62); font-family:'Inter',sans-serif;
-          font-size:10.5px; letter-spacing:.14em; text-transform:uppercase;
+          color:rgba(255,255,255,.62); font-family:'Neue Haas Grotesk Display Pro', 'Inter Tight',sans-serif;
+          font-size:10.5px; letter-spacing:0; text-transform:uppercase;
           opacity:.3; transition:opacity .25s, background .25s, color .25s;
         }
         .bl-back-to-world:hover { opacity:1; background:rgba(255,255,255,.13); color:#fff; }
+
+        /* The world page's statement and its slide pill, stacked in one column
+           centred on the page, with the heading set flush left over the pill. */
+        .bl-intro-stack {
+          position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+          z-index:80; display:flex; flex-direction:column; align-items:flex-start; gap:26px;
+          max-width:92vw;
+        }
+        .bl-intro-head {
+          margin:0; text-align:left; pointer-events:none;
+          font-family:'Neue Haas Grotesk Display Pro', 'Inter Tight',sans-serif; color:#16202b;
+          animation:bl-intro-head 1.1s cubic-bezier(.22,.72,.24,1) both;
+        }
+        .bl-intro-title {
+          display:block; margin:0;
+          font-size:clamp(32px, 4vw, 62px); font-weight:500; line-height:1; letter-spacing:0; word-spacing:.04em;
+          text-shadow:0 0 40px rgba(255,255,255,.85), 0 0 12px rgba(255,255,255,.6);
+        }
+        @keyframes bl-intro-head { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+        @media (prefers-reduced-motion:reduce) { .bl-intro-head { animation:none; } }
+
+
+        /* Soft focus: the scene softens toward the edges of the frame, so the
+           middle reads as the plane of focus, like a shallow-depth photograph. */
+        .bl-focus {
+          position:absolute; inset:0; z-index:5; pointer-events:none;
+          -webkit-backdrop-filter:blur(1.5px); backdrop-filter:blur(1.5px);
+          -webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 50%, transparent 68%, #000 100%);
+          mask-image:radial-gradient(ellipse 62% 58% at 50% 50%, transparent 68%, #000 100%);
+        }
+        /* Film grain over everything, drifting a little like real stock. */
+        .bl-film {
+          position:absolute; inset:-20%; z-index:95; pointer-events:none;
+          opacity:.16; mix-blend-mode:multiply;
+          background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          background-size:220px;
+          animation:bl-film .9s steps(4) infinite;
+        }
+        @keyframes bl-film {
+          0% { transform:translate(0,0) } 25% { transform:translate(-3%,2%) }
+          50% { transform:translate(2%,-3%) } 75% { transform:translate(-2%,-1%) } 100% { transform:translate(0,0) }
+        }
+        @media (prefers-reduced-motion:reduce) { .bl-film { animation:none; } }
+
         @media (max-width:650px) {
-          .bl-enter { bottom:12%; }
-          .bl-enter-action { font-size:17px; }
+          .bl-intro-stack { gap:18px; }
+          .bl-enter { gap:10px; padding:8px; }
+          .bl-pill-mark { width:40px; font-size:13px; }
+          .bl-slide { width:236px; }
+          .bl-pill-title { font-size:15px; }
+          .bl-pill-fact { font-size:12px; }
           .bl-back-to-world { bottom:92px; }
         }
       `}</style>
 
       <StillworldHome />
+      {COVER === "garden" && <div className="bl-focus" aria-hidden="true" />}
 
-      <button className="bl-enter" onClick={() => setEntered(true)}>
-        <span className="bl-enter-action">Enter the studio</span>
-      </button>
+      <div className="bl-film" aria-hidden="true" />
+
+      <div className="bl-intro-stack">
+        <h1 className="bl-intro-head">
+          <span className="bl-intro-title">Design, grown slowly.</span>
+        </h1>
+        <EnterPill onEnter={() => setEntered(true)} />
+      </div>
     </div>
   );
 }

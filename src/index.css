@@ -14,4 +14,15 @@ body,
 
 body {
   overflow: hidden;
+  /* no text anywhere on the site can be selected... */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ...except in fields you type into, where selecting is part of editing */
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
 }
