@@ -3848,21 +3848,19 @@ const ME_FIELD = [
    smoky sweep through the centre-right and a dark olive corner, over a
    deep-gold base — dark enough to carry white text. */
 const ME_FIELD_GOLD = [
-  // the big saturated yellow mass, kept to the upper left so it never
-  // mixes with the dark below (yellow over black reads as olive mud)
-  meBlob(60, 52, -6, 24, "216,198,26", 0.95),
-  meBlob(46, 40, 18, 6, "226,210,30", 0.85),   // brighter yellow, top-left corner
-  // the grey-blue cloud filling the top-right quadrant
-  meBlob(60, 56, 99, 4, "214,224,232", 0.9),   // cool highlight, top-right corner
-  meBlob(82, 74, 82, 20, "158,180,202", 0.62), // its large blue body
-  // a smoky band through the centre-right, warm rather than black
-  meBlob(52, 46, 80, 46, "34,30,27", 0.78),
-  // the lower half: warm taupe-browns, the sidebar card's family, light
-  // enough to stay open while still carrying white text
-  meBlob(70, 40, 50, 76, "74,62,54", 0.7),     // across the bottom-centre
-  meBlob(50, 44, 4, 100, "120,98,82", 0.75),   // lighter taupe, bottom-left
-  meBlob(46, 42, 100, 100, "138,118,102", 0.6), // warm sand, bottom-right
-  "linear-gradient(170deg in oklab, #cdc222 0%, #b6a82c 20%, #7d6c44 40%, #5a4b40 62%, #4e4038 82%, #66554a 100%)",
+  // the big saturated yellow mass, kept to the upper left. Everything else is
+  // neutral grey (R≈G≈B) so the gradient reads yellow → grey, never olive-green
+  meBlob(46, 34, -4, 14, "216,200,30", 0.92),
+  meBlob(40, 30, 20, 4, "228,212,36", 0.82),   // brighter yellow, top-left corner
+  // the soft grey cloud filling the top-right quadrant
+  meBlob(60, 56, 99, 4, "220,222,226", 0.85),  // cool highlight, top-right corner
+  meBlob(82, 74, 82, 22, "172,176,184", 0.58), // its large grey body
+  // neutral grey takes over everything below the yellow corner
+  meBlob(64, 52, 56, 46, "62,64,68", 0.72),    // grey band through the centre
+  meBlob(86, 58, 50, 80, "80,82,86", 0.74),    // grey across the bottom
+  meBlob(54, 48, 2, 100, "100,102,106", 0.72), // grey, bottom-left
+  meBlob(50, 46, 100, 100, "136,138,142", 0.55), // light grey, bottom-right
+  "linear-gradient(168deg in oklab, #cfc426 0%, #b2ab60 13%, #949488 32%, #6c6d70 58%, #4b4c4f 82%, #6a6b6f 100%)",
 ].join(", ");
 
 /* the earlier yellow background (a 40px sample of the first reference,
@@ -4060,9 +4058,16 @@ function BoardCard({ onOpen, bar = false }) {
 function Dashboard() {
   const [view, setView] = useState("about");
   // narrow screens: the flower menu rests folded as one small button at the
-  // foot of the screen and blooms open when tapped
-  const [bloom, setBloom] = useState(false);
+  // foot of the screen and blooms open when tapped. It starts open.
+  const [bloom, setBloom] = useState(true);
   const flowerRef = useRef(null);
+  const bloomTimer = useRef(null);
+  // after a selection the flower lingers open for a moment, then folds away
+  const bloomThenFold = () => {
+    setBloom(true);
+    if (bloomTimer.current) clearTimeout(bloomTimer.current);
+    bloomTimer.current = setTimeout(() => setBloom(false), 2600);
+  };
   useEffect(() => {
     if (!bloom) return undefined;
     const away = (e) => {
@@ -5180,25 +5185,48 @@ function Dashboard() {
           .bl-ach-card, .bl-ach-face, .bl-ach-face::after, .bl-ach-img, .bl-ach-strip, .bl-ach-chip,
           .bl-ach-label, .bl-ach-scrim, .bl-ach-ticks span { transition:none; }
         }
-        /* narrow: the row becomes a stack, every card open */
+        /* narrow: clean rounded cards that stack as you scroll (sticky), each
+           one open, with its tag and words. No postage-stamp edges, no fan. */
         @container (max-width: 640px) {
-          .bl-ach-cards { flex-direction:column; height:auto; gap:10px; padding:0; perspective:none; }
-          .bl-ach-card, .bl-ach-card[data-open], .bl-ach-card[data-side] { flex:none; height:260px; cursor:default; transform:none; }
-          .bl-ach-card + .bl-ach-card { margin-left:0; }
+          .bl-ach-cards { flex-direction:column; height:auto; gap:0; padding:0 0 20px; perspective:none; }
+          .bl-ach-card, .bl-ach-card[data-open], .bl-ach-card[data-side] {
+            --edge:0px;
+            flex:none; height:auto; aspect-ratio:4 / 5; cursor:default; transform:none;
+            position:sticky; top:calc(64px + var(--i) * 58px);
+            margin:0 0 16px; z-index:calc(var(--i) + 1) !important;
+            filter:drop-shadow(0 16px 26px rgba(0,0,0,0.34));
+          }
+          .bl-ach-card:last-child { margin-bottom:0; }
           .bl-ach-ticks { display:none; }
-          /* stacked, every stamp shows clear, with its tag and words */
-          .bl-ach-card .bl-ach-chip { left:18px; right:auto; }
-          .bl-ach-card .bl-ach-img { transform:none; }
+          /* drop the stamp mask → clean rounded card */
+          .bl-ach-card .bl-ach-face { -webkit-mask:none; mask:none; border-radius:22px; }
           .bl-ach-card[data-open="false"] .bl-ach-face {
             background:#f4f0e8; -webkit-backdrop-filter:none; backdrop-filter:none;
           }
-          .bl-ach-card[data-open="false"] .bl-ach-face::before { opacity:1; }
-          .bl-ach-card[data-open="false"] .bl-ach-img { opacity:1; filter:none; }
           .bl-ach-card[data-open="false"] .bl-ach-face::after { opacity:0; }
-          .bl-ach-card .bl-ach-strip,
-          .bl-ach-card[data-open="false"] .bl-ach-label,
-          .bl-ach-card[data-open="false"] .bl-ach-scrim { opacity:1; transform:none; }
-          .bl-ach-card[data-open="false"] .bl-ach-note { opacity:1; max-height:4em; }
+          .bl-ach-card .bl-ach-strip { display:none; }
+          /* the image fills the lower part; a solid header bar on top carries the
+             chip + title + note, so they stay clean and always visible in the
+             stack (never overlapping the busy screenshot) */
+          .bl-ach-card .bl-ach-img,
+          .bl-ach-card[data-open="false"] .bl-ach-img,
+          .bl-ach-card .bl-ach-face::before,
+          .bl-ach-card[data-open="false"] .bl-ach-face::before {
+            inset:106px 0 0 0; width:auto; height:auto; transform:none; opacity:1; filter:none;
+          }
+          .bl-ach-card .bl-ach-chip { left:18px; right:auto; top:16px; }
+          .bl-ach-card .bl-ach-scrim { display:none; }
+          .bl-ach-card .bl-ach-label,
+          .bl-ach-card[data-open="false"] .bl-ach-label {
+            position:absolute; top:0; bottom:auto; left:0; right:0; height:106px;
+            justify-content:center; gap:4px; padding:36px 20px 10px;
+            background:#191511; opacity:1 !important; transform:none !important;
+          }
+          .bl-ach-card .bl-ach-label > * { animation:none !important; }
+          .bl-ach-card .bl-ach-note {
+            opacity:1 !important; max-height:2.9em; overflow:hidden;
+            display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+          }
         }
 
         .bl-me-foot { justify-content:flex-end; }
@@ -7387,21 +7415,23 @@ function Dashboard() {
         .bl-flower {
           position:absolute; left:50%; bottom:10px; z-index:12;
           width:min(300px, calc(100% - 28px)); aspect-ratio:1;
-          transform:translateX(-50%);
+          transform:translateX(-50%) rotate(0deg);
           pointer-events:none;
-          transition: transform 480ms cubic-bezier(.22,.72,.24,1);
+          transition: transform 560ms cubic-bezier(.22,.9,.26,1);
         }
         /* folded: only the round button shows, resting low at the foot of the
-           screen; the petals and their glass are tucked away behind it */
-        .bl-flower[data-bloom="false"] { transform:translate(-50%, calc(50% - 36px)); }
+           screen; the petals and their glass are tucked away behind it, and the
+           whole flower is rotated so it unfurls when it opens */
+        .bl-flower[data-bloom="false"] { transform:translate(-50%, calc(50% - 36px)) rotate(-32deg); }
         .bl-flower-glass {
           transform-origin:50% 50%;
           transition: opacity 260ms ease, transform 480ms cubic-bezier(.22,.72,.24,1);
         }
         .bl-flower[data-bloom="false"] .bl-flower-glass { opacity:0; transform:scale(0.3); }
         .bl-flower-petal {
-          transition: scale 420ms cubic-bezier(.3,1.4,.5,1), opacity 220ms ease;
-          transition-delay: calc(var(--i, 0) * 30ms);
+          transition: scale 440ms cubic-bezier(.34,1.56,.44,1), opacity 240ms ease,
+                      background 320ms ease, box-shadow 320ms ease;
+          transition-delay: calc(var(--i, 0) * 45ms);
         }
         .bl-flower[data-bloom="false"] .bl-flower-petal {
           scale:0.2; opacity:0; pointer-events:none; transition-delay:0ms;
@@ -7415,19 +7445,17 @@ function Dashboard() {
           backdrop-filter:blur(22px) saturate(1.25);
           -webkit-backdrop-filter:blur(22px) saturate(1.25);
           -webkit-mask-image:
-            radial-gradient(circle at 50% 24%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 72.5% 37%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 72.5% 63%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 50% 76%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 27.5% 63%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 27.5% 37%, #000 0 58px, transparent 59px);
+            radial-gradient(circle at 50% 22.7%, #000 0 58px, transparent 59px),
+            radial-gradient(circle at 76% 41.6%, #000 0 58px, transparent 59px),
+            radial-gradient(circle at 66% 72.1%, #000 0 58px, transparent 59px),
+            radial-gradient(circle at 34% 72.1%, #000 0 58px, transparent 59px),
+            radial-gradient(circle at 24% 41.6%, #000 0 58px, transparent 59px);
           mask-image:
-            radial-gradient(circle at 50% 24%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 72.5% 37%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 72.5% 63%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 50% 76%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 27.5% 63%, #000 0 58px, transparent 59px),
-            radial-gradient(circle at 27.5% 37%, #000 0 58px, transparent 59px);
+            radial-gradient(circle at 50% 22.7%, #000 0 58px, transparent 59px),
+            radial-gradient(circle at 76% 41.6%, #000 0 58px, transparent 59px),
+            radial-gradient(circle at 66% 72.1%, #000 0 58px, transparent 59px),
+            radial-gradient(circle at 34% 72.1%, #000 0 58px, transparent 59px),
+            radial-gradient(circle at 24% 41.6%, #000 0 58px, transparent 59px);
           -webkit-mask-composite: source-over;
           mask-composite: add;
         }
@@ -7441,7 +7469,10 @@ function Dashboard() {
           flex-direction:column; gap:4px;
           width:108px; height:108px; margin:-54px 0 0 -54px; border-radius:999px;
         }
-        .bl-flower-petal[data-on="true"] { background:#000; }
+        .bl-flower-petal[data-on="true"] {
+          background:#000;
+          box-shadow: inset 0 0 0 1px rgba(255,255,255,0.3), 0 8px 22px -10px rgba(0,0,0,0.7);
+        }
         .bl-flower-petal .bl-glyph {
           filter:
             drop-shadow(0 -0.7px 0 rgba(255,255,255,0.55))
@@ -7726,9 +7757,20 @@ function Dashboard() {
 
           .bl-topbar { height:62px; padding:0 10px 0 16px; }
           .bl-search { max-width:none; flex:1; height:38px; }
-          .bl-range-btn { display:none; }
-          .bl-range-btn.bl-top-contact { display:flex; height:40px; }
-          .bl-top-contact .bl-range-disc { width:32px; height:32px; }
+          /* the range button stays top-right, a full pill like desktop but on a
+             near-black (10% transparent) background with the name shown */
+          .bl-range-btn { display:flex; height:40px; }
+          .bl-range-btn:not(.bl-top-contact) {
+            margin-left:auto; gap:8px; padding:0 15px 0 5px; width:auto; height:40px;
+            background:rgba(0,0,0,0.9); border:1px solid rgba(255,255,255,0.12);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 8px 20px -10px rgba(0,0,0,0.6);
+            border-radius:999px;
+          }
+          .bl-range-btn:not(.bl-top-contact) .bl-range-label {
+            position:static; width:auto; height:auto; overflow:visible; clip:auto;
+            white-space:nowrap; color:#fff;
+          }
+          .bl-range-btn .bl-range-disc { width:30px; height:30px; }
           /* room for the folded flower button at the foot */
           .bl-scroll { padding-bottom: 96px; }
           .bl-band, .bl-empty { padding-left:16px; padding-right:16px; }
@@ -7987,8 +8029,8 @@ function Dashboard() {
             >
               <span className="bl-flower-glass" aria-hidden="true" />
               {nav.flatMap((g) => g.items).map((item, i) => {
-                const angle = ((-90 + i * 60) * Math.PI) / 180;
-                const orbit = 78;
+                const angle = ((-90 + i * 72) * Math.PI) / 180;
+                const orbit = 82;
                 const on = item.filter
                   ? view === "work" && item.filter === filter
                   : view === item.view;
@@ -8006,7 +8048,6 @@ function Dashboard() {
                       "--i": i,
                     }}
                     onClick={() => {
-                      setBloom(false);
                       setOpen(null);
                       setArticle(null);
                       setProfile(false);
@@ -8017,6 +8058,7 @@ function Dashboard() {
                       } else {
                         setView(item.view);
                       }
+                      bloomThenFold();
                     }}
                   >
                     <Glyph name={item.glyph} size={22} />
