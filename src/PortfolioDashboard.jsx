@@ -5185,42 +5185,56 @@ function Dashboard() {
           .bl-ach-card, .bl-ach-face, .bl-ach-face::after, .bl-ach-img, .bl-ach-strip, .bl-ach-chip,
           .bl-ach-label, .bl-ach-scrim, .bl-ach-ticks span { transition:none; }
         }
-        /* narrow: clean rounded cards that stack as you scroll (sticky), each
-           one open, with its tag and words. No postage-stamp edges, no fan. */
+        /* narrow: a clean portrait card — the tag on top, the picture uncropped
+           and floating in the middle on a dark field, the title at the bottom.
+           A plain vertical list (no fan, no stack), so every card reads in full. */
         @container (max-width: 640px) {
-          .bl-ach-cards { flex-direction:column; height:auto; gap:0; padding:0 0 20px; perspective:none; }
+          .bl-ach-cards { flex-direction:column; height:auto; gap:16px; padding:0 0 20px; perspective:none; }
           .bl-ach-card, .bl-ach-card[data-open], .bl-ach-card[data-side] {
             --edge:0px;
-            flex:none; height:auto; aspect-ratio:4 / 5; cursor:default; transform:none;
-            position:sticky; top:calc(64px + var(--i) * 58px);
-            margin:0 0 16px; z-index:calc(var(--i) + 1) !important;
-            filter:drop-shadow(0 16px 26px rgba(0,0,0,0.34));
+            flex:none; height:auto; aspect-ratio:3 / 4; cursor:default; transform:none;
+            position:relative; top:auto; margin:0; z-index:auto !important; filter:none;
           }
-          .bl-ach-card:last-child { margin-bottom:0; }
           .bl-ach-ticks { display:none; }
-          /* drop the stamp mask → clean rounded card */
-          .bl-ach-card .bl-ach-face { -webkit-mask:none; mask:none; border-radius:22px; }
-          .bl-ach-card[data-open="false"] .bl-ach-face {
-            background:#f4f0e8; -webkit-backdrop-filter:none; backdrop-filter:none;
-          }
-          .bl-ach-card[data-open="false"] .bl-ach-face::after { opacity:0; }
           .bl-ach-card .bl-ach-strip { display:none; }
-          /* the image fills the lower part; a solid header bar on top carries the
-             chip + title + note, so they stay clean and always visible in the
-             stack (never overlapping the busy screenshot) */
-          .bl-ach-card .bl-ach-img,
-          .bl-ach-card[data-open="false"] .bl-ach-img,
-          .bl-ach-card .bl-ach-face::before,
-          .bl-ach-card[data-open="false"] .bl-ach-face::before {
-            inset:106px 0 0 0; width:auto; height:auto; transform:none; opacity:1; filter:none;
-          }
-          .bl-ach-card .bl-ach-chip { left:18px; right:auto; top:16px; }
           .bl-ach-card .bl-ach-scrim { display:none; }
+          /* a flat dark card with a faint crosshair grid (two lines and a ring)
+             behind the picture, no frost, no stamp edges, no blurred fill */
+          .bl-ach-card .bl-ach-face,
+          .bl-ach-card[data-open="false"] .bl-ach-face {
+            -webkit-mask:none; mask:none; border-radius:16px;
+            -webkit-backdrop-filter:none; backdrop-filter:none;
+            background-color:#0d0d0d;
+            background-image:
+              linear-gradient(rgba(255,255,255,0.09), rgba(255,255,255,0.09)),
+              linear-gradient(rgba(255,255,255,0.09), rgba(255,255,255,0.09)),
+              radial-gradient(circle, rgba(255,255,255,0) calc(38% - 0.5px), rgba(255,255,255,0.08) 38%, rgba(255,255,255,0) calc(38% + 0.5px));
+            background-repeat:no-repeat;
+            background-position:50% 0, 0 46%, 50% 46%;
+            background-size:1px 100%, 100% 1px, 100% 100%;
+          }
+          .bl-ach-card .bl-ach-face::before,
+          .bl-ach-card[data-open="false"] .bl-ach-face::before,
+          .bl-ach-card .bl-ach-face::after,
+          .bl-ach-card[data-open="false"] .bl-ach-face::after { content:none; display:none; }
+          /* the tag, top-left */
+          .bl-ach-card .bl-ach-chip { left:22px; right:auto; top:22px; }
+          /* the picture, uncropped, floating in the middle of the card. An <img>
+             is a replaced element, so width:auto would use its natural size and
+             overflow — size the box explicitly and let object-fit:contain fit it */
+          .bl-ach-card .bl-ach-img,
+          .bl-ach-card[data-open="false"] .bl-ach-img {
+            position:absolute; top:84px; left:46px; right:auto; bottom:auto;
+            width:calc(100% - 92px); height:calc(100% - 212px);
+            object-fit:contain; object-position:center; border-radius:0;
+            transform:none; opacity:1; filter:none; z-index:0;
+          }
+          /* the writing, bottom-left */
           .bl-ach-card .bl-ach-label,
           .bl-ach-card[data-open="false"] .bl-ach-label {
-            position:absolute; top:0; bottom:auto; left:0; right:0; height:106px;
-            justify-content:center; gap:4px; padding:36px 20px 10px;
-            background:#191511; opacity:1 !important; transform:none !important;
+            position:absolute; top:auto; bottom:0; left:0; right:0; height:auto;
+            justify-content:flex-end; align-items:flex-start; gap:5px; padding:0 24px 24px;
+            background:none; text-shadow:none; opacity:1 !important; transform:none !important;
           }
           .bl-ach-card .bl-ach-label > * { animation:none !important; }
           .bl-ach-card .bl-ach-note {
@@ -7740,23 +7754,21 @@ function Dashboard() {
 
 
 
-          /* the interface itself is a solid black backdrop; the capsule pill
-             sits on top of it */
+          /* the range section on its own light field, like desktop */
           .bl-profile-slot {
             position:absolute; inset:0; width:auto; margin-right:0; z-index:16;
-            background:#000;
+            background:var(--bl-shell);
           }
           .bl-profile-slot[data-open="false"] {
             transform:translateX(100%); margin-right:0; opacity:1;
           }
-          /* the pill: a full capsule lifted off the black backdrop, slightly
-             transparent so a little of the black shows through */
+          /* the pill: the light capsule like desktop, lifted off the field */
           .bl-profile {
             position:absolute; inset:10px; width:auto; margin-right:0;
             border-radius:999px; padding:8px;
-            background: rgba(22,22,24,0.9);
-            border:1px solid rgba(255,255,255,0.08);
-            box-shadow: 0 1px 0 rgba(255,255,255,0.12) inset, 0 10px 30px -12px rgba(0,0,0,0.8);
+            background: var(--bl-rail);
+            border:1px solid rgba(18,18,16,0.06);
+            box-shadow: 0 10px 30px -14px rgba(18,18,16,0.3);
           }
           /* hold the capsule at the desktop width and centre it on the black
              backdrop at every mobile/tablet width, so its fixed-size content
@@ -7778,49 +7790,6 @@ function Dashboard() {
             border-radius:46% 46% 130px 130px / 60px 60px 130px 130px;
           }
           .bl-profile[data-open="false"] { transform:none; margin-right:0; opacity:1; }
-          /* the pill is black on mobile, so its content flips to light ink.
-             text that uses the theme vars follows the var swap; the radar SVG,
-             résumé pill and testimonials are hard-coded for the light pill, so
-             each is countered back to light here */
-          .bl-site[data-theme="light"] .bl-profile {
-            --bl-fg: rgba(255,255,255,0.93); --bl-fg2: rgba(255,255,255,0.6);
-            --bl-fg3: rgba(255,255,255,0.4); --bl-fg4: rgba(255,255,255,0.18);
-            --bl-line: rgba(255,255,255,0.08); --bl-line-up: rgba(255,255,255,0.16);
-            --bl-join:#000000; --bl-join-ink:rgba(255,255,255,0.88);
-          }
-          /* the circle loses the light pill's brown bed and reads as the
-             smoked-glass disc with its silver ring, like dark desktop */
-          .bl-site[data-theme="light"] .bl-profile .bl-profile-video {
-            background:transparent; box-shadow:none;
-          }
-          .bl-site[data-theme="light"] .bl-profile .bl-profile-title { color:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-profile-note { color:rgba(255,255,255,0.72); }
-          .bl-site[data-theme="light"] .bl-profile .bl-profile-note[data-axis="true"] { color:rgba(255,255,255,0.8); }
-          .bl-site[data-theme="light"] .bl-profile .bl-profile-note-axis { color:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-label { fill:rgba(255,255,255,0.82); }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-node[data-hot="true"] .bl-radar-label,
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-node[data-on="true"] .bl-radar-label { fill:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-ring { stroke:rgba(255,255,255,0.14); }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-spoke { stroke:rgba(255,255,255,0.22); }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-shape { fill:rgba(255,255,255,0.08); }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-shape-line { stroke:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-core { fill:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-glyph > * { fill:rgba(255,255,255,0.75); stroke:rgba(0,0,0,0.7); }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-node[data-hot="true"] .bl-radar-glyph > *,
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-node[data-on="true"] .bl-radar-glyph > * { fill:#fff; stroke:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-radar-idx { fill:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-pr[data-variant="pill"] .bl-pr-heading { color:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-pr[data-variant="pill"] .bl-pr-wire { background:rgba(255,255,255,0.2); }
-          .bl-site[data-theme="light"] .bl-profile .bl-pr[data-variant="pill"] .bl-pr-wire::after { background:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-pr[data-variant="pill"] .bl-pr-card { background:rgba(255,255,255,0.1); }
-          .bl-site[data-theme="light"] .bl-profile .bl-tm-label,
-          .bl-site[data-theme="light"] .bl-profile .bl-tm-name { color:#fff; }
-          .bl-site[data-theme="light"] .bl-profile .bl-tm-quote { color:rgba(255,255,255,0.88); }
-          .bl-site[data-theme="light"] .bl-profile .bl-tm-role,
-          .bl-site[data-theme="light"] .bl-profile .bl-tm-mark { color:rgba(255,255,255,0.6); }
-          .bl-site[data-theme="light"] .bl-profile .bl-tm-arrow { color:#fff; border-color:rgba(255,255,255,0.25); }
-          .bl-site[data-theme="light"] .bl-profile .bl-tm-dots button { background:rgba(255,255,255,0.22); }
-          .bl-site[data-theme="light"] .bl-profile .bl-tm-dots button[data-on="true"] { background:#fff; }
           .bl-profile-join { display:none; }
           /* tuck the close onto the capsule's domed top-right, inset from the
              edge so it sits on the pill surface (no neck on mobile) */
