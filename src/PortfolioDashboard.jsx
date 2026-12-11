@@ -4825,7 +4825,7 @@ function Dashboard() {
         }
         .bl-me-statement p {
           margin:0; max-width:44ch;
-          font-family:${t.sans}; font-size:clamp(18px, calc(2vw - 2px), 26px);
+          font-family:${t.sans}; font-size:clamp(20px, 2vw, 28px);
           font-weight:400; line-height:1.25; letter-spacing:0; text-wrap:pretty;
           color:rgba(12,12,10,0.9);
         }
@@ -5185,16 +5185,19 @@ function Dashboard() {
           .bl-ach-card, .bl-ach-face, .bl-ach-face::after, .bl-ach-img, .bl-ach-strip, .bl-ach-chip,
           .bl-ach-label, .bl-ach-scrim, .bl-ach-ticks span { transition:none; }
         }
-        /* narrow: a clean portrait card — the tag on top, the picture uncropped
-           and floating in the middle on a dark field, the title at the bottom.
-           A plain vertical list (no fan, no stack), so every card reads in full. */
+        /* narrow: a card — the tag on top, the picture uncropped in the middle on
+           a translucent dark field, the title at the bottom. The cards stack as
+           you scroll (sticky), each one peeking its tag under the next. */
         @container (max-width: 640px) {
-          .bl-ach-cards { flex-direction:column; height:auto; gap:16px; padding:0 0 20px; perspective:none; }
+          .bl-ach-cards { flex-direction:column; height:auto; gap:0; padding:0 0 40px; perspective:none; }
           .bl-ach-card, .bl-ach-card[data-open], .bl-ach-card[data-side] {
             --edge:0px;
-            flex:none; height:auto; aspect-ratio:3 / 4; cursor:default; transform:none;
-            position:relative; top:auto; margin:0; z-index:auto !important; filter:none;
+            flex:none; height:auto; aspect-ratio:1 / 1; cursor:default; transform:none;
+            position:sticky; top:calc(70px + var(--i) * 48px);
+            margin:0 0 14px; z-index:calc(var(--i) + 1) !important;
+            filter:drop-shadow(0 16px 30px rgba(0,0,0,0.32));
           }
+          .bl-ach-card:last-child { margin-bottom:0; }
           .bl-ach-ticks { display:none; }
           .bl-ach-card .bl-ach-strip { display:none; }
           .bl-ach-card .bl-ach-scrim { display:none; }
@@ -5203,8 +5206,8 @@ function Dashboard() {
           .bl-ach-card .bl-ach-face,
           .bl-ach-card[data-open="false"] .bl-ach-face {
             -webkit-mask:none; mask:none; border-radius:16px;
-            -webkit-backdrop-filter:none; backdrop-filter:none;
-            background-color:#0d0d0d;
+            -webkit-backdrop-filter:blur(22px) saturate(1.1); backdrop-filter:blur(22px) saturate(1.1);
+            background-color:rgba(13,13,14,0.76);
             background-image:
               linear-gradient(rgba(255,255,255,0.09), rgba(255,255,255,0.09)),
               linear-gradient(rgba(255,255,255,0.09), rgba(255,255,255,0.09)),
@@ -5217,15 +5220,19 @@ function Dashboard() {
           .bl-ach-card[data-open="false"] .bl-ach-face::before,
           .bl-ach-card .bl-ach-face::after,
           .bl-ach-card[data-open="false"] .bl-ach-face::after { content:none; display:none; }
-          /* the tag, top-left */
-          .bl-ach-card .bl-ach-chip { left:22px; right:auto; top:22px; }
+          /* the tag, top-left: Doto, no pill, just the dotted caps */
+          .bl-ach-card .bl-ach-chip {
+            left:24px; right:auto; top:24px;
+            padding:0; border-radius:0; background:none; box-shadow:none;
+            font-family:"Doto", ${t.sans}; font-weight:700; font-size:12.5px; letter-spacing:1px;
+          }
           /* the picture, uncropped, floating in the middle of the card. An <img>
              is a replaced element, so width:auto would use its natural size and
              overflow — size the box explicitly and let object-fit:contain fit it */
           .bl-ach-card .bl-ach-img,
           .bl-ach-card[data-open="false"] .bl-ach-img {
-            position:absolute; top:84px; left:46px; right:auto; bottom:auto;
-            width:calc(100% - 92px); height:calc(100% - 212px);
+            position:absolute; top:60px; left:42px; right:auto; bottom:auto;
+            width:calc(100% - 84px); height:calc(100% - 164px);
             object-fit:contain; object-position:center; border-radius:0;
             transform:none; opacity:1; filter:none; z-index:0;
           }
@@ -7754,21 +7761,21 @@ function Dashboard() {
 
 
 
-          /* the range section on its own light field, like desktop */
+          /* the range section sits on a solid black field */
           .bl-profile-slot {
             position:absolute; inset:0; width:auto; margin-right:0; z-index:16;
-            background:var(--bl-shell);
+            background:#000;
           }
           .bl-profile-slot[data-open="false"] {
             transform:translateX(100%); margin-right:0; opacity:1;
           }
-          /* the pill: the light capsule like desktop, lifted off the field */
+          /* the pill: the light capsule, a little translucent over the black */
           .bl-profile {
             position:absolute; inset:10px; width:auto; margin-right:0;
             border-radius:999px; padding:8px;
-            background: var(--bl-rail);
-            border:1px solid rgba(18,18,16,0.06);
-            box-shadow: 0 10px 30px -14px rgba(18,18,16,0.3);
+            background: rgba(244,243,239,0.9);
+            border:1px solid rgba(255,255,255,0.14);
+            box-shadow: 0 16px 40px -18px rgba(0,0,0,0.7);
           }
           /* hold the capsule at the desktop width and centre it on the black
              backdrop at every mobile/tablet width, so its fixed-size content
@@ -7781,22 +7788,20 @@ function Dashboard() {
           /* a single column inside the capsule (the two-column tablet grid would
              not fit the 380px pill) */
           .bl-profile .bl-profile-inner { display:block; max-width:none; }
-          /* lift the silver foot off the very bottom and inset its sides, so its
-             rounded shape clears the capsule's curved bottom instead of being
-             clipped by it */
-          .bl-profile .bl-sk { padding-bottom:70px; }
+          /* a tighter gap above the silver foot, and a wider blob, so the
+             Download button sits fully inside it */
+          .bl-profile .bl-sk { padding-top:46px; padding-bottom:54px; }
           .bl-profile .bl-sk-metal {
-            left:34px; right:34px; top:38px; bottom:52px;
-            border-radius:46% 46% 130px 130px / 60px 60px 130px 130px;
+            left:18px; right:18px; top:18px; bottom:22px;
+            border-radius:40% 40% 120px 120px / 46px 46px 120px 120px;
           }
           .bl-profile[data-open="false"] { transform:none; margin-right:0; opacity:1; }
           .bl-profile-join { display:none; }
-          /* tuck the close onto the capsule's domed top-right, inset from the
-             edge so it sits on the pill surface (no neck on mobile) */
+          /* the close sits in the screen's top-right corner, off the pill, with
+             the same translucency as the panel body */
           .bl-profile-close {
-            top:30px; left:auto;
-            right: calc((100% - min(100% - 20px, 380px)) / 2 + 54px);
-            background:var(--bl-join); box-shadow:none; transform:none;
+            position:fixed; top:16px; left:auto; right:16px;
+            background: rgba(244,243,239,0.9); box-shadow:none; transform:none;
           }
           .bl-profile-inner { padding:10px 18px 24px; }
 
