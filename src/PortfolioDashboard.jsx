@@ -7740,37 +7740,106 @@ function Dashboard() {
 
 
 
+          /* the interface itself is a solid black backdrop; the capsule pill
+             sits on top of it */
           .bl-profile-slot {
             position:absolute; inset:0; width:auto; margin-right:0; z-index:16;
+            background:#000;
           }
           .bl-profile-slot[data-open="false"] {
             transform:translateX(100%); margin-right:0; opacity:1;
           }
+          /* the pill: a full capsule lifted off the black backdrop, slightly
+             transparent so a little of the black shows through */
           .bl-profile {
-            position:absolute; inset:0; width:auto; margin-right:0;
-            border-radius:0; padding:0;
+            position:absolute; inset:10px; width:auto; margin-right:0;
+            border-radius:999px; padding:8px;
+            background: rgba(22,22,24,0.9);
+            border:1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 1px 0 rgba(255,255,255,0.12) inset, 0 10px 30px -12px rgba(0,0,0,0.8);
+          }
+          /* hold the capsule at the desktop width and centre it on the black
+             backdrop at every mobile/tablet width, so its fixed-size content
+             (the silver foot, the disc) nests in the rounded bottom the way it
+             does on desktop instead of overflowing and being clipped */
+          .bl-profile-slot .bl-profile {
+            left:0; right:0; margin-left:auto; margin-right:auto;
+            width:min(calc(100% - 20px), 380px);
+          }
+          /* a single column inside the capsule (the two-column tablet grid would
+             not fit the 380px pill) */
+          .bl-profile .bl-profile-inner { display:block; max-width:none; }
+          /* lift the silver foot off the very bottom and inset its sides, so its
+             rounded shape clears the capsule's curved bottom instead of being
+             clipped by it */
+          .bl-profile .bl-sk { padding-bottom:70px; }
+          .bl-profile .bl-sk-metal {
+            left:34px; right:34px; top:38px; bottom:52px;
+            border-radius:46% 46% 130px 130px / 60px 60px 130px 130px;
           }
           .bl-profile[data-open="false"] { transform:none; margin-right:0; opacity:1; }
+          /* the pill is black on mobile, so its content flips to light ink.
+             text that uses the theme vars follows the var swap; the radar SVG,
+             résumé pill and testimonials are hard-coded for the light pill, so
+             each is countered back to light here */
+          .bl-site[data-theme="light"] .bl-profile {
+            --bl-fg: rgba(255,255,255,0.93); --bl-fg2: rgba(255,255,255,0.6);
+            --bl-fg3: rgba(255,255,255,0.4); --bl-fg4: rgba(255,255,255,0.18);
+            --bl-line: rgba(255,255,255,0.08); --bl-line-up: rgba(255,255,255,0.16);
+            --bl-join:#000000; --bl-join-ink:rgba(255,255,255,0.88);
+          }
+          /* the circle loses the light pill's brown bed and reads as the
+             smoked-glass disc with its silver ring, like dark desktop */
+          .bl-site[data-theme="light"] .bl-profile .bl-profile-video {
+            background:transparent; box-shadow:none;
+          }
+          .bl-site[data-theme="light"] .bl-profile .bl-profile-title { color:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-profile-note { color:rgba(255,255,255,0.72); }
+          .bl-site[data-theme="light"] .bl-profile .bl-profile-note[data-axis="true"] { color:rgba(255,255,255,0.8); }
+          .bl-site[data-theme="light"] .bl-profile .bl-profile-note-axis { color:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-label { fill:rgba(255,255,255,0.82); }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-node[data-hot="true"] .bl-radar-label,
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-node[data-on="true"] .bl-radar-label { fill:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-ring { stroke:rgba(255,255,255,0.14); }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-spoke { stroke:rgba(255,255,255,0.22); }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-shape { fill:rgba(255,255,255,0.08); }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-shape-line { stroke:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-core { fill:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-glyph > * { fill:rgba(255,255,255,0.75); stroke:rgba(0,0,0,0.7); }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-node[data-hot="true"] .bl-radar-glyph > *,
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-node[data-on="true"] .bl-radar-glyph > * { fill:#fff; stroke:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-radar-idx { fill:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-pr[data-variant="pill"] .bl-pr-heading { color:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-pr[data-variant="pill"] .bl-pr-wire { background:rgba(255,255,255,0.2); }
+          .bl-site[data-theme="light"] .bl-profile .bl-pr[data-variant="pill"] .bl-pr-wire::after { background:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-pr[data-variant="pill"] .bl-pr-card { background:rgba(255,255,255,0.1); }
+          .bl-site[data-theme="light"] .bl-profile .bl-tm-label,
+          .bl-site[data-theme="light"] .bl-profile .bl-tm-name { color:#fff; }
+          .bl-site[data-theme="light"] .bl-profile .bl-tm-quote { color:rgba(255,255,255,0.88); }
+          .bl-site[data-theme="light"] .bl-profile .bl-tm-role,
+          .bl-site[data-theme="light"] .bl-profile .bl-tm-mark { color:rgba(255,255,255,0.6); }
+          .bl-site[data-theme="light"] .bl-profile .bl-tm-arrow { color:#fff; border-color:rgba(255,255,255,0.25); }
+          .bl-site[data-theme="light"] .bl-profile .bl-tm-dots button { background:rgba(255,255,255,0.22); }
+          .bl-site[data-theme="light"] .bl-profile .bl-tm-dots button[data-on="true"] { background:#fff; }
           .bl-profile-join { display:none; }
-          .bl-profile-close { top:14px; right:14px; background:var(--bl-join); box-shadow:none; transform:none; }
+          /* tuck the close onto the capsule's domed top-right, inset from the
+             edge so it sits on the pill surface (no neck on mobile) */
+          .bl-profile-close {
+            top:30px; left:auto;
+            right: calc((100% - min(100% - 20px, 380px)) / 2 + 54px);
+            background:var(--bl-join); box-shadow:none; transform:none;
+          }
           .bl-profile-inner { padding:10px 18px 24px; }
 
           .bl-topbar { height:62px; padding:0 10px 0 16px; }
           .bl-search { max-width:none; flex:1; height:38px; }
-          /* the range button stays top-right, a full pill like desktop but on a
-             near-black (10% transparent) background with the name shown */
-          .bl-range-btn { display:flex; height:40px; }
-          .bl-range-btn:not(.bl-top-contact) {
-            margin-left:auto; gap:8px; padding:0 15px 0 5px; width:auto; height:40px;
-            background:rgba(0,0,0,0.9); border:1px solid rgba(255,255,255,0.12);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 8px 20px -10px rgba(0,0,0,0.6);
-            border-radius:999px;
-          }
+          /* the range button stays top-right, the full brown-metal pill with its
+             label, exactly like desktop */
+          .bl-range-btn:not(.bl-top-contact) { margin-left:auto; }
           .bl-range-btn:not(.bl-top-contact) .bl-range-label {
             position:static; width:auto; height:auto; overflow:visible; clip:auto;
-            white-space:nowrap; color:#fff;
+            white-space:nowrap;
           }
-          .bl-range-btn .bl-range-disc { width:30px; height:30px; }
           /* room for the folded flower button at the foot */
           .bl-scroll { padding-bottom: 96px; }
           .bl-band, .bl-empty { padding-left:16px; padding-right:16px; }
