@@ -1686,17 +1686,27 @@ function cardHoverImage(project) {
   return candidates.find((src) => src !== cover) || null;
 }
 
-function Card({ project, onOpen }) {
+function Card({ project, onOpen, below = false }) {
   const cover = project.cardCover || project.widget;
   const hover = cover ? cardHoverImage(project) : null;
-  return (
-    <button
-      className="bl-card"
-      data-swap={hover ? "true" : undefined}
-      onClick={() => project.href
-        ? window.open(project.href, "_blank", "noopener,noreferrer")
-        : onOpen(project)}
-    >
+  const open = () => project.href
+    ? window.open(project.href, "_blank", "noopener,noreferrer")
+    : onOpen(project);
+  const chips = (
+    <span className="bl-card-chips">
+      {project.disciplines.map((d) => (
+        <span key={d}>{disciplineLabels[d]}</span>
+      ))}
+    </span>
+  );
+  const foot = (
+    <span className="bl-card-foot">
+      <span className="bl-card-name">{project.title}</span>
+      <span className="bl-card-row">{chips}</span>
+    </span>
+  );
+  const face = (
+    <>
       <span
         className="bl-card-media"
         style={{
@@ -1712,24 +1722,36 @@ function Card({ project, onOpen }) {
       </span>
       <span className="bl-card-scrim" />
 
-      {project.sector && <span className="bl-card-cat">{project.sector}</span>}
+      {!below && project.sector && <span className="bl-card-cat">{project.sector}</span>}
 
       <span className="bl-card-go">
         <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
           <polygon points="12,6 18.6,18 5.4,18" />
         </svg>
       </span>
-
-      <span className="bl-card-foot">
-        <span className="bl-card-name">{project.title}</span>
-        <span className="bl-card-row">
-          <span className="bl-card-chips">
-            {project.disciplines.map((d) => (
-              <span key={d}>{disciplineLabels[d]}</span>
-            ))}
-          </span>
+    </>
+  );
+  /* desktop work page: the service tags stay on the picture (bottom left);
+     the name and its sector sit below it on the page. One button, so the
+     whole block opens it */
+  if (below) {
+    return (
+      <button className="bl-cardx" onClick={open}>
+        <span className="bl-card" data-swap={hover ? "true" : undefined}>
+          {face}
+          <span className="bl-card-tags">{chips}</span>
         </span>
-      </span>
+        <span className="bl-card-foot">
+          <span className="bl-card-name">{project.title}</span>
+          {project.sector && <span className="bl-card-sector">{project.sector}</span>}
+        </span>
+      </button>
+    );
+  }
+  return (
+    <button className="bl-card" data-swap={hover ? "true" : undefined} onClick={open}>
+      {face}
+      {foot}
     </button>
   );
 }
@@ -2329,6 +2351,23 @@ function RangeDisc({ paused }) {
     </div>
   );
 }
+
+/* the liquid silver of the résumé foot, shared with the career widget's tab
+   bar so the two metals match: bright pools of light, cool blue and warm gold
+   reflections at the edges, over bands of silver. The sheen is the slow
+   highlight that drifts across it */
+const BL_LIQUID_SILVER = [
+  "radial-gradient(60% 40% at 30% 28%, rgba(255,255,255,0.95), rgba(255,255,255,0) 70%)",
+  "radial-gradient(40% 30% at 82% 62%, rgba(255,255,255,0.8), rgba(255,255,255,0) 70%)",
+  "radial-gradient(34% 26% at 8% 58%, rgba(112,140,168,0.55), rgba(112,140,168,0) 72%)",
+  "radial-gradient(30% 24% at 92% 30%, rgba(176,150,112,0.5), rgba(176,150,112,0) 72%)",
+  "radial-gradient(50% 30% at 60% 92%, rgba(96,122,150,0.45), rgba(96,122,150,0) 72%)",
+  "linear-gradient(170deg, #e9e9e7 0%, #b9b9b6 34%, #e2e2df 56%, #9d9d9a 78%, #cfcfcc 100%)",
+].join(", ");
+const BL_SILVER_SHEEN = [
+  "radial-gradient(22% 16% at 50% 50%, rgba(255,255,255,0.75), rgba(255,255,255,0) 70%)",
+  "radial-gradient(18% 12% at 30% 64%, rgba(70,70,70,0.22), rgba(70,70,70,0) 70%)",
+].join(", ");
 
 /* the light pill's shade, top to bottom, in px down the scrolling content.
    One list feeds both the CSS gradient and the close button, which takes
@@ -3767,14 +3806,14 @@ function Principles({ variant }) {
   );
 }
 
-/* career history: replaces "how I work" in the pill. PLACEHOLDER entries —
-   swap in the real roles, orgs and dates. */
+/* career history, newest first, from the résumé (Dec 2026) */
 const career = [
-  { period: "2025 — Now", role: "Product Designer", org: "Bitshala", note: "Bitcoin product design, strategy and prototyping." },
-  { period: "2024", role: "Design Lead", org: "Tookitaki", note: "Marketing site and compliance dashboard." },
-  { period: "2024", role: "Product Designer", org: "Border Wallets", note: "Brand, site and product across platforms." },
-  { period: "2024", role: "Designer", org: "Chaincode Labs", note: "Bitcoin Research Day marketing site." },
-  { period: "2025", role: "Mentor", org: "Summer of Bitcoin", note: "Design mentorship." },
+  { period: "2026 — Now", role: "Founder & Design Lead", org: "Black Lotus", note: "Independent design studio: brand, web and launch work for Mayfair Hotels, Nexion, Deflyer and Raya." },
+  { period: "2025 — 26", role: "Product Designer", org: "Bitshala (Aurora)", note: "Bitcoin multi-recipient payouts; 20+ interactive prototypes." },
+  { period: "2025", role: "Freelance Product Designer", org: "Chaincode Labs · Tookitaki", note: "Bitcoin Research Day website; Tookitaki marketing site and dashboard." },
+  { period: "2025", role: "Design Lead", org: "Coconat Studio", note: "Nothing phone launch materials; clients incl. ThoughtCulture, WeLink." },
+  { period: "2024", role: "UI/UX Design Apprentice", org: "IIT Delhi", note: "HMI and website for an air-pollution sensor; a team design system." },
+  { period: "2024", role: "Product Design Intern", org: "Border Wallets", note: "Summer of Bitcoin: audited Bitcoin tools, 100+ screens." },
 ];
 
 function CareerHistory() {
@@ -3868,6 +3907,216 @@ const ME_FIELD_GOLD = [
    background-image with background-size 100% 100% and
    filter: blur(34px) url(#bl-me-lift) saturate(0.95) */
 const ME_FIELD_YELLOW = `url("data:image/png;base64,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")`;
+
+/* desktop: a persistent pill shown beside both pages — the video disc, the
+   range radar, the résumé, and the contact block (email + socials). Sized to
+   sit within one viewport, no scroll. */
+const CONTACT_EMAIL = "deekshasatapathy@gmail.com";
+function SidePill() {
+  return (
+    <aside className="bl-sidepill" aria-label="About and contact">
+      <RangeDisc paused={false} />
+      <div className="bl-sidepill-hello">
+        <p>
+          Hello, it would be nice connecting with you. My mail is{" "}
+          <a className="bl-sidepill-mail" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        </p>
+        <div className="bl-sidepill-socials">
+          {aboutLinks.map((s) => (
+            <a
+              key={s.id}
+              className="bl-sidepill-social"
+              href={s.url || undefined}
+              target={s.url ? "_blank" : undefined}
+              rel={s.url ? "noreferrer" : undefined}
+              aria-label={s.label}
+            >
+              {socialIcons[s.id]}
+            </a>
+          ))}
+        </div>
+      </div>
+      <div className="bl-sidepill-tm">
+        <Testimonials variant="sheet" />
+      </div>
+      <ResumeWidget />
+    </aside>
+  );
+}
+
+/* the bento's right tile: three tabs on top (career, range, skills) and the
+   chosen one's existing widget underneath */
+const PROFILE_TABS = [
+  { key: "career", label: "Career" },
+  { key: "range", label: "My range" },
+  { key: "skills", label: "Skills & tools" },
+];
+
+function BentoRange() {
+  const [active, setActive] = useState(-1);
+  const [hover, setHover] = useState(-1);
+  const [values, setValues] = useState(range.map(() => 0));
+  // the shape grows out from the centre each time the tab opens
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setValues(range.map((r) => r.value));
+      return undefined;
+    }
+    let raf;
+    const start = performance.now();
+    const tick = (now) => {
+      const k = Math.min(1, (now - start) / 620);
+      const eased = 1 - Math.pow(1 - k, 3);
+      setValues(range.map((r) => r.value * eased));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const shown = hover >= 0 ? hover : active;
+  return (
+    <div className="bl-bento-range">
+      <Radar values={values} active={active} hover={hover} onPick={setActive} onHover={setHover} />
+      <p className="bl-profile-note" data-axis={shown >= 0 ? "true" : "false"} aria-live="polite">
+        {shown >= 0 ? (
+          <>
+            <span className="bl-profile-note-axis">{range[shown].axis}</span>
+            {range[shown].text}
+          </>
+        ) : (
+          "How I'd describe my own range. Self-described, not a test."
+        )}
+      </p>
+    </div>
+  );
+}
+
+function BentoProfile() {
+  const [tab, setTab] = useState("career");
+  return (
+    <div className="bl-bento-tile bl-bento-career">
+      <div className="bl-bento-tabs" role="tablist" aria-label="About me">
+        {PROFILE_TABS.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            role="tab"
+            id={`bl-ptab-${p.key}`}
+            aria-selected={tab === p.key}
+            aria-controls="bl-ptab-panel"
+            className="bl-bento-tab"
+            onClick={() => setTab(p.key)}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div className="bl-bento-panel" id="bl-ptab-panel" role="tabpanel" aria-labelledby={`bl-ptab-${tab}`} key={tab}>
+        {tab === "career" && (
+          /* a timeline in two rows that snakes: the first row runs left to
+             right (oldest first), the wire turns down at the right end, and
+             the second row runs back right to left, ending on the current
+             role, lit. Year above each node, role and company below */
+          <ol className="bl-ctl">
+            {[...career].reverse().map((c, i, all) => {
+              const per = Math.ceil(all.length / 2);
+              const row = i < per ? 1 : 2;
+              const col = row === 1 ? i + 1 : per - (i - per);
+              return (
+              <li
+                key={c.org + c.role}
+                data-now={i === all.length - 1 ? "true" : "false"}
+                data-end={col === per ? "true" : "false"}
+                data-turn={row === 1 && col === per ? "true" : "false"}
+                style={{ gridRow: row, gridColumn: col }}
+                title={c.note}
+              >
+                <span className="bl-ctl-period">{c.period}</span>
+                <span className="bl-ctl-node" aria-hidden="true" />
+                <span className="bl-ctl-main">
+                  <span className="bl-ctl-role">{c.role}</span>
+                  <span className="bl-ctl-org">{c.org}</span>
+                </span>
+              </li>
+              );
+            })}
+          </ol>
+        )}
+        {tab === "range" && <BentoRange />}
+        {tab === "skills" && (
+          /* every skill as a small card: lit name, then its three tools */
+          <ul className="bl-skc">
+            {skills.map((s) => (
+              <li className="bl-skc-card" key={s.id}>
+                <h4 className="bl-skc-h">{s.label}</h4>
+                <ul className="bl-skc-tools">
+                  {s.tools.map((name) => (
+                    <li key={name}>
+                      <span className="bl-skc-mark">{toolMarks[name]}</span>
+                      <span className="bl-skc-name">{name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* desktop "About me": the bio, the career/range/skills tile and the
+   achievements */
+function AboutBento() {
+  return (
+    <div className="bl-bento">
+      <div className="bl-bento-tile bl-bento-bio">
+        <p className="bl-bio-lead">
+          I'm a polymath designer working across SaaS, branding and games. I
+          understand complex systems like blockchain as intuitively as the
+          psychology behind great products.
+        </p>
+        <p className="bl-bio-more">
+          Complex problems drive me. Most development cost comes from
+          misunderstanding, not building, so I connect business logic with human
+          behaviour early and help teams build it right the first time.
+        </p>
+      </div>
+      <BentoProfile />
+      <div className="bl-bento-tile bl-bento-ach">
+        <h3 className="bl-bento-h">Things I am proud of</h3>
+        {/* a film strip: numbered frames, each as wide as its photo,
+           rolling slowly sideways on a loop (repeated, so the seam
+           never shows). Pauses under the pointer; still for reduced motion */}
+        <div className="bl-reel">
+          <ol className="bl-reel-track">
+            {[0, 1, 2, 3].map((copy) =>
+              credits.map((c, i) => (
+                <li
+                  className="bl-reel-frame"
+                  key={`${copy}-${c.title}`}
+                  aria-hidden={copy > 0 ? "true" : undefined}
+                >
+                  <span className="bl-reel-num">
+                    {i + 1}
+                    {i === credits.length - 1 && <span className="bl-reel-of">/{credits.length}</span>}
+                  </span>
+                  <span className="bl-reel-img">
+                    {c.img && <img src={c.img} alt="" />}
+                  </span>
+                  <span className="bl-reel-cap">
+                    <b>{c.role}</b> {c.title}
+                  </span>
+                </li>
+              ))
+            )}
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function AboutView({ onReachEnd }) {
   const reachEnd = useRef(onReachEnd);
@@ -4084,6 +4333,7 @@ function Dashboard() {
     };
   }, [bloom]);
   const [filter, setFilter] = useState("tool");
+  const [workCat, setWorkCat] = useState("tool"); // desktop "My work": selected category column
   const [howOpen, setHowOpen] = useState(false); // the How I work page
   const [sort, setSort] = useState("recent");
   const [query, setQuery] = useState("");
@@ -4175,6 +4425,47 @@ function Dashboard() {
         );
       return (b.year || 0) - (a.year || 0) || a.title.localeCompare(b.title);
     });
+
+  // desktop "My work" page: the four categories as columns, each with its cards
+  const byCat = (c) => projects.filter((p) => !p.unlisted && projectCategory(p) === c);
+  const workColumns = [
+    { key: "tool", glyph: "web", label: "Tools I have designed", note: "Wallets, payments and research tools people come back to.", items: byCat("tool") },
+    { key: "site", glyph: "branding", label: "Brands I have worked on", note: "Identities and sites for startups, hospitality and public programmes.", items: byCat("site") },
+    { key: "game", glyph: "games", label: "Games out of my passion", note: "Playable worlds, on screens and in real rooms.", items: byCat("game") },
+    { key: "articles", glyph: "articles", label: "Articles I have written", note: "Notes and essays on design, product and bitcoin.", articles: writing },
+  ];
+  const workSelected = workColumns.find((c) => c.key === workCat) || workColumns[0];
+
+  /* desktop: the work cards are sized to the screen: 92% of the room under
+     the headings, so the height suits any screen and nothing peeks in
+     below them; any further rows are the same height and come in on scroll */
+  const workRowRef = useRef(null);
+  useEffect(() => {
+    const row = workRowRef.current;
+    if (!row || narrow) return undefined;
+    const sc = row.closest(".bl-scroll");
+    if (!sc) return undefined;
+    // the picture part of each card (its name and services sit below it)
+    const cards = () => [...row.querySelectorAll(":scope > .bl-cardx > .bl-card, :scope > .bl-card")];
+    const fit = () => {
+      const list = cards();
+      if (!list.length) return;
+      list.forEach((c) => { c.style.height = ""; c.style.aspectRatio = ""; c.style.marginTop = ""; });
+      const top = list[0].getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+      const room = sc.clientHeight - top;
+      if (room < 300) return; // too short a screen: keep the usual card shape
+      // each card with its caption takes 92% of the room under the headings,
+      // leaving clear space below
+      const cap = list[0].nextElementSibling;
+      const capH = cap ? cap.getBoundingClientRect().height + 14 : 0;
+      const h = Math.round(room * 0.92 - capH);
+      list.forEach((c) => { c.style.aspectRatio = "auto"; c.style.height = `${h}px`; });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(sc);
+    return () => { ro.disconnect(); cards().forEach((c) => { c.style.height = ""; c.style.aspectRatio = ""; c.style.marginTop = ""; }); };
+  }, [workCat, narrow, view]);
 
   // an inline link inside a page heading that opens the About page
   // an emphasised phrase inside a page heading, set in the card-heading dot font
@@ -4294,6 +4585,451 @@ function Dashboard() {
         .bl-brand {
           display:flex; align-items:center; gap:10px; padding: 6px 4px 0; margin-bottom:0;
         }
+
+        /* desktop: two white menu cards at the top-left replace the rail */
+        .bl-topnav { display:none; gap:12px; align-items:flex-start; }
+        .bl-topnav-btn {
+          display:flex; align-items:center; gap:13px; padding:9px 26px 9px 10px;
+          border:none; border-radius:999px; cursor:pointer; text-align:left;
+          background:#f4f2ee; color:#14130f;
+          box-shadow:0 16px 38px -20px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(12,12,10,0.05);
+          transition:transform 160ms ease, opacity 220ms ease, box-shadow 220ms ease;
+        }
+        .bl-topnav-btn[data-on="false"] { opacity:0.62; }
+        .bl-topnav-btn:hover { transform:translateY(-1px); opacity:1; }
+        .bl-topnav-blob {
+          width:46px; height:46px; flex-shrink:0;
+          border-radius:999px;
+          background:radial-gradient(58% 54% at 34% 28%, #ffffff 0%, #efe9dd 32%, #cdbfa6 66%, #a0917a 100%);
+          box-shadow: inset 0 2px 5px rgba(255,255,255,0.85), inset 0 -4px 8px rgba(120,106,82,0.55), 0 3px 8px -3px rgba(0,0,0,0.35);
+        }
+        .bl-topnav-text { display:flex; flex-direction:column; gap:3px; min-width:0; }
+        .bl-topnav-label {
+          font-family:${t.sans}; font-size:13px; font-weight:600; letter-spacing:0;
+          text-transform:uppercase; color:#17150f;
+        }
+        .bl-topnav-sub { font-family:${t.sans}; font-size:10.5px; line-height:1.4; letter-spacing:0; color:rgba(20,19,15,0.5); max-width:26ch; }
+
+        /* desktop "My work": a row of four category headings, then the selected
+           category's cards lined up horizontally underneath */
+        .bl-work { display:flex; flex-direction:column; }
+        /* the four categories in four equal columns over one hairline. Every
+           column has the same height: the title row is always as tall as the
+           icon disc, and the description's space is kept in every column (shown
+           only on the selected one), so titles line up and nothing jumps. The
+           selected column's underline sits on the hairline. */
+        .bl-workcols {
+          display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:18px;
+          margin:44px 28px 0;
+        }
+        .bl-workcol { display:flex; min-width:0; }
+        /* each heading is centred: title, then the icon disc, then the
+           description. The icon and description keep their space on every
+           column (shown only on the selected one), so nothing shifts */
+        .bl-workcol-head {
+          display:flex; flex-direction:column; align-items:center; width:100%;
+          padding:0 6px 18px; text-align:center;
+          background:transparent; border:none; border-bottom:2px solid transparent; cursor:pointer;
+          transition:border-color 220ms ease;
+        }
+        .bl-workcol[data-on="true"] .bl-workcol-head { border-bottom-color:${t.fg}; }
+        .bl-workcol-title {
+          margin:0; display:flex; align-items:center; justify-content:center; min-height:28px; line-height:1.2;
+          font-family:${t.sans}; font-size:16px; font-weight:500; letter-spacing:0; color:${t.fg}; transition:color 220ms ease;
+        }
+        .bl-workcol-ico {
+          display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+          width:34px; height:34px; margin-top:6px; border-radius:999px; background:#14130f; color:#f4f2ee;
+        }
+        .bl-workcol[data-on="false"] .bl-workcol-ico { visibility:hidden; }
+        .bl-workcol[data-on="false"] .bl-workcol-title { color:${t.fg2}; }
+        .bl-workcol[data-on="false"] .bl-workcol-head:hover .bl-workcol-title { color:${t.fg}; }
+        .bl-workcol-note {
+          margin:8px 0 0; font-family:${t.sans}; font-size:14px; line-height:1.5; color:${t.fg2};
+          max-width:32ch; height:3em; transition:opacity 220ms ease;
+          display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+        }
+        .bl-workcol[data-on="false"] .bl-workcol-note { visibility:hidden; }
+        .bl-workrow {
+          /* never more than four columns, each at least 260px: four on large and
+             very large screens, three or two on smaller ones, never squeezed thin */
+          /* (the 2px slack stops rounding at some zoom levels from tipping a
+             full row of four over into three) */
+          display:grid; gap:18px;
+          grid-template-columns:repeat(auto-fill, minmax(max(260px, calc((100% - 3 * 18px) / 4 - 2px)), 1fr));
+          padding:24px 28px 44px; align-items:start;
+        }
+        .bl-workcol-cards { display:flex; flex-direction:column; gap:16px; }
+        .bl-workcol-article {
+          display:flex; flex-direction:column; gap:10px; padding:0; border:none; cursor:pointer;
+          background:transparent; text-align:left;
+        }
+        .bl-workcol-article img, .bl-workcol-article-ph {
+          width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:16px; display:block;
+          background:linear-gradient(150deg, #39393b, #1b1b1d);
+        }
+        .bl-workcol-article-body { display:flex; flex-direction:column; gap:4px; padding:0 2px; }
+        .bl-workcol-article-date { font-family:${t.sans}; font-size:11px; color:${t.fg3}; letter-spacing:0; }
+        .bl-workcol-article-title { font-family:${t.sans}; font-size:13.5px; font-weight:500; line-height:1.3; color:${t.fg}; }
+        .bl-workcol-article:hover .bl-workcol-article-title { opacity:0.65; }
+
+        /* desktop "About me": a bento of bio, career history and achievements */
+        /* the whole bento fits the visible area: two rows that share the
+           height, flat simple cards, no fan or stamp */
+        .bl-bento {
+          display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr); /* career column 15% wider */ gap:14px;
+          grid-template-rows:minmax(0,1fr) auto;
+          grid-template-areas:
+            "bio career"
+            "ach ach";
+          height:100%; box-sizing:border-box; padding:22px 26px 22px;
+        }
+        .bl-bento-tile {
+          position:relative; min-width:0; min-height:0; overflow:hidden;
+          background:rgba(255,255,255,0.55); border-radius:22px; padding:22px 24px;
+          border:1px solid rgba(18,18,16,0.06);
+        }
+        .bl-bento-h {
+          margin:0 0 14px; font-family:"Doto", ${t.sans}; font-size:15px; font-weight:700;
+          letter-spacing:0; word-spacing:-0.18em; text-transform:uppercase; color:#0c0c0a;
+        }
+        /* the bio sits on the page itself, no card behind it */
+        /* the two paragraphs, same type, one at the top of the space and one
+           at the foot */
+        .bl-bento-tile.bl-bento-bio {
+          grid-area:bio; display:flex; flex-direction:column; justify-content:space-between; gap:22px;
+          background:none; border:none; padding:6px 20px 6px 4px;
+        }
+        .bl-bio-lead, .bl-bio-more {
+          margin:0; font-family:${t.sans}; font-size:clamp(22px, 1.9vw, 32px); font-weight:400;
+          line-height:1.18; letter-spacing:-0.01em; color:#0c0c0a; text-wrap:pretty;
+        }
+        /* the tile is a matte black plate: flat near-black with the faintest
+           lift at the top and a fine rim */
+        .bl-bento-tile.bl-bento-career {
+          grid-area:career; display:flex; flex-direction:column; gap:10px; border-radius:32px; padding:10px 12px 12px;
+          border:none;
+          background:
+            radial-gradient(120% 70% at 50% 0%, rgba(255,255,255,0.045), rgba(255,255,255,0) 60%),
+            #121211;
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.07),
+            inset 0 0 0 1px rgba(255,255,255,0.04),
+            0 18px 40px -24px rgba(18,18,16,0.55);
+        }
+        /* three tabs on a bar of the same liquid silver as the résumé foot
+           (its slow drifting highlight too); the chosen one is a pill of
+           black glass with lit yellow lettering */
+        .bl-bento-tabs {
+          position:relative; overflow:hidden; isolation:isolate;
+          display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:4px; flex:none;
+          padding:3px; border-radius:999px;
+          background:${BL_LIQUID_SILVER};
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.9),
+            inset 0 -6px 12px rgba(40,40,40,0.22),
+            0 2px 6px -2px rgba(0,0,0,0.6);
+        }
+        .bl-bento-tabs::before {
+          content:""; position:absolute; inset:-40%; z-index:-1; pointer-events:none;
+          background:${BL_SILVER_SHEEN};
+          filter:blur(6px);
+          animation:bl-sk-drift 14s ease-in-out infinite alternate;
+        }
+        @media (prefers-reduced-motion: reduce) { .bl-bento-tabs::before { animation:none; } }
+        .bl-bento-tab {
+          appearance:none; border:0; cursor:pointer; padding:7px 10px; border-radius:999px;
+          background:transparent; white-space:nowrap;
+          font-family:"Doto", ${t.sans}; font-size:13px; font-weight:700; letter-spacing:0;
+          word-spacing:-0.18em; text-transform:uppercase;
+          color:rgba(18,18,16,0.6); text-shadow:0 1px 0 rgba(255,255,255,0.6);
+          transition:background 180ms ease, color 180ms ease, text-shadow 180ms ease;
+        }
+        .bl-bento-tab:hover { color:#121210; }
+        /* black glass: a dark tinted body, a glossy highlight over its upper
+           half, a bright rim on top and a deeper edge below */
+        .bl-bento-tab[aria-selected="true"] {
+          background:
+            linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.06) 48%, rgba(255,255,255,0) 52%),
+            linear-gradient(180deg, #2a2a28 0%, #0b0b0a 100%);
+          color:#F2D766;
+          text-shadow:0 0 4px rgba(242,215,102,0.9), 0 0 12px rgba(232,207,98,0.55);
+          box-shadow:
+            inset 0 1px 0 rgba(255,255,255,0.35),
+            inset 0 0 0 1px rgba(255,255,255,0.08),
+            inset 0 -2px 4px rgba(0,0,0,0.6),
+            0 3px 8px -3px rgba(0,0,0,0.7);
+        }
+        .bl-bento-tab:focus-visible { outline:2px solid #F2D766; outline-offset:2px; }
+        /* career: a timeline in two rows of three that snakes. Row one runs
+           left to right; at its end the wire bows out round the right side in
+           a rounded turn and comes back in on row two, which runs back to the
+           left and ends on the current role (lit yellow). Each role: year,
+           a node on the wire, then role and company. The two rows share the
+           panel's height evenly, so there's no dead space above or below */
+        .bl-ctl {
+          --gap-x:22px; --gap-y:22px;
+          /* the node's centre, down from the top of its column:
+             year line (13px × 1.2) + 9px gap + half the 10px node */
+          --node-y:29.6px;
+          list-style:none; margin:0; padding:6px 22px 4px 6px; flex:1; min-height:0;
+          display:grid; grid-template-columns:repeat(3, minmax(0,1fr));
+          column-gap:var(--gap-x); row-gap:var(--gap-y); align-content:space-evenly;
+        }
+        .bl-ctl li { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:9px; min-width:0; }
+        /* the wire across a row: from this node to the node in the next column */
+        .bl-ctl li::before {
+          content:""; position:absolute; left:5px; right:calc(var(--gap-x) * -1); top:var(--node-y); height:1px;
+          background:rgba(255,255,255,0.22);
+        }
+        .bl-ctl li[data-end="true"]::before { display:none; }
+        /* the turn: out from the last node of row one, round the right side,
+           and back in to the first node of row two, directly beneath it */
+        .bl-ctl li[data-turn="true"]::after {
+          content:""; position:absolute; left:5px; right:-16px; top:var(--node-y);
+          height:calc(100% + var(--gap-y)); box-sizing:border-box;
+          border:1px solid rgba(255,255,255,0.22); border-left:none; border-radius:0 18px 18px 0;
+        }
+        .bl-ctl-period {
+          white-space:nowrap; line-height:1.2;
+          font-family:"Doto", ${t.sans}; font-size:13px; font-weight:700; letter-spacing:0;
+          word-spacing:-0.18em; text-transform:uppercase; color:rgba(255,255,255,0.45);
+        }
+        .bl-ctl-node {
+          width:10px; height:10px; border-radius:50%; flex:none; position:relative; z-index:1;
+          background:#121211; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.5);
+        }
+        .bl-ctl li[data-now="true"] .bl-ctl-node {
+          background:#F2D766; box-shadow:0 0 0 4px rgba(242,215,102,0.16), 0 0 12px rgba(242,215,102,0.8);
+        }
+        .bl-ctl li[data-now="true"] .bl-ctl-period { color:#F2D766; text-shadow:0 0 6px rgba(242,215,102,0.6); }
+        .bl-ctl-main { display:flex; flex-direction:column; gap:5px; min-width:0; padding-right:4px; }
+        .bl-ctl-role { font-family:${t.sans}; font-size:15px; font-weight:500; line-height:1.25; color:#f4f3ef; text-wrap:balance; }
+        .bl-ctl-org { font-family:${t.sans}; font-size:12.5px; line-height:1.3; color:rgba(255,255,255,0.55); text-wrap:balance; }
+
+        /* skills & tools: one column per skill across the panel, its lit
+           name on top and its three tools stacked down beneath it, each a
+           glass bead with the name beside it. Four columns, then three */
+        .bl-skc {
+          list-style:none; margin:0; padding:0; flex:1; min-height:0;
+          display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px;
+          align-content:center;
+        }
+        .bl-skc-card {
+          display:flex; flex-direction:column; gap:6px; min-width:0;
+          padding:8px 9px; border-radius:14px; box-sizing:border-box;
+          background:linear-gradient(180deg, rgba(255,255,255,0.055), rgba(255,255,255,0.02));
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.07), inset 0 0 0 1px rgba(255,255,255,0.05);
+        }
+        .bl-skc-h {
+          margin:0; min-height:2.4em; display:flex; align-items:flex-start; gap:6px; min-width:0;
+          font-family:"Doto", ${t.sans}; font-size:11px; font-weight:700; letter-spacing:0; line-height:1.2;
+          word-spacing:-0.18em; text-transform:uppercase; color:#F2D766;
+          text-shadow:0 0 4px rgba(242,215,102,0.85), 0 0 10px rgba(232,207,98,0.45);
+        }
+        .bl-skc-h::before {
+          content:""; flex:none; width:5px; height:5px; margin-top:0.45em; border-radius:50%; background:#F2D766;
+          box-shadow:0 0 6px rgba(242,215,102,0.9);
+        }
+        .bl-skc-tools { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
+        .bl-skc-tools li { display:flex; align-items:center; gap:7px; min-width:0; }
+        .bl-skc-mark {
+          flex:none; display:grid; place-items:center; width:18px; height:18px; border-radius:50%;
+          color:#fff;
+          background:
+            radial-gradient(70% 45% at 50% 12%, rgba(255,255,255,0.3), rgba(255,255,255,0) 100%),
+            linear-gradient(160deg, rgba(255,255,255,0.16), rgba(255,255,255,0.04) 55%, rgba(255,255,255,0.1));
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.4), inset 0 0 0 1px rgba(255,255,255,0.12);
+        }
+        .bl-skc-mark svg { width:11px; height:11px; display:block; }
+        .bl-skc-name {
+          min-width:0; font-family:${t.sans}; font-size:10.5px; font-weight:500; line-height:1.2;
+          color:rgba(255,255,255,0.78); overflow-wrap:anywhere;
+        }
+        /* on the black plate the career list and the range map read in light ink */
+        .bl-site .bl-stage .bl-bento-career .bl-profile-note { color:rgba(255,255,255,0.62); }
+        .bl-site .bl-stage .bl-bento-career .bl-profile-note[data-axis="true"] { color:rgba(255,255,255,0.8); }
+        .bl-site .bl-stage .bl-bento-career .bl-profile-note-axis { color:#F2D766; }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-label { fill:rgba(255,255,255,0.85); }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-node[data-hot="true"] .bl-radar-label,
+        .bl-site .bl-stage .bl-bento-career .bl-radar-node[data-on="true"] .bl-radar-label { fill:#F2D766; }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-ring { stroke:rgba(255,255,255,0.16); }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-spoke { stroke:rgba(255,255,255,0.3); }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-shape { fill:rgba(242,215,102,0.1); }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-shape-line { stroke:#F2D766; }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-core { fill:#F2D766; }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-glyph > * { fill:#1d1d1b; stroke:rgba(255,255,255,0.6); }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-node[data-hot="true"] .bl-radar-glyph > *,
+        .bl-site .bl-stage .bl-bento-career .bl-radar-node[data-on="true"] .bl-radar-glyph > * { fill:#F2D766; stroke:#F2D766; }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-idx { fill:rgba(255,255,255,0.85); }
+        .bl-site .bl-stage .bl-bento-career .bl-radar-node[data-hot="true"] .bl-radar-idx,
+        .bl-site .bl-stage .bl-bento-career .bl-radar-node[data-on="true"] .bl-radar-idx { fill:#121210; }
+        .bl-bento-panel {
+          flex:1; min-height:0; display:flex; flex-direction:column;
+          animation:bl-readout-in 260ms ease both;
+        }
+        /* range: the radar fills the panel, its note under it */
+        .bl-bento-range { flex:1; min-height:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+        .bl-bento-range .bl-radar { width:auto; height:100%; max-height:380px; max-width:100%; min-height:0; flex:1 1 auto; margin:0; }
+        .bl-bento-range .bl-profile-note { min-height:4.4em; max-width:46ch; margin:6px auto 0; font-size:12.5px; }
+        /* "Things I am proud of": no box of its own; the heading, numbers and
+           captions sit on the page in dark ink, and only the strip itself is
+           a band of semi-grey frosted glass */
+        .bl-bento-tile.bl-bento-ach {
+          grid-area:ach; padding:14px 0 6px; border:none; border-radius:0;
+          background:none; box-shadow:none; overflow:visible;
+        }
+        /* the heading starts on the same left edge as the bio above it; set
+           4px larger than the other tile headings, in a deep yellow that still
+           reads on the white page */
+        .bl-bento-ach .bl-bento-h { margin-left:4px; font-size:19px; color:#E2B100; }
+        /* achievements: a film strip running edge to edge across the
+           bento. Frames of differing widths sit side by side on a frosted band,
+           each numbered above and captioned below, the photos in full
+           colour. It rolls slowly left on a loop */
+        .bl-reel {
+          --h: clamp(130px, 21vh, 220px);
+          position:relative; overflow:hidden; margin:0; padding:0;
+          -webkit-mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+                  mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+        }
+        /* the band behind the photos: semi-grey frosted glass, lit along its
+           top edge; it stays put while the frames roll across it */
+        .bl-reel::before {
+          content:""; position:absolute; left:0; right:0; top:14px; height:var(--h); z-index:0;
+          background:linear-gradient(180deg, rgba(196,198,200,0.42), rgba(168,170,172,0.36));
+          backdrop-filter:blur(18px) saturate(1.2); -webkit-backdrop-filter:blur(18px) saturate(1.2);
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -1px 0 rgba(18,18,16,0.06);
+        }
+        .bl-reel-track { position:relative; z-index:1; }
+        .bl-reel-track {
+          list-style:none; margin:0; padding:0; display:flex; width:max-content;
+          animation:bl-reel 30s linear infinite;
+        }
+        .bl-reel:hover .bl-reel-track { animation-play-state:paused; }
+        /* four copies on the track, moved by one copy per loop, so the strip
+           always covers the row even on very wide screens */
+        @keyframes bl-reel { to { transform:translateX(-25%); } }
+        .bl-reel-frame {
+          /* each frame is as wide as its photo, so nothing is cropped */
+          flex:none; width:max-content; display:flex; flex-direction:column; min-width:0;
+        }
+        .bl-reel-num {
+          display:flex; justify-content:space-between; height:14px; padding:0 6px 0 2px;
+          font-family:${t.sans}; font-size:10px; font-weight:700; letter-spacing:0;
+          color:rgba(18,18,16,0.72);
+        }
+        .bl-reel-of { color:rgba(18,18,16,0.72); }
+        /* each photo inset a hair on the frosted band, so the frames
+           read as one continuous contact sheet */
+        .bl-reel-img {
+          position:relative; display:block; height:var(--h); overflow:hidden;
+          background:transparent; padding:7px 3px; box-sizing:border-box;
+        }
+        .bl-reel-img img {
+          width:auto; height:100%; display:block;
+        }
+        .bl-reel-cap {
+          /* the full caption, wrapping within its frame's width (never cut) */
+          width:0; min-width:100%; box-sizing:border-box;
+          padding:8px 10px 0 2px; font-family:${t.sans}; font-size:10.5px; font-weight:700;
+          line-height:1.3; letter-spacing:0.02em; text-transform:uppercase; color:#121210;
+        }
+        .bl-reel-cap b { font-weight:700; color:rgba(18,18,16,0.45); }
+        @media (prefers-reduced-motion: reduce) {
+          .bl-reel-track { animation:none; }
+        }
+        /* short screens: tighter tiles so the bento still fits */
+        @media (max-height: 820px) {
+          .bl-bento { padding:14px 22px; gap:12px; }
+          .bl-bento-tile { padding:16px 20px; }
+          .bl-bento-h { margin-bottom:8px; }
+          .bl-bio-lead, .bl-bio-more { font-size:clamp(18px, 1.6vw, 24px); }
+        }
+
+        /* desktop: the persistent pill beside the pages */
+        .bl-sidepill {
+          display:none; flex-direction:column; align-items:center; gap:34px;
+          flex-shrink:0; width:344px; padding:16px 16px 16px; box-sizing:border-box;
+          background:var(--bl-rail); border-radius:999px;
+          box-shadow:0 20px 50px -26px rgba(18,18,16,0.5), inset 0 0 0 1px rgba(18,18,16,0.05);
+          overflow-y:auto; overflow-x:hidden; scrollbar-width:none;
+        }
+        .bl-sidepill::-webkit-scrollbar { display:none; }
+        @media (min-width: 1081px) { .bl-sidepill { display:flex; } }
+        /* a large disc, close to the pill edges */
+        .bl-sidepill .bl-profile-video { width:min(100%, 312px); margin:0 auto; }
+        /* the hello line and testimonials keep a comfortable inset */
+        .bl-sidepill-hello, .bl-sidepill-tm { width:100%; padding:0 14px; box-sizing:border-box; }
+        /* the silver résumé foot in its original shape, with the same gap to
+           the pill edge on the left, right and bottom */
+        .bl-sidepill .bl-sk { padding-left:0; padding-right:0; }
+        .bl-sidepill .bl-sk-metal { left:3px; right:3px; bottom:-4px; }
+        /* the hello line, in the same text style as the bio */
+        .bl-sidepill-hello { width:100%; text-align:center; }
+        .bl-sidepill-hello p {
+          margin:0; font-family:${t.sans}; font-size:17px; font-weight:400; line-height:1.42; letter-spacing:0;
+          color:rgba(18,18,16,0.9); text-wrap:pretty;
+        }
+        .bl-sidepill-mail { color:#0A0A08; font-weight:500; text-decoration:none; border-bottom:1px solid rgba(18,18,16,0.32); }
+        .bl-sidepill-mail:hover { border-bottom-color:#0A0A08; }
+        .bl-sidepill-socials { display:flex; justify-content:center; gap:11px; margin-top:18px; }
+        .bl-sidepill-social {
+          display:flex; align-items:center; justify-content:center; width:38px; height:38px;
+          border-radius:999px; background:#14130f; color:#f4f2ee; text-decoration:none;
+          transition:transform 160ms ease, opacity 160ms ease;
+        }
+        .bl-sidepill-social:hover { transform:translateY(-2px); opacity:0.85; }
+        /* testimonials inside the pill: one quote per view, compact */
+        .bl-sidepill-tm .bl-tm[data-variant="sheet"] { margin:0; padding:0; border-top:none; text-align:center; width:100%; }
+        .bl-sidepill-tm .bl-tm-label {
+          margin:0 0 14px; font-family:"Doto", ${t.sans}; font-size:16px; font-weight:700;
+          line-height:1; letter-spacing:0; word-spacing:-0.18em; text-transform:uppercase; color:#0c0c0a; text-align:center;
+        }
+        .bl-sidepill-tm .bl-tm-card {
+          flex:0 0 100%; scroll-snap-align:center; box-sizing:border-box;
+          min-height:0; gap:10px; padding:0 6px; animation:none;
+        }
+        .bl-sidepill-tm .bl-tm-card * { font-family:${t.sans}; }
+        .bl-sidepill-tm .bl-tm-mark { height:26px; font-size:50px; color:rgba(12,12,10,0.34); font-family:Georgia, serif; }
+        .bl-sidepill-tm .bl-tm-quote { max-width:none; font-size:14px; line-height:1.5; font-weight:400; color:rgba(12,12,10,0.92); text-wrap:pretty; }
+        .bl-sidepill-tm .bl-tm-face { width:34px; height:34px; font-size:12px; }
+        .bl-sidepill-tm .bl-tm-name { font-size:13px; font-weight:500; color:#121210; }
+        .bl-sidepill-tm .bl-tm-role { font-size:11px; font-weight:400; color:rgba(12,12,10,0.55); }
+        .bl-sidepill-tm .bl-tm-nav { margin-top:16px; }
+        .bl-sidepill-tm .bl-tm-arrow { width:32px; height:32px; color:#121210; border-color:rgba(12,12,10,0.3); }
+        .bl-sidepill-tm .bl-tm-arrow:hover { background:rgba(12,12,10,0.07); }
+        .bl-sidepill-tm .bl-tm-dots button { background:rgba(12,12,10,0.22); }
+        .bl-sidepill-tm .bl-tm-dots button[data-on="true"] { background:#121210; }
+        /* the metal sits 30px inside its box; pull the box up so the gap above
+           the silver widget matches the other gaps in the pill */
+        .bl-sidepill .bl-sk.bl-resume { margin-top:-30px; }
+
+        @media (min-width: 1081px) {
+          .bl-rail { display:none !important; }
+          .bl-topnav { display:flex; }
+          /* the range lives in the About bento on desktop, so its button goes */
+          .bl-range-btn:not(.bl-top-contact) { display:none !important; }
+          /* the contact button is gone on desktop (its heart lives in the
+             About me menu now) */
+          .bl-stage .bl-top-contact { display:none !important; }
+          /* no line under the top bar on desktop */
+          .bl-stage .bl-topbar { border-bottom:none; }
+        }
+        /* My work: the portrait inside the menu's disc, framed on the face */
+        .bl-topnav-photo { overflow:hidden; background:#d9d4cc; }
+        .bl-topnav-photo img {
+          width:100%; height:100%; display:block; object-fit:cover;
+          object-position:47% 28%; transform:scale(2.1); transform-origin:47% 30%;
+        }
+        /* About me: the rotating heart on black, inside the menu's disc */
+        .bl-topnav-heartdisc {
+          display:flex; align-items:center; justify-content:center;
+          background:#000;
+          box-shadow: inset 0 1px 2px rgba(255,255,255,0.12), inset 0 -2px 6px rgba(0,0,0,0.6), 0 3px 8px -3px rgba(0,0,0,0.45);
+        }
+        .bl-topnav-heart { display:flex; width:30px; height:30px; }
+        .bl-topnav-heart > * { width:100%; height:100%; }
         /* honeycomb per group: rows of 3 then 2, a label under every disc */
         .bl-hex-wrap {
           flex:1; display:flex; flex-direction:column; justify-content:space-evenly;
@@ -4354,6 +5090,45 @@ function Dashboard() {
           background:${t.shell};
           border-radius:36px; overflow:hidden;
           container-type: inline-size;
+        }
+
+        /* the art behind everything: white paper with one soft, out-of-focus
+           form in the greydient colours (honey, indigo grey, deep black), as
+           if seen through frosted glass, plus a fine grain */
+        .bl-art { display:none; }
+        @media (min-width: 1081px) {
+          /* plain white page behind everything; the interface sits straight on
+           it (only the side pill is frosted) */
+          .bl-site[data-theme="light"] .bl-stage {
+            background:#ffffff;
+          }
+          .bl-site[data-theme="light"] .bl-main { background:transparent; }
+          /* the pages run right to the bottom edge of the screen, so cards that
+             continue below the fold are cut by the edge itself, with no strip of
+             background under them; the side pill keeps its gap from the edge */
+          .bl-site[data-theme="light"] .bl-stage { padding-bottom:0; }
+          .bl-site[data-theme="light"] .bl-main { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+          .bl-site[data-theme="light"] .bl-sidepill { margin-bottom:12px; }
+          /* the stage is its own stack, so the art can sit under every child
+             while still above the stage's white */
+          .bl-site[data-theme="light"] .bl-stage { isolation:isolate; }
+          .bl-site[data-theme="light"] .bl-art {
+            display:block; position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+          }
+          /* the side pill: white frosted glass; its writing
+             goes back to dark ink so it reads on the white */
+          .bl-site[data-theme="light"] .bl-sidepill {
+            background:linear-gradient(180deg, rgba(255,255,255,0.58), rgba(255,255,255,0.42));
+            backdrop-filter:blur(28px) saturate(1.4); -webkit-backdrop-filter:blur(28px) saturate(1.4);
+            box-shadow:
+              0 20px 50px -26px rgba(18,18,16,0.35),
+              inset 0 1px 0 rgba(255,255,255,0.95),
+              inset 0 0 0 1px rgba(255,255,255,0.6);
+          }
+          .bl-art-grain {
+            position:absolute; inset:0; opacity:0.16; mix-blend-mode:multiply;
+            background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0 0.1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          }
         }
 
         /* on About the bar keeps its own row, as on every other page, so the
@@ -5391,6 +6166,38 @@ function Dashboard() {
         .bl-card-row {
           display:flex; align-items:center; justify-content:space-between;
           gap:12px; width:100%; margin-top:14px;
+        }
+        /* desktop work page: the picture as its own card, its name and
+           services set below it on the page in dark ink */
+        .bl-cardx {
+          display:flex; flex-direction:column; gap:14px; width:100%; min-width:0;
+          padding:0; border:0; background:none; cursor:pointer; text-align:left; font:inherit;
+        }
+        .bl-cardx > .bl-card { display:block; }
+        .bl-cardx:hover > .bl-card { transform:translateY(-4px); }
+        .bl-cardx:hover .bl-card-media,
+        .bl-cardx:focus-visible .bl-card-media { transform:scale(1.1); filter:brightness(1.07); }
+        .bl-cardx:focus-visible > .bl-card { outline:2px solid #121210; outline-offset:3px; }
+        /* below the picture: the name on the left, its sector to the right of
+           it in small caps, on one line */
+        .bl-cardx > .bl-card-foot {
+          position:static; padding:0 20px; flex-direction:row; align-items:baseline;
+          justify-content:space-between; gap:12px;
+        }
+        /* a long name wraps onto a second line rather than being cut */
+        .bl-cardx .bl-card-name { min-width:0; text-wrap:balance; }
+        /* 22px on a large screen, easing down to 19px on smaller ones */
+        .bl-cardx .bl-card-name { color:#0c0c0a; font-size:clamp(19px, 1.15vw, 22px); }
+        .bl-card-sector {
+          flex:0 1 auto; min-width:0; text-align:right;
+          font-family:${t.sans}; font-size:10px; font-weight:600; letter-spacing:0.12em;
+          line-height:1.3; text-transform:uppercase; color:rgba(18,18,16,0.5);
+        }
+        /* the service tags back on the picture, bottom left, as before */
+        .bl-card-tags { position:absolute; left:24px; right:22px; bottom:22px; z-index:2; display:flex; }
+        .bl-card-tags .bl-card-chips { flex:none; }
+        @media (prefers-reduced-motion: reduce) {
+          .bl-cardx:hover > .bl-card, .bl-cardx:hover .bl-card-media { transform:none; }
         }
         /* brushed silver: a gradient that turns, a bright top lip, a dark base */
         .bl-card-go {
@@ -7308,13 +8115,10 @@ function Dashboard() {
              its shadow; the bottom radius stays concentric with the pill */
           position:absolute; left:10px; right:10px; top:30px; bottom:12px; z-index:-1; overflow:hidden;
           border-radius:50% 50% 165px 165px / 66px 66px 165px 165px;
-          background:
-            radial-gradient(60% 40% at 30% 28%, rgba(255,255,255,0.95), rgba(255,255,255,0) 70%),
-            radial-gradient(40% 30% at 82% 62%, rgba(255,255,255,0.8), rgba(255,255,255,0) 70%),
-            radial-gradient(34% 26% at 8% 58%, rgba(112,140,168,0.55), rgba(112,140,168,0) 72%),
-            radial-gradient(30% 24% at 92% 30%, rgba(176,150,112,0.5), rgba(176,150,112,0) 72%),
-            radial-gradient(50% 30% at 60% 92%, rgba(96,122,150,0.45), rgba(96,122,150,0) 72%),
-            linear-gradient(170deg, #e9e9e7 0%, #b9b9b6 34%, #e2e2df 56%, #9d9d9a 78%, #cfcfcc 100%);
+          /* liquid silver: bright pools of light, cool blue and warm gold
+             reflections at the edges, shading towards the base. The career
+             widget's tab bar uses this same metal (BL_LIQUID_SILVER) */
+          background:${BL_LIQUID_SILVER};
           box-shadow:
             inset 0 1px 0 rgba(255,255,255,0.9),
             inset 0 -22px 44px rgba(40,40,40,0.3),
@@ -7325,9 +8129,7 @@ function Dashboard() {
         /* a slow highlight that drifts across the metal */
         .bl-sk-sheen {
           position:absolute; inset:-40%;
-          background:
-            radial-gradient(22% 16% at 50% 50%, rgba(255,255,255,0.75), rgba(255,255,255,0) 70%),
-            radial-gradient(18% 12% at 30% 64%, rgba(70,70,70,0.22), rgba(70,70,70,0) 70%);
+          background:${BL_SILVER_SHEEN};
           filter: blur(6px);
           animation: bl-sk-drift 14s ease-in-out infinite alternate;
         }
@@ -7632,7 +8434,7 @@ function Dashboard() {
           margin-bottom:6px;
         }
         .bl-dial-video video, .bl-dial-video .bl-profile-video-ph {
-          width:100%; height:100%; object-fit:cover; display:block;
+          width:auto; height:100%; display:block;
         }
         .bl-dial-name {
           font-family:${t.sans}; font-size:22px; font-weight:400;
@@ -7878,6 +8680,10 @@ function Dashboard() {
       </svg>
 
       <div className="bl-stage" data-case={open || article ? "true" : "false"}>
+        {/* a fine film grain over the white page (desktop, light) */}
+        <div className="bl-art" aria-hidden="true">
+          <span className="bl-art-grain" />
+        </div>
           {/* rail */}
           <aside className="bl-rail" data-collapsed={railCollapsed ? "true" : "false"}>
             <div className="bl-brand">
@@ -8129,6 +8935,47 @@ function Dashboard() {
             data-cards-condensed={open || profile ? "true" : "false"}
           >
             <div className="bl-topbar">
+              {/* desktop: the two top-left menus that replace the rail */}
+              <div className="bl-topnav">
+                <button
+                  type="button"
+                  className="bl-topnav-btn"
+                  data-on={view === "work" ? "true" : "false"}
+                  onClick={() => {
+                    setOpen(null);
+                    setArticle(null);
+                    setProfile(false);
+                    setView("work");
+                  }}
+                >
+                  <span className="bl-topnav-blob bl-topnav-photo" aria-hidden="true">
+                    <img src="/mywork-portrait.webp" alt="" />
+                  </span>
+                  <span className="bl-topnav-text">
+                    <span className="bl-topnav-label">My work</span>
+                    <span className="bl-topnav-sub">Tools, brands and games I've shipped, and the articles I write along the way.</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="bl-topnav-btn"
+                  data-on={view === "about" ? "true" : "false"}
+                  onClick={() => {
+                    setOpen(null);
+                    setArticle(null);
+                    setProfile(false);
+                    setView("about");
+                  }}
+                >
+                  <span className="bl-topnav-blob bl-topnav-heartdisc" aria-hidden="true">
+                    <span className="bl-topnav-heart"><ContactHeart /></span>
+                  </span>
+                  <span className="bl-topnav-text">
+                    <span className="bl-topnav-label">About me</span>
+                    <span className="bl-topnav-sub">The bio, my range across disciplines, and the work I'm most proud of.</span>
+                  </span>
+                </button>
+              </div>
               {/* contact, where the place and time used to sit */}
               <ContactButton
                 className="bl-top-contact"
@@ -8193,7 +9040,7 @@ function Dashboard() {
             </div>
 
             <div className="bl-scroll">
-              {view !== "about" && (
+              {view !== "about" && !(view === "work" && !narrow) && (
               <div className="bl-band bl-band-head">
                 <h1
                   style={{
@@ -8225,7 +9072,69 @@ function Dashboard() {
               </div>
               )}
 
-              {view === "work" && (
+              {view === "work" && !narrow && (
+                <div className="bl-work">
+                  <div className="bl-workcols">
+                    {workColumns.map((col) => (
+                      <div
+                        className="bl-workcol"
+                        data-on={workCat === col.key ? "true" : "false"}
+                        key={col.key}
+                      >
+                        <button
+                          type="button"
+                          className="bl-workcol-head"
+                          onClick={() => setWorkCat(col.key)}
+                        >
+                          <h2 className="bl-workcol-title">{col.label}</h2>
+                          <span className="bl-workcol-ico"><Glyph name={col.glyph} size={17} /></span>
+                          <p className="bl-workcol-note">{col.note}</p>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="bl-workrow" ref={workRowRef}>
+                    {workSelected.articles
+                      ? workSelected.articles.map((w) => (
+                          <button
+                            type="button"
+                            className="bl-workcol-article"
+                            key={w.title}
+                            onClick={() => {
+                              setProfile(false);
+                              const study = w.caseStudy && projects.find((p) => p.id === w.caseStudy);
+                              if (study) { setOpen(study); return; }
+                              setArticle(w);
+                            }}
+                          >
+                            {w.images && w.images[0] ? (
+                              <img src={w.images[0]} alt="" loading="lazy" />
+                            ) : (
+                              <span className="bl-workcol-article-ph" />
+                            )}
+                            <span className="bl-workcol-article-body">
+                              <span className="bl-workcol-article-date">{w.date}</span>
+                              <span className="bl-workcol-article-title">{w.title}</span>
+                            </span>
+                          </button>
+                        ))
+                      : workSelected.items.map((p) => (
+                          <Card
+                            key={p.id}
+                            below
+                            project={p}
+                            onOpen={(proj) => {
+                              setProfile(false);
+                              setArticle(null);
+                              setOpen(proj);
+                            }}
+                          />
+                        ))}
+                  </div>
+                </div>
+              )}
+
+              {view === "work" && narrow && (
                 <>
                   {visible.length > 0 ? (
                     <div className="bl-grid">
@@ -8275,7 +9184,9 @@ function Dashboard() {
                   }}
                 />
               )}
-              {view === "about" && <AboutView onReachEnd={() => { if (!narrow) setProfile(true); }} />}
+              {view === "about" && (narrow
+                ? <AboutView onReachEnd={() => {}} />
+                : <AboutBento />)}
             </div>
 
             {open && open.layout === "article" && (
@@ -8330,7 +9241,9 @@ function Dashboard() {
             />
           </main>
 
-          <ProfilePanel open={profile} onClose={() => setProfile(false)} paused={!!open} />
+          {/* case studies and articles take the full width: no pill beside them */}
+          {!narrow && !(open || article) && <SidePill />}
+          {narrow && <ProfilePanel open={profile} onClose={() => setProfile(false)} paused={!!open} />}
           <HowIWork open={howOpen} onClose={() => setHowOpen(false)} />
       </div>
     </>
@@ -8374,19 +9287,13 @@ function HowIWork({ open, onClose }) {
 }
 
 export default function PortfolioDashboard() {
-  const [entered, setEntered] = useState(false);
+  // the site opens straight into the studio; the old entry screen (the
+  // particle garden with the slide-to-enter pill) is no longer shown. Flip
+  // this back to `false` to bring it back.
+  const [entered, setEntered] = useState(true);
   // TEMPORARY: the studio shows in light mode for a look; add ?dark to the
   // address to see the dark version. Set this back to `.has("light")` to undo.
   const [lightPreview] = useState(() => !new URLSearchParams(window.location.search).has("dark"));
-
-  useEffect(() => {
-    if (!entered) return;
-    const onKey = (e) => {
-      if (e.key === "Escape" && e.shiftKey) setEntered(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [entered]);
 
   if (entered) {
     return (
