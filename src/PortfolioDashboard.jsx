@@ -6080,6 +6080,10 @@ function Dashboard() {
           position:relative; width:100%; min-width:0; aspect-ratio: 3 / 4; overflow:hidden;
           padding:0; border-radius:52px; cursor:pointer; font:inherit;
           border:none;
+          /* keeps the rounded clip exact while the picture zooms (browsers can
+             otherwise draw the corners square, or let a hairline of the layer
+             beneath bleed through, mid-animation) */
+          isolation:isolate; -webkit-mask-image:-webkit-radial-gradient(white, black); mask-image:radial-gradient(white, black);
           transition: transform 240ms cubic-bezier(.22,.72,.24,1);
         }
         .bl-card:hover { transform: translateY(-4px); }
@@ -6093,7 +6097,10 @@ function Dashboard() {
         }
 
         .bl-card-media {
-          position:absolute; inset:0; display:block; border-radius:inherit;
+          /* square: the card itself does the rounding (below), so when the
+             picture zooms on hover its corners can't pull inside the card's
+             and leave a sliver of page showing at the edge */
+          position:absolute; inset:-1px; display:block; border-radius:0;
           transition: transform 600ms cubic-bezier(.22,.72,.24,1), filter 400ms ease;
         }
         .bl-card-photo {
