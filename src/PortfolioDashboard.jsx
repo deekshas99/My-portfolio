@@ -4066,55 +4066,82 @@ function BentoProfile() {
   );
 }
 
-/* desktop "About me": the bio, the career/range/skills tile and the
-   achievements */
+/* desktop "About me", laid out like a two-page editorial spread: on the
+   left, the bio centred in the middle of the page and a minimal strip of
+   achievements along the foot; on the right, one portrait running the full
+   height of the screen, edge to edge, with the career/range/skills widget
+   floating over it */
 function AboutBento() {
   return (
-    <div className="bl-bento">
-      <div className="bl-bento-tile bl-bento-bio">
-        <p className="bl-bio-lead">
-          I'm a polymath designer working across SaaS, branding and games. I
-          understand complex systems like blockchain as intuitively as the
-          psychology behind great products.
-        </p>
-        <p className="bl-bio-more">
-          Complex problems drive me. Most development cost comes from
-          misunderstanding, not building, so I connect business logic with human
-          behaviour early and help teams build it right the first time.
-        </p>
-      </div>
-      <BentoProfile />
-      <div className="bl-bento-tile bl-bento-ach">
-        <h3 className="bl-bento-h">Things I am proud of</h3>
-        {/* a film strip: numbered frames, each as wide as its photo,
-           rolling slowly sideways on a loop (repeated, so the seam
-           never shows). Pauses under the pointer; still for reduced motion */}
-        <div className="bl-reel">
-          <ol className="bl-reel-track">
-            {[0, 1, 2, 3].map((copy) =>
-              credits.map((c, i) => (
-                <li
-                  className="bl-reel-frame"
-                  key={`${copy}-${c.title}`}
-                  aria-hidden={copy > 0 ? "true" : undefined}
-                >
-                  <span className="bl-reel-num">
-                    {i + 1}
-                    {i === credits.length - 1 && <span className="bl-reel-of">/{credits.length}</span>}
-                  </span>
-                  <span className="bl-reel-img">
-                    {c.img && <img src={c.img} alt="" />}
-                  </span>
-                  <span className="bl-reel-cap">
-                    <b>{c.role}</b> {c.title}
-                  </span>
-                </li>
-              ))
-            )}
-          </ol>
+    <div className="bl-spread">
+      <div className="bl-spread-left">
+        <div className="bl-spread-bio">
+          <p>
+            I'm a polymath designer working across SaaS, branding and games. I
+            understand complex systems like blockchain as intuitively as the
+            psychology behind great products.
+          </p>
+          <p>
+            Complex problems drive me. Most development cost comes from
+            misunderstanding, not building, so I connect business logic with human
+            behaviour early and help teams build it right the first time.
+          </p>
         </div>
+
+        <section className="bl-spread-foot" aria-label="Things I am proud of">
+          <h3 className="bl-spread-label">Things I am proud of</h3>
+          {/* a slim strip of small frames rolling slowly sideways on a loop
+             (repeated, so the seam never shows). Pauses under the pointer;
+             still for reduced motion */}
+          <div className="bl-reel bl-reel-min">
+            <ol className="bl-reel-track">
+              {[0, 1, 2, 3].map((copy) =>
+                credits.map((c, i) => (
+                  <li
+                    className="bl-reel-frame"
+                    key={`${copy}-${c.title}`}
+                    aria-hidden={copy > 0 ? "true" : undefined}
+                  >
+                    <span className="bl-reel-img">
+                      {c.img && <img src={c.img} alt="" />}
+                    </span>
+                    <span className="bl-reel-cap">
+                      <b>{String(i + 1).padStart(2, "0")}</b> {c.role}, {c.title}
+                    </span>
+                  </li>
+                ))
+              )}
+            </ol>
+          </div>
+        </section>
       </div>
+      {/* the right page is left empty here: the portrait (AboutPhoto) is
+         drawn over it at the stage level so it can run to the screen edges */}
+      <div className="bl-spread-space" aria-hidden="true" />
     </div>
+  );
+}
+
+/* the About page's right-hand film, full height and flush to the top,
+   right and bottom edges of the screen, with the career/range/skills
+   widget floating over it */
+function AboutPhoto() {
+  return (
+    <figure className="bl-spread-photo">
+      {/* a looping, silent background film; the portrait shows while it loads */}
+      <video
+        src="/about-video.mp4"
+        poster="/mywork-portrait.webp"
+        autoPlay
+        muted
+        loop
+        playsInline
+        aria-hidden="true"
+      />
+      <div className="bl-spread-widget">
+        <BentoProfile />
+      </div>
+    </figure>
   );
 }
 
@@ -4945,6 +4972,93 @@ function Dashboard() {
           .bl-bento-tile { padding:16px 20px; }
           .bl-bento-h { margin-bottom:8px; }
           .bl-bio-lead, .bl-bio-more { font-size:clamp(18px, 1.6vw, 24px); }
+        }
+        /* About me as an editorial spread (desktop). Left page: the bio
+           centred in the middle and a slim strip of achievements along the
+           foot. Right page: one portrait (AboutPhoto) running the full height
+           of the screen, flush to its top, right and bottom edges, with the
+           career/range/skills widget floating over it.
+           --bl-photo-w is the portrait's width; the left page leaves that
+           much room (less the stage's 12px edge and the page's 10px inset) */
+        .bl-site { --bl-photo-w:50vw; } /* the two halves split 50 / 50 */
+        .bl-spread {
+          display:grid; grid-template-columns:minmax(0,1fr) calc(var(--bl-photo-w) - 22px);
+          column-gap:clamp(24px, 3vw, 56px);
+          height:100%; box-sizing:border-box;
+          padding:clamp(12px, 2.2vh, 26px) 0 clamp(12px, 2.2vh, 26px) clamp(20px, 2.6vw, 44px);
+        }
+        .bl-spread-left {
+          display:grid; grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr);
+          min-width:0; min-height:0;
+        }
+        .bl-spread-bio {
+          align-self:center; justify-self:center; width:min(100%, 640px); text-align:center;
+          display:flex; flex-direction:column; gap:16px; padding:12px 0;
+        }
+        .bl-spread-bio p {
+          margin:0; font-family:${t.sans}; font-size:clamp(18px, calc(1.05vw + 4px), 21px); font-weight:400;
+          line-height:1.5; color:rgba(18,18,16,0.72); text-wrap:pretty;
+        }
+        .bl-spread-bio p:first-child { color:#121210; }
+        .bl-spread-foot { min-width:0; overflow:hidden; }
+        .bl-spread-label {
+          margin:0 0 10px; font-family:${t.sans}; font-size:11px; font-weight:600;
+          letter-spacing:0.02em; text-transform:uppercase; color:#121210;
+        }
+        /* the minimal strip: small frames side by side, no band, one short
+           caption line under each (a right margin, not a gap, keeps every
+           repeat exactly the same width so the loop is seamless) */
+        .bl-reel.bl-reel-min { --h:clamp(64px, 10.5vh, 104px); }
+        .bl-reel.bl-reel-min::before { display:none; }
+        /* every frame at least 150px wide, so a caption fits on one or two
+           lines however narrow its photo */
+        .bl-reel-min .bl-reel-frame { margin-right:14px; min-width:150px; }
+        .bl-reel-min .bl-reel-img { padding:0; border-radius:4px; }
+        .bl-reel-min .bl-reel-cap {
+          padding:6px 0 0; font-size:10px; font-weight:500; letter-spacing:0; text-transform:none;
+          color:rgba(18,18,16,0.6); line-height:1.3;
+        }
+        .bl-reel-min .bl-reel-cap b { font-weight:600; color:#121210; margin-right:2px; }
+        /* the portrait: pinned to the stage's top, right and bottom edges,
+           no padding and no rounding, above the page */
+        .bl-spread-photo {
+          position:absolute; top:0; right:0; bottom:0; width:var(--bl-photo-w); z-index:3;
+          margin:0; overflow:hidden; background:#d8d3cc;
+        }
+        .bl-spread-photo > img, .bl-spread-photo > video {
+          position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 28%;
+          display:block;
+        }
+        /* the widget floats over the film, dead centre
+           both ways */
+        .bl-spread-widget {
+          position:absolute; left:50%; top:50%; transform:translate(-50%, -50%);
+          width:min(88%, 580px); height:clamp(250px, 42vh, 380px); display:flex;
+          filter:drop-shadow(0 24px 40px rgba(0,0,0,0.35));
+        }
+        .bl-spread-widget > .bl-bento-tile { flex:1; min-width:0; }
+        /* About me at editorial scale (desktop, where it now has the full
+           width with no side pill): wide margins that grow with the screen,
+           a generous gutter, the bio set large like a magazine opener, and
+           the film strip and its heading scaled up. Sizes are tied to both
+           the width and the height of the screen, so it still fits in one
+           view on a short laptop */
+        @media (min-width: 1081px) {
+          .bl-bento {
+            grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+            column-gap:clamp(32px, 4vw, 80px); row-gap:clamp(18px, 3vh, 40px);
+            padding:clamp(14px, 2.4vh, 32px) clamp(32px, 4vw, 88px) clamp(14px, 2.4vh, 32px);
+          }
+          .bl-bento-tile.bl-bento-bio { padding:4px 0; gap:clamp(18px, 3vh, 40px); }
+          .bl-bio-lead, .bl-bio-more {
+            font-size:clamp(22px, min(2.7vw, 4.2vh), 50px);
+            line-height:1.1; letter-spacing:-0.022em;
+          }
+          .bl-bento-ach .bl-bento-h { font-size:clamp(19px, 2.6vh, 24px); margin:0 0 clamp(10px, 1.8vh, 20px) 0; }
+          .bl-bento-tile.bl-bento-ach { padding-top:0; }
+          .bl-reel { --h:clamp(120px, 19vh, 250px); }
+          .bl-reel-cap { font-size:11px; }
+          .bl-ctl-role { font-size:16px; }
         }
 
         /* desktop: the persistent pill beside the pages */
@@ -9248,8 +9362,9 @@ function Dashboard() {
             />
           </main>
 
-          {/* case studies and articles take the full width: no pill beside them */}
-          {!narrow && !(open || article) && <SidePill />}
+          {/* case studies, articles and About me take the full width: no pill beside them */}
+          {!narrow && !(open || article) && view !== "about" && <SidePill />}
+          {!narrow && !(open || article) && view === "about" && <AboutPhoto />}
           {narrow && <ProfilePanel open={profile} onClose={() => setProfile(false)} paused={!!open} />}
           <HowIWork open={howOpen} onClose={() => setHowOpen(false)} />
       </div>
