@@ -4126,17 +4126,22 @@ function AboutBento() {
    right and bottom edges of the screen, with the career/range/skills
    widget floating over it */
 function AboutPhoto() {
+  // the film waits on plain black (its own tone) and fades in once its
+  // first frame is ready, so no placeholder picture flashes up first
+  const [playing, setPlaying] = useState(false);
   return (
     <figure className="bl-spread-photo">
-      {/* a looping, silent background film; the portrait shows while it loads */}
       <video
         src="/about-video.mp4"
-        poster="/mywork-portrait.webp"
         autoPlay
         muted
         loop
         playsInline
+        preload="auto"
         aria-hidden="true"
+        data-ready={playing ? "true" : "false"}
+        onLoadedData={() => setPlaying(true)}
+        onPlaying={() => setPlaying(true)}
       />
       <div className="bl-spread-widget">
         <BentoProfile />
@@ -5023,12 +5028,14 @@ function Dashboard() {
            no padding and no rounding, above the page */
         .bl-spread-photo {
           position:absolute; top:0; right:0; bottom:0; width:var(--bl-photo-w); z-index:3;
-          margin:0; overflow:hidden; background:#d8d3cc;
+          margin:0; overflow:hidden; background:#0b0b0b;
         }
         .bl-spread-photo > img, .bl-spread-photo > video {
           position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 28%;
           display:block;
         }
+        .bl-spread-photo > video { opacity:0; transition:opacity 600ms ease; }
+        .bl-spread-photo > video[data-ready="true"] { opacity:1; }
         /* the widget floats over the film, dead centre
            both ways */
         .bl-spread-widget {
