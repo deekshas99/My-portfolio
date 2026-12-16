@@ -4917,9 +4917,9 @@ function Dashboard() {
   const BRAND_ORDER = ["nexion", "thoughtculture", "bitcoin-research-day", "black-lotus", "raya", "vyomaan", "mayfair"];
   const brandRank = (p) => { const i = BRAND_ORDER.indexOf(p.id); return i < 0 ? BRAND_ORDER.length : i; };
   const workColumns = [
-    { key: "tool", glyph: "web", label: "Tools I have designed", note: "Wallets, payments and research tools people come back to.", items: byCat("tool") },
-    { key: "site", glyph: "branding", label: "Brands I have worked on", note: "Identities and sites for startups, hospitality and public programmes.", items: byCat("site").sort((a, b) => brandRank(a) - brandRank(b)) },
-    { key: "game", glyph: "games", label: "Games out of my passion", note: "Playable worlds, on screens and in real rooms.", items: byCat("game") },
+    { key: "tool", glyph: "web", label: "Tools I have designed", note: "I help teams reduce the gap between specs and shipped product.", items: byCat("tool") },
+    { key: "site", glyph: "branding", label: "Brands I have worked on", note: "Designing brands on how people actually think and feel.", items: byCat("site").sort((a, b) => brandRank(a) - brandRank(b)) },
+    { key: "game", glyph: "games", label: "Games out of my passion", note: "Building games as my side passion project.", items: byCat("game") },
     { key: "articles", glyph: "articles", label: "Articles I have written", note: "Notes and essays on design, product and bitcoin.", articles: writing },
   ];
   const workSelected = workColumns.find((c) => c.key === workCat) || workColumns[0];
@@ -5133,8 +5133,8 @@ function Dashboard() {
         .bl-workcol[data-on="false"] .bl-workcol-title { color:${t.fg2}; }
         .bl-workcol[data-on="false"] .bl-workcol-head:hover .bl-workcol-title { color:${t.fg}; }
         .bl-workcol-note {
-          margin:8px 0 0; font-family:${t.sans}; font-size:14px; line-height:1.5; color:${t.fg2};
-          max-width:32ch; height:3em; transition:opacity 220ms ease;
+          margin:8px 0 0; font-family:${t.sans}; font-size:16px; line-height:1.45; color:${t.fg};
+          max-width:32ch; height:2.9em; transition:opacity 220ms ease;
           display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
         }
         .bl-workcol[data-on="false"] .bl-workcol-note { visibility:hidden; }
@@ -5147,14 +5147,6 @@ function Dashboard() {
           grid-template-columns:repeat(auto-fill, minmax(max(260px, calc((100% - 3 * 18px) / 4 - 2px)), 1fr));
           padding:24px 28px 44px; align-items:start;
         }
-        /* the category's headline over its cards (desktop) */
-        .bl-workhead { padding:26px 28px 0; }
-        .bl-workhead h1 {
-          margin:0; font-family:${t.serif}; font-size:clamp(26px, 2.3vw, 38px); font-weight:400; line-height:1.2;
-          letter-spacing:0; color:${t.fg}; max-width:38ch; text-wrap:balance;
-        }
-        .bl-workhead p { margin:10px 0 0; font-family:${t.sans}; font-size:14.5px; line-height:1.55; color:${t.fg2}; max-width:56ch; }
-        .bl-workhead + .bl-workrow { padding-top:20px; }
         /* the tools I have designed get bigger cards: two to a row */
         .bl-workrow[data-cat="tool"] { grid-template-columns:repeat(2, minmax(0,1fr)); gap:22px; }
         .bl-workcol-cards { display:flex; flex-direction:column; gap:16px; }
@@ -10364,13 +10356,6 @@ function Dashboard() {
                       </div>
                     ))}
                   </div>
-                  {/* the selected category's headline and line, as on phones */}
-                  {workHeadings[workCat] && (
-                    <div className="bl-workhead">
-                      <h1>{workHeadings[workCat][0]}</h1>
-                      <p>{workHeadings[workCat][1]}</p>
-                    </div>
-                  )}
                   <div className="bl-workrow" ref={workRowRef} data-cat={workCat}>
                     {workSelected.articles
                       ? workSelected.articles.map((w) => (
