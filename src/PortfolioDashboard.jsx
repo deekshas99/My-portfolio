@@ -65,6 +65,9 @@ const TODO = "";
 const projects = [
   {
     id: "mayfair",
+    cardCover: "/mayfair-cover.webp", // dashboard card only
+    cardHover: false,
+    badge: "Uploading soon",
     sector: "Luxury hospitality",
     client: "Mayfair Hotels & Resorts",
     title: "Mayfair",
@@ -89,6 +92,8 @@ const projects = [
   },
   {
     id: "border-wallets",
+    // the biggest result, shown as a label when the card is hovered in Tools
+    highlights: ["100+ screens designed and shipped"],
     sector: "DeFi",
     layout: "article", // reads as one long article with a side index
     nextId: "aurora",
@@ -332,6 +337,8 @@ const projects = [
   },
   {
     id: "tookitaki",
+    // the biggest result, shown as a label when the card is hovered in Tools
+    highlights: ["A site and dashboard built to convert, then retain"],
     sector: "Fintech",
     href: "https://www.tookitaki.com/",
     cardCover: "/tookitaki-cover.webp",
@@ -351,6 +358,8 @@ const projects = [
   },
   {
     id: "raya",
+    cardCover: "/raya-cover.webp", // dashboard card only
+    cardHover: false,
     sector: "Beauty",
     href: "https://courteous-garlic-152208.framer.app/",
     client: "Raya",
@@ -387,6 +396,8 @@ const projects = [
   },
   {
     id: "thoughtculture",
+    cardCover: "/thoughtculture-cover.webp", // dashboard card only
+    cardHover: false,
     sector: "VC",
     href: "https://thoughtculture.co/",
     client: "Thoughtculture",
@@ -497,6 +508,8 @@ const projects = [
   },
   {
     id: "aurora",
+    // the biggest result, shown as a label when the card is hovered in Tools
+    highlights: ["40% less manual payout work for creators"],
     sector: "DeFi",
     layout: "article", // reads as one long article with a side index
     nextId: "podcaster",
@@ -765,6 +778,8 @@ const projects = [
   },
   {
     id: "podcaster",
+    // the biggest result, shown as a label when the card is hovered in Tools
+    highlights: ["Won the Bitcoin Design Hackathon 2025"],
     sector: "DeFi",
     layout: "article", // reads as one long article with a side index
     nextId: "border-wallets",
@@ -1380,6 +1395,9 @@ const projects = [
   },
   {
     id: "saveana",
+    cardCover: "/saveana-cover.jpg", // dashboard card only
+    cardHover: false,
+    href: "https://saveana.figma.site/",
     client: "Saveana",
     title: "Saveana",
     disciplines: ["game"],
@@ -1394,6 +1412,9 @@ const projects = [
   },
   {
     id: "the-town",
+    cardCover: "/the-town-cover.jpg", // dashboard card only
+    cardHover: false,
+    badge: "Uploading soon",
     client: "The Town",
     title: "The Town",
     disciplines: ["game"],
@@ -1408,6 +1429,9 @@ const projects = [
   },
   {
     id: "vantera",
+    cardCover: "/vantera-cover.jpg", // dashboard card only
+    cardHover: false,
+    href: "https://vantera.studioworks-padm.chatgpt.site/",
     client: "Black Lotus",
     title: "Vantera",
     disciplines: ["game", "spatial"],
@@ -1473,30 +1497,6 @@ const writing = [
     images: [
       "https://substack-post-media.s3.amazonaws.com/public/images/52197eb6-9740-44f7-bc3f-ac7888b0ad01_800x600.png",
     ],
-  },
-  {
-    title: "A third card, for the list",
-    date: "2026",
-    where: "Demo",
-    form: "Sample",
-    url: "",
-    blurb: "A placeholder so the articles page can show three pieces beside the lead.",
-    body: [
-      "This is a demo article. It is here so the list can show one lead and three beside it. Replace it when the next story is ready.",
-    ],
-    images: ["/demo-article-2.svg"],
-  },
-  {
-    title: "A fourth card, for the list",
-    date: "2026",
-    where: "Demo",
-    form: "Sample",
-    url: "",
-    blurb: "A placeholder so the third piece in the side column is visible.",
-    body: [
-      "This is a demo article. Replace it when the next story is ready.",
-    ],
-    images: ["/demo-article-3.svg"],
   },
 ];
 
@@ -1697,6 +1697,7 @@ function Card({ project, onOpen, below = false }) {
       {project.disciplines.map((d) => (
         <span key={d}>{disciplineLabels[d]}</span>
       ))}
+      {project.badge && <span className="bl-card-badge">{project.badge}</span>}
     </span>
   );
   const foot = (
@@ -1721,6 +1722,12 @@ function Card({ project, onOpen, below = false }) {
         ) : <span className="bl-card-grain" />}
       </span>
       <span className="bl-card-scrim" />
+      {/* Tools: the project's biggest results, as bullets that come up on hover */}
+      {project.highlights && (
+        <span className="bl-card-hl" aria-hidden="true">
+          {project.highlights.map((h) => <span key={h}>{h}</span>)}
+        </span>
+      )}
 
       {!below && project.sector && <span className="bl-card-cat">{project.sector}</span>}
 
@@ -1881,6 +1888,16 @@ function ContactHeart() {
     let dead = false;
     let previousTime = performance.now(), lastDraw = -Infinity;
     renderer.render(scene, camera);
+    // the canvas follows its box (the heart is drawn smaller in the phone
+    // top bar), so it is never stretched or drawn at a stale size
+    const fitCanvas = () => {
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      renderer.render(scene, camera);
+    };
+    const ro = new ResizeObserver(fitCanvas);
+    ro.observe(el);
     const tick = (now) => {
       if (dead) return;
       const elapsed = Math.min(50, now - previousTime);
@@ -1900,6 +1917,7 @@ function ContactHeart() {
 
     return () => {
       dead = true;
+      ro.disconnect();
       cancelAnimationFrame(frame);
       geo.dispose();
       mat.dispose();
@@ -4218,6 +4236,8 @@ const BIO_LINES = [
   "Complex problems drive me. Most development cost comes from misunderstanding, not building, so I connect business logic with human behaviour early and help teams build it right the first time.",
 ];
 // every letter of the bio, line by line and word by word, each with its
+// whether the bio's arrival has already played in this visit
+let bioPlayed = false;
 // running index across the whole bio (the order the letters arrive in)
 const BIO_SPLIT = (() => {
   let c = 0;
@@ -4231,6 +4251,10 @@ const BIO_SPLIT = (() => {
 function AboutBento() {
   const ref = useRef(null);
   const [idx, setIdx] = useState(0);
+  // the bio is cut in letter by letter only the first time About me opens
+  // in a visit; coming back to it later, it is simply there
+  const [bioStill] = useState(() => bioPlayed);
+  useEffect(() => { bioPlayed = true; }, []);
   // the whole page is one stage pinned in .bl-scroll, one screen (--vh)
   // tall, played through by scrolling two screens' worth:
   //   --p (first screen, 0 to 1): the bio lifts away and the achievement
@@ -4336,7 +4360,7 @@ function AboutBento() {
         <div className="bl-story-pin">
           <div className="bl-story-area">
             <div className="bl-story-bio">
-              <div className="bl-spread-bio">
+              <div className="bl-spread-bio" data-still={bioStill ? "true" : "false"}>
                 {BIO_SPLIT.map((line, li) => (
                   <p key={li}>
                     <span className="bl-sr">{BIO_LINES[li]}</span>
@@ -4889,9 +4913,12 @@ function Dashboard() {
 
   // desktop "My work" page: the four categories as columns, each with its cards
   const byCat = (c) => projects.filter((p) => !p.unlisted && projectCategory(p) === c);
+  // the brands in a chosen order: Raya, Vyomaan and Mayfair make the second row
+  const BRAND_ORDER = ["nexion", "thoughtculture", "bitcoin-research-day", "black-lotus", "raya", "vyomaan", "mayfair"];
+  const brandRank = (p) => { const i = BRAND_ORDER.indexOf(p.id); return i < 0 ? BRAND_ORDER.length : i; };
   const workColumns = [
     { key: "tool", glyph: "web", label: "Tools I have designed", note: "Wallets, payments and research tools people come back to.", items: byCat("tool") },
-    { key: "site", glyph: "branding", label: "Brands I have worked on", note: "Identities and sites for startups, hospitality and public programmes.", items: byCat("site") },
+    { key: "site", glyph: "branding", label: "Brands I have worked on", note: "Identities and sites for startups, hospitality and public programmes.", items: byCat("site").sort((a, b) => brandRank(a) - brandRank(b)) },
     { key: "game", glyph: "games", label: "Games out of my passion", note: "Playable worlds, on screens and in real rooms.", items: byCat("game") },
     { key: "articles", glyph: "articles", label: "Articles I have written", note: "Notes and essays on design, product and bitcoin.", articles: writing },
   ];
@@ -5120,6 +5147,14 @@ function Dashboard() {
           grid-template-columns:repeat(auto-fill, minmax(max(260px, calc((100% - 3 * 18px) / 4 - 2px)), 1fr));
           padding:24px 28px 44px; align-items:start;
         }
+        /* the category's headline over its cards (desktop) */
+        .bl-workhead { padding:26px 28px 0; }
+        .bl-workhead h1 {
+          margin:0; font-family:${t.serif}; font-size:clamp(26px, 2.3vw, 38px); font-weight:400; line-height:1.2;
+          letter-spacing:0; color:${t.fg}; max-width:38ch; text-wrap:balance;
+        }
+        .bl-workhead p { margin:10px 0 0; font-family:${t.sans}; font-size:14.5px; line-height:1.55; color:${t.fg2}; max-width:56ch; }
+        .bl-workhead + .bl-workrow { padding-top:20px; }
         /* the tools I have designed get bigger cards: two to a row */
         .bl-workrow[data-cat="tool"] { grid-template-columns:repeat(2, minmax(0,1fr)); gap:22px; }
         .bl-workcol-cards { display:flex; flex-direction:column; gap:16px; }
@@ -5532,6 +5567,7 @@ function Dashboard() {
           }
         }
         @media (prefers-reduced-motion: reduce) { .bl-c { animation:none; } }
+        .bl-spread-bio[data-still="true"] .bl-c { animation:none; }
         .bl-spread-label {
           margin:0; font-family:${t.sans}; font-size:11px; font-weight:600;
           letter-spacing:0.02em; text-transform:uppercase; color:#121210;
@@ -6229,7 +6265,7 @@ function Dashboard() {
           box-shadow: inset 0 1px 2px rgba(255,255,255,0.12), inset 0 -2px 6px rgba(0,0,0,0.6), 0 3px 8px -3px rgba(0,0,0,0.45);
         }
         .bl-topnav-heart { display:flex; width:30px; height:30px; }
-        .bl-topnav-heart > * { width:100%; height:100%; }
+        .bl-topnav-heart > *, .bl-topnav-heart .bl-heart3d { width:100%; height:100%; }
         /* honeycomb per group: rows of 3 then 2, a label under every disc */
         .bl-hex-wrap {
           flex:1; display:flex; flex-direction:column; justify-content:space-evenly;
@@ -7362,6 +7398,39 @@ function Dashboard() {
           backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
           border:1px solid rgba(255,255,255,0.16); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
           border-radius:999px; padding:4px 11px;
+        }
+        /* the biggest result on a Tools card: a capsule of dark frosted glass
+           set into the top-left corner exactly as the round button is set
+           into the top-right one (18px in, 46px tall, fully rounded), so it
+           follows the card's curve; one line with a yellow light, rising in
+           when the card is hovered or focused */
+        .bl-card-hl {
+          position:absolute; top:18px; left:18px; z-index:3;
+          max-width:calc(100% - 18px - 18px - 46px - 12px); min-height:46px; box-sizing:border-box;
+          display:flex; align-items:center; padding:8px 20px 8px 16px; border-radius:999px;
+          background:rgba(12,12,11,0.6);
+          -webkit-backdrop-filter:blur(14px) saturate(1.2); backdrop-filter:blur(14px) saturate(1.2);
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px rgba(255,255,255,0.08), 0 10px 24px -14px rgba(0,0,0,0.7);
+          opacity:0; transform:translateY(-6px); pointer-events:none;
+          transition:opacity 260ms ease, transform 320ms cubic-bezier(.22,.72,.24,1);
+        }
+        .bl-card-hl span {
+          position:relative; padding-left:16px; text-align:left;
+          font-family:${t.sans}; font-size:12.5px; font-weight:500; line-height:1.3; letter-spacing:0; color:#f6f5f1;
+        }
+        .bl-card-hl span::before {
+          content:""; position:absolute; left:0; top:50%; margin-top:-3px; width:6px; height:6px; border-radius:50%;
+          background:#F2D766; box-shadow:0 0 8px rgba(242,215,102,0.85);
+        }
+        .bl-card:hover .bl-card-hl, .bl-cardx:hover .bl-card-hl,
+        .bl-card:focus-visible .bl-card-hl, .bl-cardx:focus-visible .bl-card-hl { opacity:1; transform:none; }
+        @media (prefers-reduced-motion: reduce) { .bl-card-hl { transition:none; } }
+        /* a status tag (Uploading soon): a smaller chip in white */
+        .bl-card-chips span.bl-card-badge {
+          background:rgba(255,255,255,0.92); color:#141413; border-color:transparent;
+          font-size:8.5px; padding:3px 8px; letter-spacing:0.08em;
+          box-shadow:inset 0 1px 0 #fff, 0 1px 4px rgba(0,0,0,0.25);
+          -webkit-backdrop-filter:none; backdrop-filter:none;
         }
         .bl-card-name {
           font-family:"Doto", ${t.sans}; font-size:28px; font-weight:600; line-height:1.1;
@@ -10086,10 +10155,12 @@ function Dashboard() {
               data-bloom={bloom ? "true" : "false"}
             >
               <span className="bl-flower-glass" aria-hidden="true" />
-              {nav.flatMap((g) => g.items).map((item, i) => {
+              {/* About me has its own pill in the top bar, so its petal here opens
+                 the testimonials instead */}
+              {nav.flatMap((g) => g.items).map((it) => (it.view === "about" ? { label: "My testimonials", glyph: "about", action: "testimonials" } : it)).map((item, i) => {
                 const angle = ((-90 + i * 72) * Math.PI) / 180;
                 const orbit = 82;
-                const on = item.filter
+                const on = item.action ? profile : item.filter
                   ? view === "work" && item.filter === filter
                   : view === item.view;
                 return (
@@ -10110,6 +10181,7 @@ function Dashboard() {
                       setArticle(null);
                       setProfile(false);
                       setDial(false);
+                      if (item.action === "testimonials") { setProfile(true); setBloom(false); return; }
                       if (item.filter) {
                         setView("work");
                         setFilter(item.filter);
@@ -10185,16 +10257,6 @@ function Dashboard() {
                   </span>
                 </button>
               </div>
-              {/* contact, where the place and time used to sit */}
-              <ContactButton
-                className="bl-top-contact"
-                onClick={() => {
-                  setOpen(null);
-                  setArticle(null);
-                  setProfile(false);
-                  setView("about");
-                }}
-              />
               <button
                 className="bl-range-btn"
                 style={{ marginLeft: "auto" }}
@@ -10302,6 +10364,13 @@ function Dashboard() {
                       </div>
                     ))}
                   </div>
+                  {/* the selected category's headline and line, as on phones */}
+                  {workHeadings[workCat] && (
+                    <div className="bl-workhead">
+                      <h1>{workHeadings[workCat][0]}</h1>
+                      <p>{workHeadings[workCat][1]}</p>
+                    </div>
+                  )}
                   <div className="bl-workrow" ref={workRowRef} data-cat={workCat}>
                     {workSelected.articles
                       ? workSelected.articles.map((w) => (
@@ -10607,7 +10676,8 @@ export default function PortfolioDashboard() {
              --------------------------------------------------------------- */
           @media (max-width: 1080px) {
             /* the top bar: the two menus as compact pills (icon + name) */
-            .bl-site .bl-stage .bl-topnav { display:flex; gap:8px; }
+            /* About me in the left corner, My work in the right */
+            .bl-site .bl-stage .bl-topnav { display:flex; gap:8px; flex:1; justify-content:space-between; }
             .bl-site .bl-stage .bl-topnav-btn { padding:5px 14px 5px 5px; gap:8px; }
             .bl-site .bl-stage .bl-topnav-blob { width:34px; height:34px; }
             .bl-site .bl-stage .bl-topnav-heart { width:22px; height:22px; }
@@ -10616,11 +10686,18 @@ export default function PortfolioDashboard() {
             .bl-site .bl-stage .bl-top-contact { display:none !important; }
             .bl-site .bl-stage .bl-topbar { height:62px; padding:0 10px 0 12px; border-bottom:none; }
             .bl-site .bl-stage:has(.bl-story) .bl-topbar { top:6px; padding-left:12px; padding-right:10px; }
-            /* the range button only on My work, where it opens the testimonials */
-            .bl-site .bl-main[data-view="about"] .bl-range-btn:not(.bl-top-contact) { display:none !important; }
+            /* no range / testimonials button in the bar: the testimonials open
+               from the flower menu */
+            .bl-site .bl-main .bl-range-btn:not(.bl-top-contact) { display:none !important; }
+            /* the flower's centre button in liquid silver */
+            .bl-site .bl-flower .bl-flower-hub, .bl-site .bl-flower[data-bloom="false"] .bl-flower-hub {
+              background:${BL_LIQUID_SILVER}; color:#141413;
+              box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -5px 10px rgba(40,40,40,0.25), 0 0 0 0.5px rgba(0,0,0,0.25), 0 10px 22px -10px rgba(0,0,0,0.7);
+            }
 
             /* About me: the same three-step story, sized for the screen */
-            .bl-site .bl-story { --card-w0:92vw; --pad-x:18px; }
+            /* the film shows along the foot of the first screen: 10% of it here */
+            .bl-site .bl-story { --card-w0:92vw; --pad-x:18px; --a:calc(var(--vh) * 0.9); }
             .bl-site .bl-spread-bio { width:100%; }
             .bl-site .bl-spread-bio p { font-size:clamp(17px, calc(2.4vw + 8px), 25px); line-height:1.4; }
             .bl-site .bl-proud-frame {
@@ -10686,6 +10763,20 @@ export default function PortfolioDashboard() {
               width:38px; height:38px; flex:none; border-radius:50%; border:0; cursor:pointer;
               background:#14130f; color:#f4f2ee; margin-bottom:-56px;
             }
+            /* full page: no rim of liquid glass, no rounding, the frosted page
+               filling the screen with the film soft behind it */
+            .bl-site .bl-lq.bl-tsheet-rim {
+              --lqp:0px; width:100%; height:100dvh; margin:0; border-radius:0; box-shadow:none;
+              transform:translateY(100%); transition:transform 420ms cubic-bezier(.22,.72,.24,1);
+            }
+            .bl-site .bl-lq.bl-tsheet-rim::before { display:none; }
+            .bl-site .bl-tsheet .bl-sidepill-wrap { border-radius:0; box-shadow:none; }
+            .bl-site .bl-tsheet .bl-sidepill {
+              border-radius:0; gap:30px;
+              padding:calc(16px + env(safe-area-inset-top, 0px)) 18px calc(28px + env(safe-area-inset-bottom, 0px));
+            }
+            .bl-site .bl-tsheet .bl-sidepill > * { width:min(100%, 560px); }
+            .bl-site .bl-tsheet .bl-sidepill > .bl-tsheet-close { width:38px; }
           }
           /* tablets: wider cards and three skills to a row */
           @media (min-width: 761px) and (max-width: 1080px) {
