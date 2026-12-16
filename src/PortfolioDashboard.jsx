@@ -3912,20 +3912,21 @@ const ME_FIELD_YELLOW = `url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgA
    range radar, the résumé, and the contact block (email + socials). Sized to
    sit within one viewport, no scroll. */
 const CONTACT_EMAIL = "deekshasatapathy@gmail.com";
-function SidePill() {
+/* the contact in the top bar, at the right, on both pages: my email and the
+   three social links in a translucent capsule, ringed with its own rim of
+   liquid glass. On My work, where there is no film behind the page, the
+   rim carries the film itself (film) so the glass has something to show */
+function NavContact({ film = false, className = "" }) {
   return (
-    <aside className="bl-sidepill" aria-label="About and contact">
-      <RangeDisc paused={false} />
-      <div className="bl-sidepill-hello">
-        <p>
-          Hello, it would be nice connecting with you. My mail is{" "}
-          <a className="bl-sidepill-mail" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
-        </p>
-        <div className="bl-sidepill-socials">
+    <div className={`bl-lq bl-navc ${className}`.trim()} role="group" aria-label="Contact">
+      {film && <video className="bl-lq-film" src={ABOUT_FILM} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />}
+      <div className="bl-navc-body">
+        <a className="bl-navc-mail" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        <span className="bl-navc-icons">
           {aboutLinks.map((s) => (
             <a
               key={s.id}
-              className="bl-sidepill-social"
+              className="bl-navc-ico"
               href={s.url || undefined}
               target={s.url ? "_blank" : undefined}
               rel={s.url ? "noreferrer" : undefined}
@@ -3934,29 +3935,76 @@ function SidePill() {
               {socialIcons[s.id]}
             </a>
           ))}
-        </div>
+        </span>
       </div>
-      <div className="bl-sidepill-tm">
-        <Testimonials variant="sheet" />
-      </div>
-      <ResumeWidget />
-    </aside>
+    </div>
   );
 }
 
-/* the bento's right tile: three tabs on top (career, range, skills) and the
-   chosen one's existing widget underneath */
-const PROFILE_TABS = [
-  { key: "career", label: "Career" },
-  { key: "range", label: "My range" },
-  { key: "skills", label: "Skills & tools" },
-];
+/* phones and tablets: the side pill's contents (the intro disc, the
+   testimonials and the résumé) in a sheet that slides up over My work from
+   the "My testimonials" button, set in the same rim of liquid glass with
+   the film playing under it */
+function TestimonialSheet({ open, onClose }) {
+  const closeRef = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    closeRef.current?.focus();
+    const esc = (e) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, onClose]);
+  return (
+    <div className="bl-tsheet" data-open={open ? "true" : "false"} aria-hidden={open ? undefined : "true"}
+      onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="bl-lq bl-tsheet-rim" role="dialog" aria-modal="true" aria-label="My testimonials">
+        <video className="bl-lq-film" src={ABOUT_FILM} autoPlay muted loop playsInline preload="metadata" aria-hidden="true" />
+        <div className="bl-sidepill-wrap">
+          <aside className="bl-sidepill">
+            <button type="button" className="bl-tsheet-close" ref={closeRef} onClick={onClose} aria-label="Close" tabIndex={open ? 0 : -1}>
+              <X size={18} strokeWidth={1.8} />
+            </button>
+            {open && <RangeDisc paused={false} />}
+            <div className="bl-sidepill-tm">
+              <Testimonials variant="sheet" />
+            </div>
+            <ResumeWidget />
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SidePill() {
+  return (
+    /* on My work, down the right: the contact capsule, then the pill, each
+       in its own rim of liquid glass following its shape, the film playing
+       under each (clear and lens-bright through the rim, softly blurred
+       through the pill's frosted glass) */
+    <div className="bl-sidecol">
+      <NavContact film />
+      <div className="bl-lq bl-sidepill-rim">
+        <video className="bl-lq-film" src={ABOUT_FILM} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+        <div className="bl-sidepill-wrap">
+          <aside className="bl-sidepill" aria-label="About and contact">
+            <RangeDisc paused={false} />
+            <div className="bl-sidepill-tm">
+              <Testimonials variant="sheet" />
+            </div>
+            <ResumeWidget />
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function BentoRange() {
   const [active, setActive] = useState(-1);
   const [hover, setHover] = useState(-1);
   const [values, setValues] = useState(range.map(() => 0));
-  // the shape grows out from the centre each time the tab opens
+  // the shape grows out from the centre each time the page opens
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       setValues(range.map((r) => r.value));
@@ -3991,161 +4039,534 @@ function BentoRange() {
   );
 }
 
-function BentoProfile() {
-  const [tab, setTab] = useState("career");
+/* career: a timeline in two rows that snakes: the first row runs left to
+   right (oldest first), the wire turns down at the right end, and the
+   second row runs back right to left, ending on the current role, lit.
+   Year above each node, role and company below */
+function CareerTimeline() {
   return (
-    <div className="bl-bento-tile bl-bento-career">
-      <div className="bl-bento-tabs" role="tablist" aria-label="About me">
-        {PROFILE_TABS.map((p) => (
-          <button
-            key={p.key}
-            type="button"
-            role="tab"
-            id={`bl-ptab-${p.key}`}
-            aria-selected={tab === p.key}
-            aria-controls="bl-ptab-panel"
-            className="bl-bento-tab"
-            onClick={() => setTab(p.key)}
+    <ol className="bl-ctl">
+      {[...career].reverse().map((c, i, all) => {
+        const per = Math.ceil(all.length / 2);
+        const row = i < per ? 1 : 2;
+        const col = row === 1 ? i + 1 : per - (i - per);
+        return (
+          <li
+            key={c.org + c.role}
+            data-now={i === all.length - 1 ? "true" : "false"}
+            data-end={col === per ? "true" : "false"}
+            data-turn={row === 1 && col === per ? "true" : "false"}
+            style={{ gridRow: row, gridColumn: col }}
+            title={c.note}
           >
-            {p.label}
-          </button>
-        ))}
-      </div>
-      <div className="bl-bento-panel" id="bl-ptab-panel" role="tabpanel" aria-labelledby={`bl-ptab-${tab}`} key={tab}>
-        {tab === "career" && (
-          /* a timeline in two rows that snakes: the first row runs left to
-             right (oldest first), the wire turns down at the right end, and
-             the second row runs back right to left, ending on the current
-             role, lit. Year above each node, role and company below */
-          <ol className="bl-ctl">
-            {[...career].reverse().map((c, i, all) => {
-              const per = Math.ceil(all.length / 2);
-              const row = i < per ? 1 : 2;
-              const col = row === 1 ? i + 1 : per - (i - per);
-              return (
-              <li
-                key={c.org + c.role}
-                data-now={i === all.length - 1 ? "true" : "false"}
-                data-end={col === per ? "true" : "false"}
-                data-turn={row === 1 && col === per ? "true" : "false"}
-                style={{ gridRow: row, gridColumn: col }}
-                title={c.note}
-              >
-                <span className="bl-ctl-period">{c.period}</span>
-                <span className="bl-ctl-node" aria-hidden="true" />
-                <span className="bl-ctl-main">
-                  <span className="bl-ctl-role">{c.role}</span>
-                  <span className="bl-ctl-org">{c.org}</span>
-                </span>
-              </li>
-              );
-            })}
-          </ol>
-        )}
-        {tab === "range" && <BentoRange />}
-        {tab === "skills" && (
-          /* every skill as a small card: lit name, then its three tools */
-          <ul className="bl-skc">
-            {skills.map((s) => (
-              <li className="bl-skc-card" key={s.id}>
-                <h4 className="bl-skc-h">{s.label}</h4>
-                <ul className="bl-skc-tools">
-                  {s.tools.map((name) => (
-                    <li key={name}>
-                      <span className="bl-skc-mark">{toolMarks[name]}</span>
-                      <span className="bl-skc-name">{name}</span>
-                    </li>
-                  ))}
-                </ul>
+            <span className="bl-ctl-period">{c.period}</span>
+            <span className="bl-ctl-node" aria-hidden="true" />
+            <span className="bl-ctl-main">
+              <span className="bl-ctl-role">{c.role}</span>
+              <span className="bl-ctl-org">{c.org}</span>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/* skills & tools: every skill as a small card, lit name, then its three tools */
+function SkillsGrid() {
+  return (
+    <ul className="bl-skc">
+      {skills.map((s) => (
+        <li className="bl-skc-card" key={s.id}>
+          <h4 className="bl-skc-h">{s.label}</h4>
+          <ul className="bl-skc-tools">
+            {s.tools.map((name) => (
+              <li key={name}>
+                <span className="bl-skc-mark">{toolMarks[name]}</span>
+                <span className="bl-skc-name">{name}</span>
               </li>
             ))}
           </ul>
+        </li>
+      ))}
+    </ul>
+  );
+}
+/* the talk widget: a short film of me speaking, its words transcribed live
+   underneath as I say them, and a few numbers from the work I have done for
+   other companies.
+   TALK.src: the video file (put it in /public and give its path, e.g.
+   "/talk.mp4"); until there is one, a placeholder frame stands in and the
+   transcript runs on its own clock.
+   TALK.cues: what is said, line by line, with the second each line starts.
+   The lines below are SAMPLES, to be replaced with the real transcript */
+const TALK = {
+  src: "",
+  length: 24, // seconds; taken from the video itself once there is one
+  cues: [
+    { at: 0, text: "Sample line one: replace this with the first thing you say." },
+    { at: 6, text: "Sample line two: each line appears word by word as it's spoken." },
+    { at: 12, text: "Sample line three: set the second each line starts at." },
+    { at: 18, text: "Sample line four: the last line, before the film loops." },
+  ],
+};
+/* numbers from client work, taken from the case studies */
+const TALK_STATS = [
+  { value: "100+", label: "Screens designed and shipped", org: "Border Wallets" },
+  { value: "40%", label: "Less manual payout work", org: "Bitshala" },
+  { value: "85%+", label: "Task completion in testing", org: "Bitshala" },
+  { value: "$5K", label: "Hackathon prize, as winners", org: "Split Prism" },
+];
+
+function TalkWidget() {
+  const videoRef = useRef(null);
+  const [t, setT] = useState(0);
+  // the clock: the video's own time once there is a video, otherwise a
+  // steady timer looping over the transcript's length
+  useEffect(() => {
+    let raf;
+    const start = performance.now();
+    const tick = (now) => {
+      const v = videoRef.current;
+      if (v && TALK.src) setT(v.currentTime || 0);
+      else setT(((now - start) / 1000) % TALK.length);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const cues = TALK.cues;
+  let ci = 0;
+  for (let i = 0; i < cues.length; i++) if (t >= cues[i].at) ci = i;
+  const cue = cues[ci];
+  const end = ci + 1 < cues.length ? cues[ci + 1].at : (videoRef.current?.duration || TALK.length);
+  const words = cue.text.split(" ");
+  // words appear across the first 80% of the line's time
+  const shown = Math.min(words.length, Math.ceil(((t - cue.at) / Math.max(0.1, (end - cue.at) * 0.8)) * words.length));
+  const prev = ci > 0 ? cues[ci - 1].text : "";
+
+  return (
+    <div className="bl-talk">
+      <div className="bl-talk-film">
+        {TALK.src ? (
+          <video ref={videoRef} src={TALK.src} autoPlay muted loop playsInline preload="auto" />
+        ) : (
+          <span className="bl-talk-empty">Video coming soon</span>
         )}
+        <span className="bl-talk-rec" aria-hidden="true">Live</span>
       </div>
+      <div className="bl-talk-cc" aria-live="off">
+        <p className="bl-talk-prev">{prev}</p>
+        <p className="bl-talk-now">
+          {words.map((w, i) => (
+            <span key={`${ci}-${i}`} data-on={i < shown ? "true" : "false"} data-last={i === shown - 1 ? "true" : "false"}>
+              {w}{" "}
+            </span>
+          ))}
+        </p>
+      </div>
+      <ul className="bl-talk-stats">
+        {TALK_STATS.map((s) => (
+          <li key={s.value + s.label}>
+            <strong>{s.value}</strong>
+            <span>{s.label}</span>
+            <small>{s.org}</small>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
 
-/* desktop "About me", laid out like a two-page editorial spread: on the
-   left, the bio centred in the middle of the page and a minimal strip of
-   achievements along the foot; on the right, one portrait running the full
-   height of the screen, edge to edge, with the career/range/skills widget
-   floating over it */
-function AboutBento() {
-  return (
-    <div className="bl-spread">
-      <div className="bl-spread-left">
-        <div className="bl-spread-bio">
-          <p>
-            I'm a polymath designer working across SaaS, branding and games. I
-            understand complex systems like blockchain as intuitively as the
-            psychology behind great products.
-          </p>
-          <p>
-            Complex problems drive me. Most development cost comes from
-            misunderstanding, not building, so I connect business logic with human
-            behaviour early and help teams build it right the first time.
-          </p>
-        </div>
 
-        <section className="bl-spread-foot" aria-label="Things I am proud of">
-          <h3 className="bl-spread-label">Things I am proud of</h3>
-          {/* a slim strip of small frames rolling slowly sideways on a loop
-             (repeated, so the seam never shows). Pauses under the pointer;
-             still for reduced motion */}
-          <div className="bl-reel bl-reel-min">
-            <ol className="bl-reel-track">
-              {[0, 1, 2, 3].map((copy) =>
-                credits.map((c, i) => (
-                  <li
-                    className="bl-reel-frame"
-                    key={`${copy}-${c.title}`}
-                    aria-hidden={copy > 0 ? "true" : undefined}
-                  >
-                    <span className="bl-reel-img">
-                      {c.img && <img src={c.img} alt="" />}
-                    </span>
-                    <span className="bl-reel-cap">
-                      <b>{String(i + 1).padStart(2, "0")}</b> {c.role}, {c.title}
-                    </span>
-                  </li>
-                ))
-              )}
-            </ol>
+/* the About page's four widgets, set as a bento grid over the film: career
+   across the top left, skills and the range map side by side beneath it,
+   and the talk (film, live transcript, numbers) the full height on the
+   right. Each is a pane of clear glass: its name in big dot-matrix figures
+   with a pill beside it, and the widget itself in a pale recessed panel */
+const PROFILE_PADS = [
+  { key: "career", label: "Career", pill: "Timeline", Body: CareerTimeline },
+  { key: "range", label: "My range", pill: "Self-rated", Body: BentoRange },
+  { key: "skills", label: "Skills", pill: "& tools", Body: SkillsGrid },
+  { key: "talk", label: "In my words", pill: "Live", Body: TalkWidget },
+];
+
+function ProfileStack() {
+  return (
+    <div className="bl-pads">
+      {PROFILE_PADS.map(({ key, label, pill, Body }) => (
+        <section className="bl-pad" data-pad={key} key={key} aria-label={label}>
+          <span className="bl-pad-glass" aria-hidden="true" />
+          <header className="bl-pad-head">
+            <h3 className="bl-pad-label">{label}</h3>
+            <span className="bl-pad-chips" aria-hidden="true">
+              <span className="bl-pad-chip">{pill}</span>
+            </span>
+          </header>
+          <div className="bl-pad-widget">
+            <Body />
           </div>
         </section>
-      </div>
-      {/* the right page is left empty here: the portrait (AboutPhoto) is
-         drawn over it at the stage level so it can run to the screen edges */}
-      <div className="bl-spread-space" aria-hidden="true" />
+      ))}
     </div>
   );
 }
 
-/* the About page's right-hand film, full height and flush to the top,
-   right and bottom edges of the screen, with the career/range/skills
-   widget floating over it */
+/* the About bio, two paragraphs set alike */
+const BIO_LINES = [
+  "I'm a polymath designer working across SaaS, branding and games. I understand complex systems like blockchain as intuitively as the psychology behind great products.",
+  "Complex problems drive me. Most development cost comes from misunderstanding, not building, so I connect business logic with human behaviour early and help teams build it right the first time.",
+];
+// every letter of the bio, line by line and word by word, each with its
+// running index across the whole bio (the order the letters arrive in)
+const BIO_SPLIT = (() => {
+  let c = 0;
+  return BIO_LINES.map((line) => line.split(" ").map((w) => [...w].map((ch) => [ch, c++])));
+})();
+
+/* desktop "About me": one pinned stage played through by scrolling. A
+   sheet of frosted glass holds the bio and the achievements over the film,
+   which runs behind the whole page; the last scroll lifts the glass away
+   and brings up the career, range and skills widgets */
+function AboutBento() {
+  const ref = useRef(null);
+  const [idx, setIdx] = useState(0);
+  // the whole page is one stage pinned in .bl-scroll, one screen (--vh)
+  // tall, played through by scrolling two screens' worth:
+  //   --p (first screen, 0 to 1): the bio lifts away and the achievement
+  //       card grows from half the screen's width to fill the stage;
+  //   --w (second screen, 0 to 1): the band of film with the widgets,
+  //       peeking up from the foot all along, slides up over everything
+  useEffect(() => {
+    const el = ref.current;
+    const sc = el?.closest(".bl-scroll");
+    if (!el || !sc) return undefined;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const vh = sc.clientHeight;
+      const q = Math.min(2, Math.max(0, sc.scrollTop / vh));
+      el.style.setProperty("--vh", `${vh}px`);
+      // the top bar floats over the page here: the stage starts below it
+      const bar = sc.closest(".bl-main")?.querySelector(".bl-topbar");
+      const top = bar ? bar.getBoundingClientRect().bottom - sc.getBoundingClientRect().top : 0;
+      el.style.setProperty("--top", `${Math.max(0, Math.round(top))}px`);
+      el.style.setProperty("--p", Math.min(1, q).toFixed(4));
+      el.style.setProperty("--w", Math.max(0, q - 1).toFixed(4));
+      el.dataset.big = q > 0.45 ? "true" : "false";
+      el.dataset.widgets = q > 1.6 ? "true" : "false";
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    // one turn of the wheel (or one trackpad swipe) moves exactly one
+    // screen, gliding there so each change plays out; the gesture's
+    // trailing events are swallowed until it has gone quiet
+    let startedAt = 0;
+    let lastWheel = 0;
+    const onWheel = (e) => {
+      if (Math.abs(e.deltaY) < 2 || e.ctrlKey) return;
+      // a panel with more to show (the widget screen's left sheet) scrolls
+      // itself first; the page only moves on once it has reached its end
+      const inner = e.target.closest?.(".bl-wpage") || e.target.closest?.(".bl-wpanel");
+      if (inner && inner.scrollHeight > inner.clientHeight + 1) {
+        const down = e.deltaY > 0;
+        const more = down
+          ? inner.scrollTop + inner.clientHeight < inner.scrollHeight - 1
+          : inner.scrollTop > 0;
+        if (more) { lastWheel = performance.now(); return; }
+      }
+      e.preventDefault();
+      const now = performance.now();
+      const busy = now - startedAt < 750 || now - lastWheel < 160;
+      lastWheel = now;
+      if (busy) return;
+      const vh = sc.clientHeight;
+      const last = Math.round((sc.scrollHeight - vh) / vh);
+      const cur = Math.round(sc.scrollTop / vh);
+      const next = Math.max(0, Math.min(last, cur + (e.deltaY > 0 ? 1 : -1)));
+      if (next === cur) return;
+      startedAt = now;
+      sc.scrollTo({ top: next * vh, behavior: "smooth" });
+    };
+    // while the big card is on screen, the arrow keys move along it
+    const onKey = (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const q = sc.scrollTop / sc.clientHeight;
+      if (q < 0.45 || q > 1.5 || e.target.closest?.("input, textarea")) return;
+      e.preventDefault();
+      const n = credits.length;
+      setIdx((i) => (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n);
+    };
+    const ro = new ResizeObserver(onScroll);
+    ro.observe(sc);
+    sc.addEventListener("scroll", onScroll, { passive: true });
+    sc.addEventListener("wheel", onWheel, { passive: false });
+    window.addEventListener("keydown", onKey);
+    sc.classList.add("bl-scroll-story");
+    update();
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      sc.removeEventListener("scroll", onScroll);
+      sc.removeEventListener("wheel", onWheel);
+      sc.classList.remove("bl-scroll-story");
+      ro.disconnect();
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  const n = credits.length;
+  const go = (d) => setIdx((i) => (i + d + n) % n);
+  const c = credits[idx];
+  // a sideways swipe on the card moves one achievement along
+  const swipe = useRef(null);
+  const onDown = (e) => { swipe.current = e.target.closest("button") ? null : e.clientX; };
+  const onUp = (e) => {
+    if (swipe.current == null) return;
+    const dx = e.clientX - swipe.current;
+    swipe.current = null;
+    if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+  };
+
+  return (
+    <div className="bl-story" ref={ref}>
+      <div className="bl-story-run">
+        {/* three resting places: the bio, the big card, the widgets */}
+        <span className="bl-snap" style={{ top: 0 }} aria-hidden="true" />
+        <span className="bl-snap" style={{ top: "var(--vh)" }} aria-hidden="true" />
+        <span className="bl-snap" style={{ top: "calc(var(--vh) * 2)" }} aria-hidden="true" />
+        <div className="bl-story-pin">
+          <div className="bl-story-area">
+            <div className="bl-story-bio">
+              <div className="bl-spread-bio">
+                {BIO_SPLIT.map((line, li) => (
+                  <p key={li}>
+                    <span className="bl-sr">{BIO_LINES[li]}</span>
+                    <span aria-hidden="true">
+                      {line.map((word, wi) => (
+                        <React.Fragment key={wi}>
+                          <span className="bl-w">
+                            {word.map(([ch, c]) => (
+                              <span className="bl-c" key={c} style={{ "--c": c }}>{ch}</span>
+                            ))}
+                          </span>{" "}
+                        </React.Fragment>
+                      ))}
+                    </span>
+                  </p>
+                ))}
+              </div>
+            </div>
+
+            {/* the achievements: small under the bio at first, half the
+               screen wide, as the rolling strip; the box grows in place to
+               fill the stage, the strip giving way to the card (one
+               achievement at a time inside four corner brackets, buttons to
+               move along at its foot) */}
+            <section
+              className="bl-proud"
+              aria-label="Things I am proud of"
+              onPointerDown={onDown}
+              onPointerUp={onUp}
+            >
+              {/* small: the first design, the slim strip of frames rolling
+                 slowly sideways on a loop (repeated, so the seam never
+                 shows); it fades as the box grows and the card takes over */}
+              <div className="bl-proud-strip">
+                <h3 className="bl-spread-label">Things I am proud of</h3>
+                <div className="bl-reel bl-reel-min">
+                  <ol className="bl-reel-track">
+                    {[0, 1, 2, 3].map((copy) =>
+                      credits.map((cr, i) => (
+                        <li className="bl-reel-frame" key={`${copy}-${cr.title}`} aria-hidden={copy > 0 ? "true" : undefined}>
+                          <span className="bl-reel-img">{cr.img && <img src={cr.img} alt="" />}</span>
+                          <span className="bl-reel-cap">
+                            <b>{String(i + 1).padStart(2, "0")}</b> {cr.role}, {cr.title}
+                          </span>
+                        </li>
+                      ))
+                    )}
+                  </ol>
+                </div>
+              </div>
+              {/* big: the card */}
+              <div className="bl-proud-card">
+              <header className="bl-proud-head">
+                <h3 className="bl-spread-label">Things I am proud of</h3>
+              </header>
+              <div className="bl-proud-stage">
+                <figure className="bl-proud-frame" key={idx}>
+                  <span className="bl-bracket" data-c="tl" aria-hidden="true" />
+                  <span className="bl-bracket" data-c="tr" aria-hidden="true" />
+                  <span className="bl-bracket" data-c="bl" aria-hidden="true" />
+                  <span className="bl-bracket" data-c="br" aria-hidden="true" />
+                  <span className="bl-proud-img">{c.img && <img src={c.img} alt="" draggable="false" />}</span>
+                  <figcaption className="bl-proud-cap">
+                    <span className="bl-proud-meta">{c.role}{c.year ? ` · ${c.year}` : ""}</span>
+                    <strong className="bl-proud-title">{c.title}</strong>
+                    <span className="bl-proud-note">{c.note}</span>
+                  </figcaption>
+                </figure>
+              </div>
+              <nav className="bl-proud-nav" aria-label="Achievements">
+                <button type="button" className="bl-proud-btn" onClick={() => go(-1)} aria-label="Previous achievement">
+                  <ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+                <span className="bl-proud-dots">
+                  {credits.map((cr, i) => (
+                    <button
+                      type="button"
+                      key={cr.title}
+                      data-on={i === idx ? "true" : "false"}
+                      aria-label={`${cr.role}, ${cr.title}`}
+                      aria-current={i === idx ? "true" : undefined}
+                      onClick={() => setIdx(i)}
+                    />
+                  ))}
+                </span>
+                <button type="button" className="bl-proud-btn" onClick={() => go(1)} aria-label="Next achievement">
+                  <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              </nav>
+              </div>
+            </section>
+          </div>
+
+          {/* the band of background film with the career / range / skills
+             bento over it: its top 15% shows below the stage from the
+             start, and the last scroll brings the whole of it up */}
+          <div className="bl-story-widgets">
+            <AboutPhoto />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* the "How I work" writing, shared by the About page's widget screen and
+   the How I work sheet. A PLACEHOLDER until the real text arrives */
+const HOW_I_WORK = [
+  "Your “How I work” text goes here. Send it over and it replaces these lines.",
+];
+
+/* the About page's last screen, in two parts over the film:
+   on the left, a sheet of dark translucent glass set like a catalogue
+   page: a bento of small cells for each role, my specialties, and how I work;
+   on the right, a pill of frosted glass set in a rim of liquid glass that
+   runs to the screen's edges, holding the range map and the numbers from
+   client work */
+function WidgetPage() {
+  return (
+    <div className="bl-wpage">
+      <section className="bl-wpanel" aria-label="Career, specialties and how I work">
+        {/* three groups, each under its own heading: career down the left,
+           one role to a row; the specialties as a grid at the top right; and
+           how I work as a paragraph at the bottom right */}
+        <div className="bl-wgroup bl-wgroup-career">
+          <header className="bl-wsec-head">
+            <small>Experience</small>
+            <h3>Where I’ve worked</h3>
+          </header>
+          <div className="bl-wcells">
+            {career.map((c) => (
+              <article className="bl-wcell" key={c.org + c.role} title={c.note}>
+                <h4 className="bl-wrole">{c.role}</h4>
+                <dl className="bl-wmeta bl-wmeta-line">
+                  <div><dt>At:</dt><dd>{c.org}</dd></div>
+                  <div><dt>Period:</dt><dd>{c.period}</dd></div>
+                </dl>
+              </article>
+            ))}
+          </div>
+        </div>
+        <div className="bl-wgroup bl-wgroup-skills">
+          <header className="bl-wsec-head">
+            <small>Specialties</small>
+            <h3>What I focus on</h3>
+          </header>
+          <dl className="bl-wskillgrid">
+            {skills.map((s) => (
+              <div key={s.id}>
+                <dt>{s.label}</dt>
+                <dd>{s.tools.join(", ")}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="bl-wgroup bl-wgroup-how">
+          <header className="bl-wsec-head">
+            <small>Process</small>
+            <h3>How I work</h3>
+          </header>
+          {HOW_I_WORK.map((p, i) => <p className="bl-wpara bl-wpara-how" key={i}>{p}</p>)}
+        </div>
+      </section>
+
+      <aside className="bl-lq bl-wrim" aria-label="My range and numbers">
+        <div className="bl-wpill">
+          <header className="bl-pad-head">
+            <h3 className="bl-pad-label">My range</h3>
+            <span className="bl-pad-chips" aria-hidden="true">
+              <span className="bl-pad-chip">Self-rated</span>
+            </span>
+          </header>
+          <div className="bl-wpill-range">
+            <BentoRange />
+          </div>
+          <ul className="bl-talk-stats">
+            {TALK_STATS.map((s) => (
+              <li key={s.value + s.label}>
+                <strong>{s.value}</strong>
+                <span>{s.label}</span>
+                <small>{s.org}</small>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+      {/* phones and tablets: the contact closes the page */}
+      <NavContact className="bl-navc-end" />
+    </div>
+  );
+}
+
+/* the backdrop behind the whole About page (through the glass, then under
+   the widgets): a still picture while ABOUT_BACKDROP is set, otherwise the
+   film. A trial: set it to "" to bring the film back */
+const ABOUT_BACKDROP = "";
+// the film behind the page when there is no still
+const ABOUT_FILM = "/about-pond.mp4";
+
 function AboutPhoto() {
   // the film waits on plain black (its own tone) and fades in once its
-  // first frame is ready, so no placeholder picture flashes up first
+  // first frame is ready, so no placeholder picture flashes up first; the
+  // still fades in the same way once it has loaded
   const [playing, setPlaying] = useState(false);
   return (
     <figure className="bl-spread-photo">
-      <video
-        src="/about-video.mp4"
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="auto"
-        aria-hidden="true"
-        data-ready={playing ? "true" : "false"}
-        onLoadedData={() => setPlaying(true)}
-        onPlaying={() => setPlaying(true)}
-      />
-      <div className="bl-spread-widget">
-        <BentoProfile />
-      </div>
+      {ABOUT_BACKDROP ? (
+        <img
+          src={ABOUT_BACKDROP}
+          alt=""
+          aria-hidden="true"
+          data-ready={playing ? "true" : "false"}
+          onLoad={() => setPlaying(true)}
+          ref={(el) => { if (el?.complete && el.naturalWidth) setPlaying(true); }}
+        />
+      ) : (
+        <video
+          src={ABOUT_FILM}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          aria-hidden="true"
+          data-ready={playing ? "true" : "false"}
+          onLoadedData={() => setPlaying(true)}
+          onPlaying={() => setPlaying(true)}
+        />
+      )}
+      <WidgetPage />
     </figure>
   );
 }
@@ -4382,6 +4803,14 @@ function Dashboard() {
   const [menu, setMenu] = useState(false);
   const [leaving, setLeaving] = useState(null);
   const hubRef = useRef(null);
+
+  // each page starts at its top: the scroll box is shared between pages, so
+  // without this, leaving About me from its last screen opens My work at
+  // the foot of the page
+  useEffect(() => {
+    const sc = document.querySelector(".bl-main .bl-scroll");
+    if (sc) sc.scrollTop = 0;
+  }, [view]);
 
   /* tablets get the icon rail automatically */
   useEffect(() => {
@@ -4691,6 +5120,8 @@ function Dashboard() {
           grid-template-columns:repeat(auto-fill, minmax(max(260px, calc((100% - 3 * 18px) / 4 - 2px)), 1fr));
           padding:24px 28px 44px; align-items:start;
         }
+        /* the tools I have designed get bigger cards: two to a row */
+        .bl-workrow[data-cat="tool"] { grid-template-columns:repeat(2, minmax(0,1fr)); gap:22px; }
         .bl-workcol-cards { display:flex; flex-direction:column; gap:16px; }
         .bl-workcol-article {
           display:flex; flex-direction:column; gap:10px; padding:0; border:none; cursor:pointer;
@@ -4978,45 +5409,157 @@ function Dashboard() {
           .bl-bento-h { margin-bottom:8px; }
           .bl-bio-lead, .bl-bio-more { font-size:clamp(18px, 1.6vw, 24px); }
         }
-        /* About me as an editorial spread (desktop). Left page: the bio
-           centred in the middle and a slim strip of achievements along the
-           foot. Right page: one portrait (AboutPhoto) running the full height
-           of the screen, flush to its top, right and bottom edges, with the
-           career/range/skills widget floating over it.
-           --bl-photo-w is the portrait's width; the left page leaves that
-           much room (less the stage's 12px edge and the page's 10px inset) */
-        .bl-site { --bl-photo-w:50vw; } /* the two halves split 50 / 50 */
-        .bl-spread {
-          display:grid; grid-template-columns:minmax(0,1fr) calc(var(--bl-photo-w) - 22px);
-          column-gap:clamp(24px, 3vw, 56px);
-          height:100%; box-sizing:border-box;
-          padding:clamp(12px, 2.2vh, 26px) 0 clamp(12px, 2.2vh, 26px) clamp(20px, 2.6vw, 44px);
+        /* About me (desktop) as one stage, pinned while you scroll through
+           it, with three resting places (the page snaps to each, and one
+           turn of the wheel moves one place):
+           1. the bio, large, over a small achievement card (half the
+              screen wide), with a sliver of the widget band (15%) showing
+              along the foot;
+           2. the bio lifts away and the card grows in place, in its
+              layout, not by zooming, until it fills the stage above the
+              band (--p, 0 to 1);
+           3. the band slides up over everything (--w, 0 to 1).
+           --vh is the scroll box's height, measured; --a the stage above
+           the band, 85% of it */
+        .bl-scroll.bl-scroll-story { scroll-snap-type:y mandatory; }
+        .bl-story {
+          --vh:640px; --p:0; --w:0;
+          --a:calc(var(--vh) * 0.85); --top:82px; --r:28px;
+          --room:calc(var(--a) - var(--top));
+          /* the achievements strip's box at rest, and its gap off the glass's foot */
+          --card0:clamp(140px, 20.5vh, 178px); --foot:22px;
+          --pad-x:clamp(20px, 2.6vw, 44px);
+          position:relative;
         }
-        .bl-spread-left {
-          display:grid; grid-template-rows:minmax(0,1fr) auto; grid-template-columns:minmax(0,1fr);
-          min-width:0; min-height:0;
+        .bl-story-run { position:relative; height:calc(var(--vh) * 3); }
+        .bl-snap { position:absolute; left:0; width:1px; height:1px; scroll-snap-align:start; scroll-snap-stop:always; pointer-events:none; }
+        .bl-story-pin { position:sticky; top:0; height:var(--vh); overflow:hidden; }
+        /* the stage above the band: no panel of its own, the bio and the
+           achievements sit straight on the page */
+        /* the stage is a sheet of frosted glass over the film (which now
+           runs behind the whole page): pale and milky, the film moving
+           softly blurred through it, a bright cut edge along its rounded
+           foot. Its two lower corners curve away, so the film rises into
+           them at the far left and right. On the last scroll it slides up
+           off the screen and leaves the film, with the widgets, edge to edge */
+        .bl-story-area {
+          position:absolute; left:0; right:0; top:0; height:var(--a); z-index:2;
+          border-radius:0 0 var(--r) var(--r);
+          background:
+            linear-gradient(180deg, rgba(250,249,246,0.8) 0%, rgba(244,243,239,0.7) 100%);
+          -webkit-backdrop-filter:blur(26px) saturate(1.25);
+          backdrop-filter:blur(26px) saturate(1.25);
+          box-shadow:
+            inset 0 -1px 0 rgba(255,255,255,0.85),
+            inset 0 -10px 22px -16px rgba(255,255,255,0.9),
+            0 18px 40px -20px rgba(0,0,0,0.55);
+          transform:translateY(calc(var(--w) * -102%));
+          will-change:transform;
+        }
+        /* a faint grain in the glass */
+        .bl-story-area::before {
+          content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+          background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+          background-size:160px 160px;
+        }
+        /* About me runs edge to edge on every side: the page loses its
+           margins and its rounded frame, and the top bar floats over it (in
+           the same place as on the other pages; only its pills take clicks),
+           so the film band can fill the whole window once it is up */
+        .bl-stage:has(.bl-story) { padding:0; }
+        .bl-stage:has(.bl-story) .bl-main { border-radius:0; }
+        .bl-stage:has(.bl-story) .bl-topbar {
+          position:absolute; top:12px; left:0; right:0; z-index:20;
+          padding-left:34px; padding-right:24px; pointer-events:none;
+        }
+        .bl-stage:has(.bl-story) .bl-topbar > * { pointer-events:auto; }
+        .bl-main[data-view="about"] .bl-scroll:has(.bl-story) { margin:0; border-radius:0; }
+        /* the bio: centred in the room between the top bar and the
+           achievements, lifting and fading away as the card grows */
+        .bl-story-bio {
+          position:absolute; left:var(--pad-x); right:var(--pad-x); top:var(--top);
+          height:calc(var(--room) - var(--card0) - var(--foot));
+          display:grid; place-items:center;
+          transform:translateY(calc(var(--p) * -36%));
+          opacity:clamp(0, calc(1 - var(--p) * 1.7), 1);
+          will-change:transform, opacity;
         }
         .bl-spread-bio {
-          align-self:center; justify-self:center; width:min(100%, 640px); text-align:center;
-          display:flex; flex-direction:column; gap:16px; padding:12px 0;
+          width:min(100%, 900px); text-align:center;
+          display:flex; flex-direction:column; gap:clamp(12px, 2vh, 22px); padding:0;
         }
+        /* the type is engraved into the glass, both paragraphs alike: a
+           regular weight, one solid ink, a bright lip just
+           below each stroke where light catches the cut's lower edge, and a
+           fine shade just above where its upper edge falls into shadow */
         .bl-spread-bio p {
-          margin:0; font-family:${t.sans}; font-size:clamp(18px, calc(1.05vw + 4px), 21px); font-weight:400;
-          line-height:1.5; color:rgba(18,18,16,0.72); text-wrap:pretty;
+          margin:0; font-family:${t.sans}; font-size:clamp(21px, calc(1.1vw + 8px), 30px); font-weight:400;
+          line-height:1.38; letter-spacing:-0.012em; text-wrap:pretty;
+          color:#3a3936;
+          text-shadow:
+            0 1px 0 rgba(255,255,255,0.9),
+            0 1.5px 1px rgba(255,255,255,0.35),
+            0 -1px 0 rgba(0,0,0,0.26);
         }
-        .bl-spread-bio p:first-child { color:#121210; }
-        .bl-spread-foot { min-width:0; overflow:hidden; }
+        /* the arrival, in two movements:
+           1. the letters are cut in one after another, left to right and
+              line by line: each comes up out of the glass, tipping forward
+              from a slight tilt, coming into focus from a blur, its ink
+              deepening from pale to full;
+           2. once all are in, a glint of light runs along the engraving,
+              letter by letter, brightening each for a moment */
+        .bl-spread-bio { perspective:800px; }
+        .bl-w { display:inline-block; white-space:nowrap; }
+        .bl-c {
+          display:inline-block; transform-origin:50% 100%;
+          animation:
+            bl-cut-in 900ms cubic-bezier(.16,.84,.24,1) both,
+            bl-glint 1100ms ease-in-out both;
+          animation-delay:
+            calc(var(--c) * 7ms + 150ms),
+            calc(var(--c) * 7ms + 150ms + 1700ms);
+        }
+        @keyframes bl-cut-in {
+          0% { opacity:0; transform:translateY(0.5em) rotateX(-70deg); filter:blur(7px); color:#b9b7b0; }
+          55% { opacity:1; filter:blur(0.6px); }
+          100% { opacity:1; transform:none; filter:blur(0); color:#3a3936; }
+        }
+        @keyframes bl-glint {
+          0%, 100% { color:#3a3936; }
+          45% {
+            color:#8d8a82;
+            text-shadow:0 1px 0 rgba(255,255,255,1), 0 0 10px rgba(255,255,255,0.95), 0 -1px 0 rgba(0,0,0,0.2);
+          }
+        }
+        @media (prefers-reduced-motion: reduce) { .bl-c { animation:none; } }
         .bl-spread-label {
-          margin:0 0 10px; font-family:${t.sans}; font-size:11px; font-weight:600;
+          margin:0; font-family:${t.sans}; font-size:11px; font-weight:600;
           letter-spacing:0.02em; text-transform:uppercase; color:#121210;
         }
-        /* the minimal strip: small frames side by side, no band, one short
-           caption line under each (a right margin, not a gap, keeps every
-           repeat exactly the same width so the loop is seamless) */
+        /* the card: half the screen wide and the lower part of the stage at
+           first; all of the stage once grown. Its contents are sized along
+           the way (picture, type, brackets, buttons) so it is the same card
+           laid out larger, never a zoomed copy */
+        .bl-proud {
+          position:absolute; z-index:2; box-sizing:border-box;
+          left:50%; transform:translateX(-50%);
+          width:calc(var(--card-w0, 50vw) + (100% - var(--card-w0, 50vw)) * var(--p));
+          bottom:var(--foot);
+          height:calc(var(--card0) + (var(--room) - var(--foot) - var(--card0)) * var(--p));
+        }
+        /* small: the first design, the rolling strip, set on the foot of
+           the box just above the film; it fades over the first third of the grow */
+        .bl-proud-strip {
+          position:absolute; left:0; right:0; bottom:0;
+          overflow:hidden;
+          opacity:clamp(0, calc(1 - var(--p) * 3), 1);
+        }
+        .bl-proud-strip .bl-spread-label { margin:0 0 10px; }
         .bl-reel.bl-reel-min { --h:clamp(64px, 10.5vh, 104px); }
         .bl-reel.bl-reel-min::before { display:none; }
         /* every frame at least 150px wide, so a caption fits on one or two
-           lines however narrow its photo */
+           lines however narrow its photo (a right margin, not a gap, keeps
+           every repeat exactly the same width so the loop is seamless) */
         .bl-reel-min .bl-reel-frame { margin-right:14px; min-width:150px; }
         .bl-reel-min .bl-reel-img { padding:0; border-radius:4px; }
         .bl-reel-min .bl-reel-cap {
@@ -5024,26 +5567,483 @@ function Dashboard() {
           color:rgba(18,18,16,0.6); line-height:1.3;
         }
         .bl-reel-min .bl-reel-cap b { font-weight:600; color:#121210; margin-right:2px; }
-        /* the portrait: pinned to the stage's top, right and bottom edges,
-           no padding and no rounding, above the page */
+        /* big: the card, fading in over the middle of the grow */
+        .bl-proud-card {
+          position:absolute; inset:0; box-sizing:border-box;
+          display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+          gap:calc(4px + 10px * var(--p));
+          padding:calc(8px + 18px * var(--p)) var(--pad-x) calc(6px + 14px * var(--p));
+          opacity:clamp(0, calc((var(--p) - 0.3) * 2.2), 1);
+          touch-action:pan-y; user-select:none;
+          pointer-events:none;
+        }
+        .bl-story[data-big="true"] .bl-proud-card { pointer-events:auto; }
+        .bl-story[data-big="true"] .bl-proud-strip { pointer-events:none; }
+        .bl-proud-head { display:flex; justify-content:center; }
+        .bl-proud-stage { min-height:0; display:grid; place-items:center; }
+        .bl-proud-frame {
+          position:relative; margin:0; box-sizing:border-box; max-height:100%;
+          display:grid; grid-template-columns:auto calc(190px + 150px * var(--p)); align-items:center;
+          gap:calc(18px + 32px * var(--p));
+          padding:calc(10px + 24px * var(--p)) calc(14px + 30px * var(--p));
+          animation:bl-proud-in 460ms cubic-bezier(.22,.72,.24,1) both;
+        }
+        @keyframes bl-proud-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+        @media (prefers-reduced-motion: reduce) { .bl-proud-frame { animation:none; } }
+        .bl-bracket {
+          position:absolute; width:calc(16px + 12px * var(--p)); height:calc(16px + 12px * var(--p));
+          border:0 solid #121210; pointer-events:none;
+        }
+        .bl-bracket[data-c="tl"] { top:0; left:0; border-top-width:1.5px; border-left-width:1.5px; border-top-left-radius:10px; }
+        .bl-bracket[data-c="tr"] { top:0; right:0; border-top-width:1.5px; border-right-width:1.5px; border-top-right-radius:10px; }
+        .bl-bracket[data-c="bl"] { bottom:0; left:0; border-bottom-width:1.5px; border-left-width:1.5px; border-bottom-left-radius:10px; }
+        .bl-bracket[data-c="br"] { bottom:0; right:0; border-bottom-width:1.5px; border-right-width:1.5px; border-bottom-right-radius:10px; }
+        /* the picture: as tall as the card allows at each size, as wide as
+           it then is, so the brackets close in round it */
+        .bl-proud-img {
+          display:flex; align-items:center; justify-content:center;
+          height:calc(var(--room) * (0.2 + 0.31 * var(--p)));
+        }
+        .bl-proud-img img {
+          display:block; height:100%; width:auto; max-width:min(calc(14vw + 26vw * var(--p)), 620px);
+          object-fit:contain; border-radius:calc(6px + 6px * var(--p));
+          box-shadow:0 1px 2px rgba(0,0,0,0.12), 0 18px 36px -20px rgba(0,0,0,0.45);
+          -webkit-user-drag:none;
+        }
+        .bl-proud-cap { display:flex; flex-direction:column; gap:calc(5px + 5px * var(--p)); min-width:0; }
+        .bl-proud-meta {
+          display:flex; align-items:center; gap:8px;
+          font-family:"Doto", ${t.sans}; font-size:calc(12px + 2px * var(--p)); font-weight:800; letter-spacing:0.01em;
+          word-spacing:-0.18em; text-transform:uppercase; color:rgba(18,18,16,0.62);
+        }
+        .bl-proud-meta::before {
+          content:""; flex:none; width:7px; height:7px; border-radius:50%;
+          background:radial-gradient(circle at 50% 42%, #fffbe2 0%, #f8e27e 30%, #F2D766 55%, #c99f2c 100%);
+          box-shadow:inset 0 1px 1.5px rgba(80,55,0,0.6), 0 0 0 1.5px #d4d4d1, 0 1px 0 2px rgba(255,255,255,0.95), 0 0 9px 2px rgba(242,215,102,0.7);
+        }
+        .bl-proud-title {
+          font-family:${t.sans}; font-size:calc(17px + 15px * var(--p)); font-weight:500;
+          line-height:1.12; letter-spacing:-0.015em; color:#121210; text-wrap:balance;
+        }
+        .bl-proud-note {
+          font-family:${t.sans}; font-size:calc(12px + 3px * var(--p)); line-height:1.45;
+          color:rgba(18,18,16,0.62); text-wrap:pretty;
+        }
+        /* the foot: round silver buttons either side of a row of dots, the
+           current one a lit yellow bar */
+        .bl-proud-nav { display:flex; align-items:center; justify-content:center; gap:calc(12px + 6px * var(--p)); }
+        .bl-proud-btn {
+          position:relative; overflow:hidden; isolation:isolate;
+          display:grid; place-items:center;
+          width:calc(32px + 14px * var(--p)); height:calc(32px + 14px * var(--p));
+          border-radius:50%; border:0; padding:0;
+          cursor:pointer; color:#121210;
+          background:${BL_LIQUID_SILVER};
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -6px 12px rgba(40,40,40,0.22), 0 2px 6px -1px rgba(0,0,0,0.35);
+          transition:filter 160ms ease;
+        }
+        .bl-proud-btn svg { width:calc(14px + 4px * var(--p)); height:auto; }
+        .bl-proud-btn::before {
+          content:""; position:absolute; inset:-60%; z-index:-1; pointer-events:none;
+          background:${BL_SILVER_SHEEN}; filter:blur(5px);
+          animation:bl-sk-drift 12s ease-in-out infinite alternate;
+        }
+        .bl-proud-btn:hover { filter:brightness(1.06); }
+        .bl-proud-btn:active { filter:brightness(0.96); }
+        .bl-proud-btn:focus-visible { outline:2px solid #121210; outline-offset:3px; }
+        .bl-proud-dots { display:flex; align-items:center; gap:3px; }
+        /* each dot is a button (a generous hit area round a small mark) */
+        .bl-proud-dots button {
+          appearance:none; border:0; padding:8px 2px; margin:0; background:none; cursor:pointer;
+          display:grid; place-items:center;
+        }
+        .bl-proud-dots button::before {
+          content:""; display:block; width:7px; height:7px; border-radius:999px; background:rgba(18,18,16,0.2);
+          box-shadow:inset 0 1px 1px rgba(0,0,0,0.25);
+          transition:width 240ms ease, background 240ms ease;
+        }
+        .bl-proud-dots button:hover::before { background:rgba(18,18,16,0.38); }
+        .bl-proud-dots button[data-on="true"]::before {
+          width:22px; background:#F2D766;
+          box-shadow:inset 0 1px 1.5px rgba(80,55,0,0.55), 0 0 8px rgba(242,215,102,0.8);
+        }
+        .bl-proud-dots button:focus-visible { outline:2px solid #121210; outline-offset:1px; border-radius:6px; }
+        /* the film: the whole window, behind everything, always there; it
+           shows blurred through the glass and plainly below it */
+        .bl-story-widgets { position:absolute; inset:0; z-index:0; overflow:hidden; }
+        /* the bento keeps clear of the floating top bar, and comes up out
+           of the film only once the glass has gone: rising and fading in
+           over the last scroll, taking clicks only when it is there */
+        .bl-story .bl-pads {
+          top:calc(var(--top) + (100% - var(--top)) / 2);
+          height:min(calc(100% - var(--top) - 2 * clamp(16px, 3vh, 36px)), 820px);
+          opacity:clamp(0, calc((var(--w) - 0.35) * 1.6), 1);
+          translate:0 calc((1 - var(--w)) * 48px);
+          pointer-events:none;
+        }
+        .bl-story[data-widgets="true"] .bl-pads { pointer-events:auto; }
+        /* the widget screen, in two parts, rising and fading in over the
+           last scroll once the glass has gone, taking clicks only then */
+        .bl-wpage {
+          --rimw:12px;
+          --lit:radial-gradient(circle at 50% 42%, #fffbe2 0%, #f8e27e 30%, #F2D766 55%, #c99f2c 100%);
+          --lit-pit:
+            inset 0 1.5px 2px rgba(80,55,0,0.6), inset 0 -1px 1px rgba(255,250,220,0.85),
+            0 0 0 1.5px #d4d4d1, 0 0 0 2px rgba(0,0,0,0.22), 0 1px 0 2px rgba(255,255,255,0.95),
+            0 0 10px 2px rgba(242,215,102,0.7);
+          --silver-bead:radial-gradient(circle at 34% 28%, #ffffff 0%, #e6e6e3 28%, #b4b4b0 62%, #8a8a86 100%);
+          position:absolute; inset:0; z-index:1;
+          opacity:clamp(0, calc((var(--w, 1) - 0.35) * 1.6), 1);
+          translate:0 calc((1 - var(--w, 1)) * 48px);
+          pointer-events:none;
+        }
+        .bl-story[data-widgets="true"] .bl-wpage { pointer-events:auto; }
+        /* the left part: a sheet of dark translucent glass, the film dim
+           and soft behind it, set like a catalogue page: a bento of small
+           cells in three columns, no icons, no ornament. Each cell is a
+           block of key / value lines (the keys a step quieter) and a short
+           paragraph under it. The cells sit low on the sheet with open space
+           above, as on the reference, and it all fits in one view */
+        .bl-wpanel {
+          --wrim:356px; /* the right column: 344px and its 12px margin */
+          position:absolute; left:var(--pad-x, 32px); top:calc(var(--top, 82px) + 8px); bottom:clamp(16px, 3vh, 28px);
+          right:calc(var(--wrim) + 18px);
+          box-sizing:border-box; overflow:hidden;
+          display:grid; grid-template-columns:repeat(3, minmax(0,1fr));
+          align-content:end; column-gap:clamp(24px, 3vw, 52px); row-gap:clamp(18px, 3.4vh, 34px);
+          padding:clamp(22px, 4vh, 40px) clamp(24px, 2.8vw, 44px);
+          border-radius:28px;
+          background:linear-gradient(180deg, rgba(20,20,19,0.58), rgba(12,12,11,0.68));
+          -webkit-backdrop-filter:blur(30px) saturate(1.1);
+          backdrop-filter:blur(30px) saturate(1.1);
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), inset 0 0 0 1px rgba(255,255,255,0.06), 0 24px 50px -24px rgba(0,0,0,0.6);
+          color:#f2f1ed;
+        }
+        .bl-wcell { display:flex; flex-direction:column; gap:10px; min-width:0; }
+        .bl-wcell-wide { grid-column:span 2; }
+        /* the groups: career down the left, 30% of the sheet; on the right,
+           the specialties grid at the top and how I work at the bottom.
+           Every line sits on the layout: one vertical rule centred in the
+           gutter between the sides, a hairline over each career row and
+           each skill (and under the last career row), and one across the
+           right side between the specialties and how I work */
+        .bl-wpanel {
+          --wg:clamp(28px, 3.4vw, 60px);
+          grid-template-columns:30% minmax(0,1fr); grid-template-rows:auto minmax(0,1fr);
+          align-content:stretch; column-gap:var(--wg); row-gap:0;
+          padding-top:clamp(22px, 3.4vh, 34px); padding-bottom:clamp(22px, 3.4vh, 34px);
+        }
+        .bl-wgroup { display:flex; flex-direction:column; min-width:0; min-height:0; }
+        .bl-wsec-head { margin-bottom:clamp(14px, 2.4vh, 22px); }
+        .bl-wgroup-career { position:relative; grid-column:1; grid-row:1 / span 2; }
+        .bl-wgroup-career::after {
+          content:""; position:absolute; top:0; bottom:0; right:calc(var(--wg) / -2); width:1px;
+          background:rgba(255,255,255,0.1); pointer-events:none;
+        }
+        .bl-wgroup-skills { grid-column:2; grid-row:1; padding-bottom:clamp(18px, 3vh, 30px); }
+        .bl-wgroup-how {
+          grid-column:2; grid-row:2; justify-content:flex-end;
+          padding-top:clamp(18px, 3vh, 30px); border-top:1px solid rgba(255,255,255,0.1);
+        }
+        /* career: one role to a row, the title over the company and dates */
+        .bl-wcells { display:flex; flex-direction:column; border-bottom:1px solid rgba(255,255,255,0.1); }
+        .bl-wcell { gap:4px; padding:clamp(9px, 1.7vh, 14px) 0; border-top:1px solid rgba(255,255,255,0.1); }
+        .bl-wrole { margin:0; font-family:${t.sans}; font-size:13.5px; font-weight:500; letter-spacing:-0.01em; line-height:1.25; color:#fff; }
+        .bl-wmeta.bl-wmeta-line { flex-direction:row; flex-wrap:wrap; gap:0 14px; }
+        /* the specialties: a grid, three across, each a skill over its tools */
+        .bl-wskillgrid {
+          margin:0; display:grid; grid-template-columns:repeat(3, minmax(0,1fr));
+          column-gap:clamp(18px, 2.2vw, 36px); row-gap:0;
+        }
+        .bl-wskillgrid > div { min-width:0; padding:10px 0 12px; border-top:1px solid rgba(255,255,255,0.1); }
+        .bl-wskillgrid dt { font-family:${t.sans}; font-size:12.5px; font-weight:500; color:#fff; }
+        .bl-wskillgrid dd { margin:3px 0 0; font-family:${t.sans}; font-size:11.5px; line-height:1.4; color:rgba(255,255,255,0.55); }
+        .bl-wpara-how { font-size:12.5px; line-height:1.55; max-width:56ch; }
+        .bl-wsec-head small {
+          display:block; margin-bottom:4px;
+          font-family:${t.sans}; font-size:10px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:rgba(255,255,255,0.45);
+        }
+        .bl-wsec-head h3 {
+          margin:0; font-family:${t.sans}; font-size:17px; font-weight:500;
+          letter-spacing:-0.02em; line-height:1.15; color:#fff;
+        }
+        .bl-wmeta { margin:0; display:flex; flex-direction:column; gap:1px; }
+        .bl-wmeta > div { display:flex; gap:6px; min-width:0; }
+        .bl-wmeta dt, .bl-wmeta dd {
+          margin:0; font-family:${t.sans}; font-size:11.5px; line-height:1.35; letter-spacing:0;
+        }
+        .bl-wmeta dt { flex:none; color:rgba(255,255,255,0.5); }
+        .bl-wmeta dd { color:#f4f3ef; min-width:0; }
+        /* the specialties: the key / value lines in two columns */
+        .bl-wmeta-cols { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); column-gap:clamp(24px, 3vw, 52px); row-gap:1px; }
+        .bl-wpara {
+          margin:0; font-family:${t.sans}; font-size:11.5px; line-height:1.45; letter-spacing:0;
+          color:rgba(255,255,255,0.68); text-wrap:pretty; max-width:44ch;
+        }
+        /* the right part, placed as on My work: under the contact capsule at
+           the top right, a capsule of pale frosted glass in its own rim of
+           liquid glass, holding the range map and the numbers; its round
+           ends keep clear space at the top and foot for their curve */
+        .bl-lq.bl-wrim {
+          --lqp:8px;
+          position:absolute; top:calc(14px + 65px); right:12px; bottom:12px; width:344px;
+          display:flex;
+        }
+        .bl-wpill {
+          flex:1; min-width:0; min-height:0; box-sizing:border-box;
+          display:flex; flex-direction:column; gap:12px;
+          padding:58px 26px 92px;
+          border-radius:999px;
+          background:
+            url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px,
+            linear-gradient(180deg, rgba(250,249,246,0.8) 0%, rgba(244,243,239,0.7) 100%);
+          -webkit-backdrop-filter:blur(26px) saturate(1.25); backdrop-filter:blur(26px) saturate(1.25);
+          box-shadow:0 0 0 1px rgba(255,255,255,0.55), 0 4px 14px -4px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.95);
+        }
+        .bl-wpill .bl-pad-head { justify-content:center; gap:10px; padding:0; }
+        .bl-wpill .bl-pad-label { color:#141413; text-shadow:0 1px 0 rgba(255,255,255,0.8); }
+        .bl-wpill-range { flex:1; min-height:0; display:flex; }
+        .bl-site .bl-wpill .bl-wpill-range .bl-bento-range .bl-profile-note { height:calc(4 * 1.4em); }
+        .bl-wpill .bl-talk-stats { flex:none; }
         .bl-spread-photo {
-          position:absolute; top:0; right:0; bottom:0; width:var(--bl-photo-w); z-index:3;
-          margin:0; overflow:hidden; background:#0b0b0b;
+          position:relative; z-index:0; margin:0; height:100%;
+          overflow:hidden; background:#0b0b0b;
         }
         .bl-spread-photo > img, .bl-spread-photo > video {
           position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 28%;
           display:block;
         }
-        .bl-spread-photo > video { opacity:0; transition:opacity 600ms ease; }
-        .bl-spread-photo > video[data-ready="true"] { opacity:1; }
-        /* the widget floats over the film, dead centre
-           both ways */
-        .bl-spread-widget {
-          position:absolute; left:50%; top:50%; transform:translate(-50%, -50%);
-          width:min(88%, 580px); height:clamp(250px, 42vh, 380px); display:flex;
-          filter:drop-shadow(0 24px 40px rgba(0,0,0,0.35));
+        .bl-spread-photo > video, .bl-spread-photo > img { opacity:0; transition:opacity 600ms ease; }
+        .bl-spread-photo > video[data-ready="true"], .bl-spread-photo > img[data-ready="true"] { opacity:1; }
+        /* the four widgets as a bento grid across the film, up to 1480px
+           wide: on the left, career along the top (six roles in two rows)
+           over skills (seven cards, three across) beside the range map; on
+           the right, the talk the full height. On tall screens the grid
+           stops growing and sits centred */
+        .bl-pads {
+          position:absolute; z-index:1;
+          /* a yellow light set into the surface: a lit core, shaded at the
+             top where the pit's rim falls over it, inside a fine silver
+             bezel with a bright lip below and a soft glow round it */
+          --lit:radial-gradient(circle at 50% 42%, #fffbe2 0%, #f8e27e 30%, #F2D766 55%, #c99f2c 100%);
+          --lit-pit:
+            inset 0 1.5px 2px rgba(80,55,0,0.6),
+            inset 0 -1px 1px rgba(255,250,220,0.85),
+            0 0 0 1.5px #d4d4d1,
+            0 0 0 2px rgba(0,0,0,0.22),
+            0 1px 0 2px rgba(255,255,255,0.95),
+            0 0 10px 2px rgba(242,215,102,0.7);
+          /* small silver: a polished bead, light from the top left */
+          --silver-bead:radial-gradient(circle at 34% 28%, #ffffff 0%, #e6e6e3 28%, #b4b4b0 62%, #8a8a86 100%);
+          left:50%; top:50%; transform:translate(-50%, -50%);
+          width:min(calc(100% - 2 * var(--pad-x)), 1480px); height:min(calc(100% - 2 * clamp(20px, 4vh, 48px)), 820px);
+          display:grid; gap:clamp(10px, 1.4vh, 14px);
+          grid-template-columns:minmax(0,1.12fr) minmax(0,0.95fr) minmax(0,1fr);
+          grid-template-rows:auto minmax(0,1fr);
+          grid-template-areas:"career career talk" "skills range talk";
         }
-        .bl-spread-widget > .bl-bento-tile { flex:1; min-width:0; }
+        /* each pad is a sheet of clear glass over the film: no tint, only
+           a light blur, so the film still shows through. The glass itself
+           reads: its cut edge catching the light all round, a thicker
+           bright lip along the top, and two faint glare streaks across it */
+        .bl-pad {
+          position:relative; isolation:isolate; overflow:hidden; min-height:0;
+          display:flex; flex-direction:column; gap:5px;
+          padding:6px 7px 7px; border-radius:40px;
+          background:transparent;
+          -webkit-backdrop-filter:blur(6px);
+          backdrop-filter:blur(6px);
+          box-shadow:
+            inset 0 1.5px 0 rgba(255,255,255,0.85),
+            inset 0 0 0 1px rgba(255,255,255,0.38),
+            inset 0 -1px 0 rgba(255,255,255,0.22),
+            inset 12px 0 18px -16px rgba(255,255,255,0.6),
+            inset -12px 0 18px -16px rgba(255,255,255,0.35),
+            0 24px 44px -26px rgba(0,0,0,0.5);
+        }
+        .bl-pad[data-pad="career"] { grid-area:career; }
+        .bl-pad[data-pad="range"] { grid-area:range; }
+        .bl-pad[data-pad="skills"] { grid-area:skills; }
+        .bl-pad[data-pad="talk"] { grid-area:talk; }
+        /* the talk: the film on top, the live transcript under it, then a
+           two-by-two of numbers from client work */
+        .bl-talk { flex:1; min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto auto; gap:10px; padding:4px 0 6px; }
+        .bl-talk-film {
+          position:relative; min-height:120px; overflow:hidden; border-radius:20px;
+          background:
+            radial-gradient(120% 90% at 30% 20%, #2a2a28 0%, #121211 70%),
+            #121211;
+          box-shadow:inset 0 0 0 1px rgba(255,255,255,0.06), 0 1px 2px rgba(0,0,0,0.25);
+        }
+        .bl-talk-film video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+        .bl-talk-empty {
+          position:absolute; inset:0; display:grid; place-items:center;
+          font-family:"Doto", ${t.sans}; font-size:14px; font-weight:800; letter-spacing:0.01em;
+          word-spacing:-0.18em; text-transform:uppercase; color:rgba(255,255,255,0.5);
+        }
+        /* a small recording light, set into a silver bezel, top left */
+        .bl-talk-rec {
+          position:absolute; top:10px; left:10px; display:flex; align-items:center; gap:6px;
+          padding:4px 9px 4px 7px; border-radius:999px;
+          font-family:${t.sans}; font-size:9px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase;
+          color:rgba(30,30,28,0.8); background:${BL_LIQUID_SILVER};
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), 0 1px 3px rgba(0,0,0,0.4);
+        }
+        .bl-talk-rec::before {
+          content:""; width:6px; height:6px; border-radius:50%; background:var(--lit); box-shadow:var(--lit-pit);
+          animation:bl-rec 1.6s ease-in-out infinite;
+        }
+        @keyframes bl-rec { 50% { opacity:0.35; } }
+        @media (prefers-reduced-motion: reduce) { .bl-talk-rec::before { animation:none; } }
+        /* the transcript: the line before, faded, over the line being said,
+           its words arriving one by one, the newest lit */
+        .bl-talk-cc { min-height:0; display:flex; flex-direction:column; gap:3px; padding:0 4px; }
+        .bl-talk-cc p { margin:0; font-family:${t.sans}; line-height:1.35; }
+        .bl-talk-prev {
+          font-size:11px; color:rgba(18,18,16,0.38);
+          white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-height:1.35em;
+        }
+        .bl-talk-now { font-size:13.5px; font-weight:500; color:#141413; min-height:2.7em; }
+        .bl-talk-now span { opacity:0.14; transition:opacity 220ms ease; }
+        .bl-talk-now span[data-on="true"] { opacity:1; }
+        .bl-talk-now span[data-last="true"] {
+          background:linear-gradient(180deg, transparent 58%, rgba(242,215,102,0.7) 58%, rgba(242,215,102,0.7) 92%, transparent 92%);
+        }
+        /* the numbers: four raised white tiles, each a figure, what it
+           measured, and whose work it was */
+        .bl-talk-stats { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:7px; }
+        .bl-talk-stats li {
+          display:flex; flex-direction:column; gap:2px; min-width:0; padding:8px 10px 9px; border-radius:14px;
+          background:linear-gradient(180deg, #fcfcfb, #f3f3f2);
+          box-shadow:inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,0.07), 0 4px 10px -6px rgba(0,0,0,0.18);
+        }
+        .bl-talk-stats strong {
+          font-family:"Doto", ${t.sans}; font-size:22px; font-weight:800; line-height:1.05; letter-spacing:0.01em; color:#141413;
+        }
+        .bl-talk-stats span { font-family:${t.sans}; font-size:10.5px; line-height:1.3; color:rgba(18,18,16,0.66); }
+        .bl-talk-stats small {
+          display:flex; align-items:center; gap:5px; margin-top:2px;
+          font-family:${t.sans}; font-size:9px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:rgba(18,18,16,0.5);
+        }
+        .bl-talk-stats small::before { content:""; width:5px; height:5px; border-radius:50%; background:var(--silver-bead); box-shadow:0 0.5px 1px rgba(0,0,0,0.4); }
+        .bl-pad-glass {
+          position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit;
+          background:
+            linear-gradient(118deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 24%,
+              rgba(255,255,255,0) 66%, rgba(255,255,255,0.1) 73%, rgba(255,255,255,0) 82%);
+        }
+        /* the head: the name in big dot-matrix figures, and on the right a
+           pill of liquid silver with its slow sheen, the word stamped in */
+        /* the head sits clear of the pane's round corners: the pill is kept
+           in from the top right so it never crowds the curve */
+        .bl-pad-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex:none; padding:9px 16px 2px 20px; }
+        .bl-pad-label {
+          margin:0; line-height:1; white-space:nowrap;
+          font-family:"Doto", ${t.sans}; font-size:21px; font-weight:800; letter-spacing:0.01em;
+          word-spacing:-0.2em; text-transform:uppercase; color:#f6f6f4;
+          text-shadow:0 1px 6px rgba(0,0,0,0.55);
+        }
+        .bl-pad-chips { display:flex; gap:4px; flex:none; }
+        .bl-pad-chip {
+          position:relative; overflow:hidden; isolation:isolate;
+          display:grid; place-items:center; height:19px; min-width:19px; padding:0 8px; box-sizing:border-box;
+          border-radius:999px; font-family:${t.sans}; font-size:9px; font-weight:600; letter-spacing:0.06em;
+          text-transform:uppercase; color:rgba(30,30,28,0.78); text-shadow:0 1px 0 rgba(255,255,255,0.7);
+          background:${BL_LIQUID_SILVER};
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -3px 6px rgba(40,40,40,0.22), 0 1px 3px rgba(0,0,0,0.35);
+        }
+        .bl-pad-chip::before {
+          content:""; position:absolute; inset:-60%; z-index:-1; pointer-events:none;
+          background:${BL_SILVER_SHEEN}; filter:blur(4px);
+          animation:bl-sk-drift 12s ease-in-out infinite alternate;
+        }
+        @media (prefers-reduced-motion: reduce) { .bl-pad-chip::before { animation:none; } }
+        /* the body: a soft recessed panel of pale grey, like the track bar,
+           framed by a fine bezel of brushed silver */
+        .bl-pad-widget {
+          position:relative; flex:1; min-height:0; min-width:0; overflow:hidden;
+          display:flex; flex-direction:column; border-radius:32px; padding:8px 14px;
+          border:1.5px solid transparent;
+          background:
+            linear-gradient(180deg, rgba(228,228,227,0.94), rgba(240,240,239,0.94)) padding-box,
+            linear-gradient(160deg, #ffffff 0%, #c9c9c6 22%, #f2f2f0 46%, #9e9e9a 72%, #e4e4e1 100%) border-box;
+          box-shadow:
+            inset 0 1px 3px rgba(0,0,0,0.09),
+            inset 0 -1px 0 rgba(255,255,255,0.9),
+            0 1px 2px rgba(0,0,0,0.25);
+        }
+        /* career, in dark ink on the pale panel: each role a small silver
+           bead on the wire, the current one a yellow light set into it */
+        .bl-pads .bl-ctl { --gap-x:14px; --gap-y:8px; --node-y:25px; padding:2px 18px 2px 4px; flex:1; align-content:center; }
+        .bl-pads .bl-ctl li { gap:7px; }
+        .bl-pads .bl-ctl li::before { background:linear-gradient(90deg, rgba(18,18,16,0.28), rgba(18,18,16,0.14)); }
+        .bl-pads .bl-ctl li[data-turn="true"]::after { border-color:rgba(18,18,16,0.2); }
+        .bl-pads .bl-ctl-period { font-size:11.5px; color:rgba(18,18,16,0.42); }
+        .bl-pads .bl-ctl-node {
+          background:var(--silver-bead);
+          box-shadow:0 1px 1.5px rgba(0,0,0,0.35), inset 0 -1px 1px rgba(0,0,0,0.15);
+        }
+        .bl-pads .bl-ctl li[data-now="true"] .bl-ctl-node { background:var(--lit); box-shadow:var(--lit-pit); }
+        .bl-pads .bl-ctl li[data-now="true"] .bl-ctl-period { color:#141413; text-shadow:none; }
+        .bl-pads .bl-ctl-main { gap:3px; }
+        .bl-pads .bl-ctl-role { font-size:13px; color:#141413; }
+        .bl-pads .bl-ctl-org { font-size:11px; color:rgba(18,18,16,0.55); }
+        /* range: the chart filling the tile, its note beneath in a box of
+           fixed height, so a longer note never shrinks the chart (which
+           would slide the point out from under the pointer, and flicker) */
+        :is(.bl-pads, .bl-wpill) .bl-bento-range { flex:1; min-height:0; flex-direction:column; gap:6px; padding:0; align-items:center; justify-content:center; height:100%; }
+        :is(.bl-pads, .bl-wpill) .bl-bento-range .bl-radar { flex:1 1 0; min-height:0; height:auto; width:100%; max-width:100%; max-height:none; margin:0; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-bento-range .bl-profile-note {
+          flex:none; height:calc(6 * 1.4em); min-height:0; overflow:hidden; margin:0; max-width:none;
+          display:flex; flex-direction:column; justify-content:flex-start;
+          text-align:center; font-size:11.5px; line-height:1.4; color:rgba(18,18,16,0.6);
+        }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-profile-note[data-axis="true"] { color:rgba(18,18,16,0.75); }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-profile-note-axis { display:block; color:#141413; font-weight:600; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-ring { stroke:rgba(18,18,16,0.16); opacity:1; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-spoke { stroke:rgba(18,18,16,0.35); }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-shape { fill:rgba(242,215,102,0.5); filter:none; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-shape-line { stroke:#1b1b1a; stroke-width:1.5; filter:none; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-core { fill:#F2D766; stroke:rgba(80,55,0,0.6); stroke-width:1; }
+        /* the six points: silver beads, dark once picked */
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-glyph > * { fill:url(#bl-metal); stroke:rgba(18,18,16,0.45); stroke-width:1; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-node[data-hot="true"] .bl-radar-glyph > *,
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-node[data-on="true"] .bl-radar-glyph > * { fill:#141413; stroke:#141413; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-idx { fill:#141413; font-size:9px; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-node[data-hot="true"] .bl-radar-idx,
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-node[data-on="true"] .bl-radar-idx { fill:#F2D766; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-label { fill:rgba(18,18,16,0.7); font-size:12px; }
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-node[data-hot="true"] .bl-radar-label,
+        .bl-site :is(.bl-pads, .bl-wpill) .bl-radar-node[data-on="true"] .bl-radar-label { fill:#141413; }
+        /* skills: small raised white cards, three across (the seventh takes
+           the whole bottom row), the name in dot-matrix ink beside a yellow
+           light, and each tool a silver bead with its mark and its name */
+        .bl-pads .bl-skc { flex:1; gap:7px; align-content:space-evenly; grid-template-columns:repeat(3, minmax(0,1fr)); }
+        .bl-pads .bl-skc-card:last-child:nth-child(3n + 1) { grid-column:1 / -1; }
+        .bl-pads .bl-skc-card {
+          padding:7px 9px 8px; gap:6px;
+          background:linear-gradient(180deg, #fcfcfb, #f3f3f2);
+          box-shadow:inset 0 1px 0 #fff, 0 1px 2px rgba(0,0,0,0.07), 0 4px 10px -6px rgba(0,0,0,0.18);
+        }
+        .bl-pads .bl-skc-h { min-height:0; align-items:center; color:#141413; text-shadow:none; }
+        .bl-pads .bl-skc-h::before { width:6px; height:6px; margin:0 2px 0 1px; background:var(--lit); box-shadow:var(--lit-pit); }
+        .bl-pads .bl-skc-tools { flex-direction:row; flex-wrap:wrap; gap:4px 9px; }
+        .bl-pads .bl-skc-tools li { gap:4px; }
+        .bl-pads .bl-skc-mark {
+          width:17px; height:17px; color:#121210;
+          background:var(--silver-bead);
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 1px rgba(0,0,0,0.2), 0 1px 1.5px rgba(0,0,0,0.3);
+        }
+        .bl-pads .bl-skc-mark svg { width:10px; height:10px; }
+        /* the marks are drawn in white for dark grounds; on the silver bead
+           they are inked black */
+        .bl-pads .bl-skc-mark svg { color:#121210; }
+        .bl-pads .bl-skc-mark svg [fill="#ffffff"] { fill:#121210; }
+        .bl-pads .bl-skc-mark svg[stroke="#ffffff"], .bl-pads .bl-skc-mark svg [stroke="#ffffff"] { stroke:#121210; }
+        .bl-pads .bl-skc-mark svg[fill="#ffffff"] { fill:#121210; }
+        /* Vite's bolt sits over its black triangle: a silver outline keeps it legible */
+        .bl-pads .bl-skc-mark svg [stroke="rgba(60,30,15,0.9)"] { stroke:#d8d8d5; }
+        .bl-pads .bl-skc-name { font-size:10.5px; overflow-wrap:normal; white-space:nowrap; color:rgba(18,18,16,0.66); }
         /* About me at editorial scale (desktop, where it now has the full
            width with no side pill): wide margins that grow with the screen,
            a generous gutter, the bio set large like a magazine opener, and
@@ -5068,6 +6068,85 @@ function Dashboard() {
           .bl-ctl-role { font-size:16px; }
         }
 
+        /* a rim of liquid glass round a capsule (the contact, the pills):
+           clear and lens-like, whatever is behind showing through barely
+           softened and a touch brighter, a bright cut edge all round and a
+           slow streak of glare sliding across it like light on liquid. Where
+           the page has no film behind it, the rim plays the film itself */
+        .bl-lq {
+          position:relative; box-sizing:border-box; overflow:hidden; isolation:isolate;
+          border-radius:999px; padding:var(--lqp, 8px);
+          box-shadow:0 18px 40px -22px rgba(18,18,16,0.5);
+        }
+        .bl-lq-film {
+          position:absolute; inset:0; z-index:0; width:100%; height:100%;
+          object-fit:cover; display:block; pointer-events:none;
+        }
+        .bl-lq::before {
+          content:""; position:absolute; inset:0; z-index:1; border-radius:inherit; pointer-events:none;
+          background:
+            linear-gradient(105deg, rgba(255,255,255,0) 35%, rgba(255,255,255,0.32) 47%, rgba(255,255,255,0.06) 52%, rgba(255,255,255,0) 60%) 0 0 / 260% 100% no-repeat,
+            linear-gradient(160deg, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0.05) 30%, rgba(255,255,255,0.02) 60%, rgba(255,255,255,0.16) 100%);
+          -webkit-backdrop-filter:blur(1.5px) saturate(1.6) brightness(1.12);
+          backdrop-filter:blur(1.5px) saturate(1.6) brightness(1.12);
+          box-shadow:
+            inset 0 1.5px 1px rgba(255,255,255,0.85), inset 1.5px 0 1px rgba(255,255,255,0.35),
+            inset -1.5px 0 1px rgba(255,255,255,0.6), inset 0 -1.5px 1px rgba(255,255,255,0.45),
+            inset 0 0 18px rgba(255,255,255,0.18);
+          animation:bl-rim-glare 9s ease-in-out infinite alternate;
+        }
+        .bl-lq > :not(.bl-lq-film) { position:relative; z-index:2; }
+        @keyframes bl-rim-glare { from { background-position:100% 0, 0 0; } to { background-position:0% 0, 0 0; } }
+        @media (prefers-reduced-motion: reduce) { .bl-lq::before { animation:none; } }
+        /* the contact: 65px tall, in line with the two menus at the top
+           left; an 8px rim (as thick as the pill's) round a translucent body holding the email
+           and three round icons */
+        .bl-navc { --lqp:8px; flex:none; width:344px; height:65px; }
+        .bl-lq.bl-navc-float { position:absolute; top:14px; right:12px; z-index:40; }
+        .bl-navc-body {
+          height:100%; box-sizing:border-box;
+          display:flex; align-items:center; justify-content:space-between; gap:8px;
+          padding:0 9px 0 16px; border-radius:999px;
+          background:linear-gradient(180deg, rgba(255,255,255,0.62), rgba(246,245,242,0.48));
+          -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3);
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 1px rgba(255,255,255,0.5), 0 2px 6px -2px rgba(0,0,0,0.25);
+        }
+        .bl-navc-mail {
+          min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+          font-family:${t.sans}; font-size:12.5px; font-weight:500; letter-spacing:-0.01em; color:#141413; text-decoration:none;
+          border-bottom:1px solid rgba(18,18,16,0.28);
+        }
+        .bl-navc-mail:hover { border-bottom-color:#141413; }
+        .bl-navc-icons { display:flex; gap:4px; flex:none; }
+        .bl-navc-ico {
+          display:grid; place-items:center; width:36px; height:36px; border-radius:50%;
+          background:#14130f; color:#f4f2ee; text-decoration:none;
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 5px -2px rgba(0,0,0,0.5);
+          transition:transform 160ms ease;
+        }
+        .bl-navc-ico:hover { transform:translateY(-1px); }
+        .bl-navc-ico:focus-visible, .bl-navc-mail:focus-visible { outline:2px solid #141413; outline-offset:3px; }
+        .bl-navc-ico svg { width:15px; height:15px; }
+        /* the floating contact is a desktop thing; phones and tablets get it at the end of the page */
+        @media (max-width: 1080px) { .bl-navc-float { display:none; } }
+        @media (min-width: 1081px) { .bl-navc-end { display:none; } }
+        /* My work's right column: the contact, then the pill right under it (their rims meet), each
+           in its own rim; the column stands where the pill always did, the
+           contact level with the menus at the top left */
+        .bl-sidecol {
+          display:none; flex-direction:column; gap:0; flex-shrink:0; width:344px; min-height:0;
+          margin-top:2px;
+        }
+        @media (min-width: 1081px) { .bl-sidecol { display:flex; } }
+        .bl-sidepill-rim { --lqp:8px; flex:1; min-height:0; display:flex; background:#0b0b0b; }
+        /* the pill, set into its rim: its own capsule, with a fine bright
+           seam and a soft shadow where it meets the glass */
+        .bl-sidepill-wrap {
+          display:flex; flex:1; min-width:0; min-height:0;
+          border-radius:999px; overflow:hidden; isolation:isolate;
+          box-shadow:0 0 0 1px rgba(255,255,255,0.55), 0 4px 14px -4px rgba(0,0,0,0.45);
+        }
+        .bl-sidepill-wrap > .bl-sidepill { position:relative; z-index:1; display:flex; width:100%; flex:1; min-height:0; margin:0; box-shadow:none; }
         /* desktop: the persistent pill beside the pages */
         .bl-sidepill {
           display:none; flex-direction:column; align-items:center; gap:34px;
@@ -5229,20 +6308,22 @@ function Dashboard() {
              background under them; the side pill keeps its gap from the edge */
           .bl-site[data-theme="light"] .bl-stage { padding-bottom:0; }
           .bl-site[data-theme="light"] .bl-main { border-bottom-left-radius:0; border-bottom-right-radius:0; }
-          .bl-site[data-theme="light"] .bl-sidepill { margin-bottom:12px; }
+          .bl-site[data-theme="light"] .bl-sidecol { margin-bottom:12px; }
           /* the stage is its own stack, so the art can sit under every child
              while still above the stage's white */
           .bl-site[data-theme="light"] .bl-stage { isolation:isolate; }
           .bl-site[data-theme="light"] .bl-art {
             display:block; position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
           }
-          /* the side pill: white frosted glass; its writing
-             goes back to dark ink so it reads on the white */
+          /* the side pill: the same frosted glass as on About me, pale and
+             milky with a fine grain, the film moving softly blurred through
+             it; its writing stays in dark ink so it reads on the glass */
           .bl-site[data-theme="light"] .bl-sidepill {
-            background:linear-gradient(180deg, rgba(255,255,255,0.58), rgba(255,255,255,0.42));
-            backdrop-filter:blur(28px) saturate(1.4); -webkit-backdrop-filter:blur(28px) saturate(1.4);
+            background:
+              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px,
+              linear-gradient(180deg, rgba(250,249,246,0.8) 0%, rgba(244,243,239,0.7) 100%);
+            backdrop-filter:blur(26px) saturate(1.25); -webkit-backdrop-filter:blur(26px) saturate(1.25);
             box-shadow:
-              0 20px 50px -26px rgba(18,18,16,0.35),
               inset 0 1px 0 rgba(255,255,255,0.95),
               inset 0 0 0 1px rgba(255,255,255,0.6);
           }
@@ -8997,7 +10078,7 @@ function Dashboard() {
             </div>
           )}
 
-          {narrow && !open && !article && (
+          {narrow && !open && !article && view !== "about" && (
             <nav
               className="bl-flower"
               aria-label="Sections"
@@ -9063,27 +10144,8 @@ function Dashboard() {
             data-cards-condensed={open || profile ? "true" : "false"}
           >
             <div className="bl-topbar">
-              {/* desktop: the two top-left menus that replace the rail */}
+              {/* desktop: the two top-left menus that replace the rail, About me first */}
               <div className="bl-topnav">
-                <button
-                  type="button"
-                  className="bl-topnav-btn"
-                  data-on={view === "work" ? "true" : "false"}
-                  onClick={() => {
-                    setOpen(null);
-                    setArticle(null);
-                    setProfile(false);
-                    setView("work");
-                  }}
-                >
-                  <span className="bl-topnav-blob bl-topnav-photo" aria-hidden="true">
-                    <img src="/mywork-portrait.webp" alt="" />
-                  </span>
-                  <span className="bl-topnav-text">
-                    <span className="bl-topnav-label">My work</span>
-                    <span className="bl-topnav-sub">Tools, brands and games I've shipped, and the articles I write along the way.</span>
-                  </span>
-                </button>
                 <button
                   type="button"
                   className="bl-topnav-btn"
@@ -9101,6 +10163,25 @@ function Dashboard() {
                   <span className="bl-topnav-text">
                     <span className="bl-topnav-label">About me</span>
                     <span className="bl-topnav-sub">The bio, my range across disciplines, and the work I'm most proud of.</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="bl-topnav-btn"
+                  data-on={view === "work" ? "true" : "false"}
+                  onClick={() => {
+                    setOpen(null);
+                    setArticle(null);
+                    setProfile(false);
+                    setView("work");
+                  }}
+                >
+                  <span className="bl-topnav-blob bl-topnav-photo" aria-hidden="true">
+                    <img src="/mywork-portrait.webp" alt="" />
+                  </span>
+                  <span className="bl-topnav-text">
+                    <span className="bl-topnav-label">My work</span>
+                    <span className="bl-topnav-sub">Tools, brands and games I've shipped, and the articles I write along the way.</span>
                   </span>
                 </button>
               </div>
@@ -9163,7 +10244,7 @@ function Dashboard() {
                     <circle cx="15.2" cy="15.1" r="1" fill="rgba(255,255,255,0.7)" />
                   </svg>
                 </span>
-                <span className="bl-range-label">My range</span>
+                <span className="bl-range-label">{view === "work" ? "My testimonials" : "My range"}</span>
               </button>
             </div>
 
@@ -9221,7 +10302,7 @@ function Dashboard() {
                       </div>
                     ))}
                   </div>
-                  <div className="bl-workrow" ref={workRowRef}>
+                  <div className="bl-workrow" ref={workRowRef} data-cat={workCat}>
                     {workSelected.articles
                       ? workSelected.articles.map((w) => (
                           <button
@@ -9299,6 +10380,8 @@ function Dashboard() {
                       .
                     </div>
                   )}
+                  {/* the contact closes the page, as it closes About me */}
+                  <NavContact className="bl-navc-end" />
                 </>
               )}
 
@@ -9312,9 +10395,7 @@ function Dashboard() {
                   }}
                 />
               )}
-              {view === "about" && (narrow
-                ? <AboutView onReachEnd={() => {}} />
-                : <AboutBento />)}
+              {view === "about" && <AboutBento />}
             </div>
 
             {open && open.layout === "article" && (
@@ -9371,8 +10452,8 @@ function Dashboard() {
 
           {/* case studies, articles and About me take the full width: no pill beside them */}
           {!narrow && !(open || article) && view !== "about" && <SidePill />}
-          {!narrow && !(open || article) && view === "about" && <AboutPhoto />}
-          {narrow && <ProfilePanel open={profile} onClose={() => setProfile(false)} paused={!!open} />}
+          {!narrow && !(open || article) && view === "about" && <NavContact className="bl-navc-float" />}
+          {narrow && <TestimonialSheet open={profile} onClose={() => setProfile(false)} />}
           <HowIWork open={howOpen} onClose={() => setHowOpen(false)} />
       </div>
     </>
@@ -9519,6 +10600,122 @@ export default function PortfolioDashboard() {
           /* more specific than the stage's thin-scrollbar rule, which comes later */
           .bl-stage .bl-scroll { scrollbar-width:none; }
           .bl-stage .bl-scroll::-webkit-scrollbar { display:none; width:0; }
+          /* ---------------------------------------------------------------
+             phones and tablets (1080px and under): the desktop design,
+             re-laid for a narrow screen. Tablets are treated as a roomier
+             phone: one column, more breathing room
+             --------------------------------------------------------------- */
+          @media (max-width: 1080px) {
+            /* the top bar: the two menus as compact pills (icon + name) */
+            .bl-site .bl-stage .bl-topnav { display:flex; gap:8px; }
+            .bl-site .bl-stage .bl-topnav-btn { padding:5px 14px 5px 5px; gap:8px; }
+            .bl-site .bl-stage .bl-topnav-blob { width:34px; height:34px; }
+            .bl-site .bl-stage .bl-topnav-heart { width:22px; height:22px; }
+            .bl-site .bl-stage .bl-topnav-sub { display:none; }
+            .bl-site .bl-stage .bl-topnav-label { font-size:11.5px; }
+            .bl-site .bl-stage .bl-top-contact { display:none !important; }
+            .bl-site .bl-stage .bl-topbar { height:62px; padding:0 10px 0 12px; border-bottom:none; }
+            .bl-site .bl-stage:has(.bl-story) .bl-topbar { top:6px; padding-left:12px; padding-right:10px; }
+            /* the range button only on My work, where it opens the testimonials */
+            .bl-site .bl-main[data-view="about"] .bl-range-btn:not(.bl-top-contact) { display:none !important; }
+
+            /* About me: the same three-step story, sized for the screen */
+            .bl-site .bl-story { --card-w0:92vw; --pad-x:18px; }
+            .bl-site .bl-spread-bio { width:100%; }
+            .bl-site .bl-spread-bio p { font-size:clamp(17px, calc(2.4vw + 8px), 25px); line-height:1.4; }
+            .bl-site .bl-proud-frame {
+              grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center;
+              gap:calc(10px + 8px * var(--p)); padding:calc(10px + 14px * var(--p)) calc(12px + 12px * var(--p));
+            }
+            .bl-site .bl-proud-img { height:calc(var(--room) * (0.15 + 0.27 * var(--p))); }
+            .bl-site .bl-proud-img img { max-width:min(100%, calc(60vw + 20vw * var(--p))); }
+            .bl-site .bl-proud-cap { align-items:center; max-width:46ch; }
+            .bl-site .bl-proud-meta { justify-content:center; }
+            .bl-site .bl-proud-title { font-size:calc(15px + 9px * var(--p)); }
+            .bl-site .bl-proud-note { font-size:calc(11.5px + 2px * var(--p)); }
+
+            /* the widget screen scrolls on its own: the career / specialties
+               / how I work sheet, then the range pill, then the contact */
+            .bl-site .bl-wpage {
+              overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none;
+              box-sizing:border-box; padding:calc(var(--top, 70px) + 8px) 12px 18px;
+              display:flex; flex-direction:column; gap:12px;
+            }
+            .bl-site .bl-wpage::-webkit-scrollbar { display:none; }
+            .bl-site .bl-wpanel {
+              position:relative; left:auto; right:auto; top:auto; bottom:auto; flex:none;
+              display:flex; flex-direction:column; gap:26px; overflow:visible;
+              padding:24px 20px; border-radius:28px;
+            }
+            .bl-site .bl-wgroup-career::after { display:none; }
+            .bl-site .bl-wgroup-skills { padding-bottom:0; }
+            .bl-site .bl-wgroup-how { padding-top:22px; justify-content:flex-start; }
+            .bl-site .bl-wskillgrid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+            .bl-site .bl-lq.bl-wrim { position:relative; top:auto; right:auto; bottom:auto; width:100%; flex:none; border-radius:40px; }
+            .bl-site .bl-wpill { border-radius:32px; padding:24px 20px 22px; }
+            .bl-site .bl-wpill-range { flex:none; height:340px; }
+            .bl-site .bl-lq.bl-navc-end { width:100%; }
+
+            /* My work: the contact closes the page, clear of the flower menu */
+            .bl-site .bl-scroll > .bl-lq.bl-navc-end { width:min(100% - 32px, 440px); margin:24px auto 120px; }
+
+            /* the testimonials sheet */
+            .bl-site .bl-tsheet {
+              position:fixed; inset:0; z-index:60; display:flex; align-items:flex-end; justify-content:center;
+              background:rgba(10,10,10,0.32); opacity:0; pointer-events:none; transition:opacity 260ms ease;
+            }
+            .bl-site .bl-tsheet[data-open="true"] { opacity:1; pointer-events:auto; }
+            .bl-site .bl-lq.bl-tsheet-rim {
+              --lqp:8px; display:flex; width:min(100% - 16px, 460px); height:min(88dvh, 780px); margin-bottom:8px;
+              border-radius:44px; background:#0b0b0b;
+              transform:translateY(48px); transition:transform 360ms cubic-bezier(.22,.72,.24,1);
+            }
+            .bl-site .bl-tsheet[data-open="true"] .bl-tsheet-rim { transform:none; }
+            .bl-site .bl-tsheet .bl-sidepill-wrap { border-radius:36px; }
+            .bl-site .bl-tsheet .bl-sidepill {
+              display:flex; flex-direction:column; align-items:center; gap:28px; width:100%;
+              overflow-y:auto; overflow-x:hidden; box-sizing:border-box; padding:16px 14px 18px;
+              border-radius:36px; margin:0;
+              background:linear-gradient(180deg, rgba(250,249,246,0.82) 0%, rgba(244,243,239,0.74) 100%);
+              -webkit-backdrop-filter:blur(26px) saturate(1.25); backdrop-filter:blur(26px) saturate(1.25);
+            }
+            .bl-site .bl-tsheet .bl-sidepill .bl-profile-video { width:min(100%, 280px); margin:0 auto; }
+            .bl-site .bl-tsheet .bl-sidepill-tm { width:100%; padding:0 6px; box-sizing:border-box; }
+            .bl-site .bl-tsheet-close {
+              position:sticky; top:0; align-self:flex-end; z-index:3; display:grid; place-items:center;
+              width:38px; height:38px; flex:none; border-radius:50%; border:0; cursor:pointer;
+              background:#14130f; color:#f4f2ee; margin-bottom:-56px;
+            }
+          }
+          /* tablets: wider cards and three skills to a row */
+          @media (min-width: 761px) and (max-width: 1080px) {
+            .bl-site .bl-story { --card-w0:74vw; --pad-x:36px; }
+            .bl-site .bl-proud-frame { grid-template-columns:auto minmax(220px, calc(220px + 100px * var(--p))); justify-items:start; text-align:left; }
+            .bl-site .bl-proud-cap { align-items:flex-start; }
+            .bl-site .bl-proud-meta { justify-content:flex-start; }
+            .bl-site .bl-proud-img img { max-width:min(40vw, 520px); }
+            .bl-site .bl-wpage { padding-left:24px; padding-right:24px; }
+            .bl-site .bl-wpanel { padding:32px 32px; }
+            .bl-site .bl-wskillgrid { grid-template-columns:repeat(3, minmax(0,1fr)); }
+            .bl-site .bl-wpage > .bl-lq.bl-wrim, .bl-site .bl-wpage > .bl-lq.bl-navc-end { width:min(100%, 560px); align-self:center; }
+          }
+          /* phones: the big achievement card always fits above its buttons:
+             the caption takes the room it needs and the picture shrinks to
+             whatever is left (the note keeps to three lines) */
+          @media (max-width: 760px) {
+            .bl-site .bl-proud-stage { display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+            .bl-site .bl-proud-frame { display:flex; flex-direction:column; align-items:center; width:100%; max-height:100%; min-height:0; }
+            .bl-site .bl-proud-img { flex:0 1 calc(var(--room) * (0.15 + 0.27 * var(--p))); min-height:56px; height:auto; }
+            .bl-site .bl-proud-img img { height:100%; }
+            .bl-site .bl-proud-cap { flex:none; }
+            .bl-site .bl-proud-note { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+          }
+          /* phones: the range button keeps only its disc, so the two menus fit beside it */
+          @media (max-width: 600px) {
+            .bl-site .bl-main[data-view="work"] .bl-range-btn:not(.bl-top-contact) .bl-range-label {
+              position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0);
+            }
+          }
         `}</style>
         <Dashboard />
       </div>
