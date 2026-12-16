@@ -4558,7 +4558,7 @@ function WidgetPage() {
    film. A trial: set it to "" to bring the film back */
 const ABOUT_BACKDROP = "";
 // the film behind the page when there is no still
-const ABOUT_FILM = "/about-pond.mp4";
+const ABOUT_FILM = "/about-film.mp4";
 
 function AboutPhoto() {
   // the film waits on plain black (its own tone) and fades in once its
@@ -4781,6 +4781,60 @@ function BoardCard({ onOpen, bar = false }) {
    dashboard
 ---------------------------------------------------------------- */
 
+/* a soft click for every button and link: a short, quiet, slightly
+   metallic tick made in the browser (no sound file), a high blip falling
+   fast with a breath of noise under it. The audio wakes on the first press,
+   as browsers require, and taps closer than 35ms apart make one sound */
+let clickAudio = null;
+let lastClickAt = 0;
+function playClick() {
+  try {
+    if (!clickAudio) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      clickAudio = new AC();
+    }
+    const ctx = clickAudio;
+    if (ctx.state === "suspended") ctx.resume();
+    const now = performance.now();
+    if (now - lastClickAt < 35) return;
+    lastClickAt = now;
+    const t = ctx.currentTime;
+    const out = ctx.createGain();
+    out.gain.value = 0.55;
+    out.connect(ctx.destination);
+    // the tick
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(2300, t);
+    osc.frequency.exponentialRampToValueAtTime(820, t + 0.045);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.16, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    osc.connect(g).connect(out);
+    osc.start(t);
+    osc.stop(t + 0.08);
+    // the breath of noise
+    const len = Math.floor(ctx.sampleRate * 0.03);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 3200;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.05;
+    noise.connect(hp).connect(ng).connect(out);
+    noise.start(t);
+  } catch {
+    /* no sound is fine */
+  }
+}
+const CLICKABLE = 'button, a[href], [role="button"], [role="tab"], summary';
+
 function Dashboard() {
   const [view, setView] = useState("about");
   // narrow screens: the flower menu rests folded as one small button at the
@@ -4827,6 +4881,23 @@ function Dashboard() {
   const [menu, setMenu] = useState(false);
   const [leaving, setLeaving] = useState(null);
   const hubRef = useRef(null);
+
+  // a soft click on every press of a button or link (pointer or keyboard)
+  useEffect(() => {
+    const hit = (e) => {
+      const el = e.target.closest?.(CLICKABLE);
+      if (!el || el.disabled || el.getAttribute("aria-disabled") === "true") return false;
+      return !!el.closest(".bl-site");
+    };
+    const onDown = (e) => { if (e.button === 0 && hit(e)) playClick(); };
+    const onClick = (e) => { if (e.detail === 0 && hit(e)) playClick(); }; // keyboard Enter / Space
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, []);
 
   // each page starts at its top: the scroll box is shared between pages, so
   // without this, leaving About me from its last screen opens My work at
