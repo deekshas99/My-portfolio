@@ -4229,28 +4229,21 @@ function ProfileStack() {
   );
 }
 
-/* the About bio, two paragraphs set alike */
-const BIO_LINES = [
-  "I'm a polymath designer working across SaaS, branding and games. I understand complex systems like blockchain as intuitively as the psychology behind great products.",
-  "Complex problems drive me. Most development cost comes from misunderstanding, not building, so I connect business logic with human behaviour early and help teams build it right the first time.",
-];
-// every letter of the bio, line by line and word by word, each with its
+/* the About bio. The headline arrives word by word (only the first time
+   About me opens in a visit); "trust" is set in the dot font */
+const BIO_HEAD = ["I", "design", "the", "moment", "someone", "decides", "to", "*trust", "you."];
 // whether the bio's arrival has already played in this visit
 let bioPlayed = false;
-// running index across the whole bio (the order the letters arrive in)
-const BIO_SPLIT = (() => {
-  let c = 0;
-  return BIO_LINES.map((line) => line.split(" ").map((w) => [...w].map((ch) => [ch, c++])));
-})();
-
+// the round covers in front of "See my work"
+const BIO_COVERS = ["/mayfair-cover.webp", "/borderwallets-cover.webp", "/podcaster-cover.webp", "/raya-cover.webp"];
 /* desktop "About me": one pinned stage played through by scrolling. A
    sheet of frosted glass holds the bio and the achievements over the film,
    which runs behind the whole page; the last scroll lifts the glass away
    and brings up the career, range and skills widgets */
-function AboutBento() {
+function AboutBento({ onWork }) {
   const ref = useRef(null);
   const [idx, setIdx] = useState(0);
-  // the bio is cut in letter by letter only the first time About me opens
+  // the bio's headline arrives word by word only the first time About me opens
   // in a visit; coming back to it later, it is simply there
   const [bioStill] = useState(() => bioPlayed);
   useEffect(() => { bioPlayed = true; }, []);
@@ -4265,19 +4258,29 @@ function AboutBento() {
     const sc = el?.closest(".bl-scroll");
     if (!el || !sc) return undefined;
     let raf = 0;
+    let measured = false;
     const update = () => {
       raf = 0;
       const vh = sc.clientHeight;
       const q = Math.min(2, Math.max(0, sc.scrollTop / vh));
-      el.style.setProperty("--vh", `${vh}px`);
-      // the top bar floats over the page here: the stage starts below it
-      const bar = sc.closest(".bl-main")?.querySelector(".bl-topbar");
-      const top = bar ? bar.getBoundingClientRect().bottom - sc.getBoundingClientRect().top : 0;
-      el.style.setProperty("--top", `${Math.max(0, Math.round(top))}px`);
+      // sizes are read only on the first frame and on resize, never on every
+      // scroll frame (reading layout while scrolling makes it stutter)
+      if (!measured) {
+        measured = true;
+        el.style.setProperty("--vh", `${vh}px`);
+        // the top bar floats over the page here: the stage starts below it
+        const bar = sc.closest(".bl-main")?.querySelector(".bl-topbar");
+        const top = bar ? bar.getBoundingClientRect().bottom - sc.getBoundingClientRect().top : 0;
+        el.style.setProperty("--top", `${Math.max(0, Math.round(top))}px`);
+      }
       el.style.setProperty("--p", Math.min(1, q).toFixed(4));
       el.style.setProperty("--w", Math.max(0, q - 1).toFixed(4));
       el.dataset.big = q > 0.45 ? "true" : "false";
       el.dataset.widgets = q > 1.6 ? "true" : "false";
+      // what is on screen at all: layers that cannot be seen are taken out
+      // of painting (each is a large blur over a moving film)
+      el.dataset.glass = q < 1.99 ? "true" : "false";
+      el.dataset.wshow = q > 1.3 ? "true" : "false";
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
     // one turn of the wheel (or one trackpad swipe) moves exactly one
@@ -4319,7 +4322,7 @@ function AboutBento() {
       const n = credits.length;
       setIdx((i) => (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n);
     };
-    const ro = new ResizeObserver(onScroll);
+    const ro = new ResizeObserver(() => { measured = false; onScroll(); });
     ro.observe(sc);
     sc.addEventListener("scroll", onScroll, { passive: true });
     sc.addEventListener("wheel", onWheel, { passive: false });
@@ -4359,23 +4362,41 @@ function AboutBento() {
         <div className="bl-story-pin">
           <div className="bl-story-area">
             <div className="bl-story-bio">
-              <div className="bl-spread-bio" data-still={bioStill ? "true" : "false"}>
-                {BIO_SPLIT.map((line, li) => (
-                  <p key={li}>
-                    <span className="bl-sr">{BIO_LINES[li]}</span>
-                    <span aria-hidden="true">
-                      {line.map((word, wi) => (
-                        <React.Fragment key={wi}>
-                          <span className="bl-w">
-                            {word.map(([ch, c]) => (
-                              <span className="bl-c" key={c} style={{ "--c": c }}>{ch}</span>
-                            ))}
-                          </span>{" "}
-                        </React.Fragment>
-                      ))}
+              {/* the bio, one quiet column in the centre: availability, the
+                 headline, what I do, who I am, and the way to my work */}
+              <div className="bl-bio" data-still={bioStill ? "true" : "false"}>
+                {/* a small plate of liquid silver: a yellow light set into it,
+                   the availability, and the way to get in touch */}
+                <div className="bl-bio-avail bl-bio-in" style={{ "--d": 0 }}>
+                  <i aria-hidden="true" />
+                  <span>Open to full-time remote roles</span>
+                  <span className="bl-bio-avail-sep" aria-hidden="true" />
+                  <a href={`mailto:${CONTACT_EMAIL}`}>Hiring? Let's talk <span aria-hidden="true">→</span></a>
+                </div>
+                <h1 className="bl-bio-head">
+                  {BIO_HEAD.map((w, i) => (
+                    <React.Fragment key={i}>
+                      <span className={`bl-bio-w${w[0] === "*" ? " bl-bio-mark" : ""}`} style={{ "--i": i }}>
+                        {w[0] === "*" ? w.slice(1) : w}
+                      </span>{" "}
+                    </React.Fragment>
+                  ))}
+                </h1>
+                <p className="bl-bio-sub bl-bio-in" style={{ "--d": 5 }}>
+                  Sometimes it's a confusing screen. Sometimes it's a brand speaking to the wrong person.
+                  I find it, redesign it, and build the fix. I'm <strong>Deeksha</strong>, a brand and
+                  product designer who codes.
+                </p>
+                {/* the work: a quiet link, led by a stack of round project covers */}
+                <div className="bl-bio-ctas bl-bio-in" style={{ "--d": 7 }}>
+                  <button type="button" className="bl-bio-work" onClick={onWork}>
+                    <span className="bl-bio-faces" aria-hidden="true">
+                      {BIO_COVERS.map((src) => <img key={src} src={src} alt="" loading="lazy" decoding="async" />)}
                     </span>
-                  </p>
-                ))}
+                    <span className="bl-bio-work-label">See my work</span>
+                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -4465,10 +4486,13 @@ function AboutBento() {
   );
 }
 
-/* the "How I work" writing, shared by the About page's widget screen and
-   the How I work sheet. A PLACEHOLDER until the real text arrives */
+/* the "How I work" writing on the About page's widget screen: four steps,
+   one to a column */
 const HOW_I_WORK = [
-  "Your “How I work” text goes here. Send it over and it replaces these lines.",
+  { title: "Find where people give up.", body: "I start with the moment someone hesitates. One Border Wallets user told me, “This looks like a developer tool, it's not for me.” That became the brief." },
+  { title: "Take things away.", body: "My first version is usually too much. On Aurora, I cut my own three-step setup down to one screen." },
+  { title: "Give it a feeling.", body: "Clear isn't enough, people have to want it. For Mayfair's lakeside hotel, I drew the mark from the horizon line, so it belongs to the place." },
+  { title: "Build it myself.", body: "I code the front-end, with Claude Code in my workflow, so what goes live is what I designed." },
 ];
 
 /* the About page's last screen, in two parts over the film:
@@ -4520,7 +4544,15 @@ function WidgetPage() {
             <small>Process</small>
             <h3>How I work</h3>
           </header>
-          {HOW_I_WORK.map((p, i) => <p className="bl-wpara bl-wpara-how" key={i}>{p}</p>)}
+          <ol className="bl-whow">
+            {HOW_I_WORK.map((h, i) => (
+              <li key={h.title}>
+                <b className="bl-whow-n">{String(i + 1).padStart(2, "0")}</b>
+                <h4>{h.title}</h4>
+                <p>{h.body}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -5576,8 +5608,8 @@ function Dashboard() {
           border-radius:0 0 var(--r) var(--r);
           background:
             linear-gradient(180deg, rgba(250,249,246,0.8) 0%, rgba(244,243,239,0.7) 100%);
-          -webkit-backdrop-filter:blur(26px) saturate(1.25);
-          backdrop-filter:blur(26px) saturate(1.25);
+          -webkit-backdrop-filter:blur(18px) saturate(1.25);
+          backdrop-filter:blur(18px) saturate(1.25);
           box-shadow:
             inset 0 -1px 0 rgba(255,255,255,0.85),
             inset 0 -10px 22px -16px rgba(255,255,255,0.9),
@@ -5613,55 +5645,81 @@ function Dashboard() {
           opacity:clamp(0, calc(1 - var(--p) * 1.7), 1);
           will-change:transform, opacity;
         }
-        .bl-spread-bio {
-          width:min(100%, 900px); text-align:center;
-          display:flex; flex-direction:column; gap:clamp(12px, 2vh, 22px); padding:0;
+        /* the bio: one centred column on the glass: the silver plate, the
+           headline (engraved into the glass like the rest of the type), two
+           lines, and the link to my work */
+        .bl-bio {
+          width:min(100%, 860px); display:flex; flex-direction:column; align-items:center; text-align:center;
+          gap:clamp(10px, 2vh, 18px);
         }
-        /* the type is engraved into the glass, both paragraphs alike: a
-           regular weight, one solid ink, a bright lip just
-           below each stroke where light catches the cut's lower edge, and a
-           fine shade just above where its upper edge falls into shadow */
-        .bl-spread-bio p {
-          margin:0; font-family:${t.sans}; font-size:clamp(21px, calc(1.1vw + 8px), 30px); font-weight:400;
-          line-height:1.38; letter-spacing:-0.012em; text-wrap:pretty;
-          color:#3a3936;
-          text-shadow:
-            0 1px 0 rgba(255,255,255,0.9),
-            0 1.5px 1px rgba(255,255,255,0.35),
-            0 -1px 0 rgba(0,0,0,0.26);
+        .bl-bio-avail {
+          display:inline-flex; align-items:center; gap:9px; padding:6px 14px 6px 10px; border-radius:999px;
+          font-family:${t.sans}; font-size:11.5px; font-weight:500; letter-spacing:0.01em; color:#2a2a27;
+          background:${BL_LIQUID_SILVER};
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -4px 8px rgba(40,40,40,0.18), 0 0 0 0.5px rgba(0,0,0,0.28), 0 3px 8px -4px rgba(0,0,0,0.45);
+          text-shadow:0 1px 0 rgba(255,255,255,0.7);
         }
-        /* the arrival, in two movements:
-           1. the letters are cut in one after another, left to right and
-              line by line: each comes up out of the glass, tipping forward
-              from a slight tilt, coming into focus from a blur, its ink
-              deepening from pale to full;
-           2. once all are in, a glint of light runs along the engraving,
-              letter by letter, brightening each for a moment */
-        .bl-spread-bio { perspective:800px; }
-        .bl-w { display:inline-block; white-space:nowrap; }
-        .bl-c {
-          display:inline-block; transform-origin:50% 100%;
-          animation:
-            bl-cut-in 900ms cubic-bezier(.16,.84,.24,1) both,
-            bl-glint 1100ms ease-in-out both;
-          animation-delay:
-            calc(var(--c) * 7ms + 150ms),
-            calc(var(--c) * 7ms + 150ms + 1700ms);
+        /* the light: lit yellow, sunk into a pit in the plate, glowing */
+        .bl-bio-avail i {
+          flex:none; width:8px; height:8px; border-radius:50%;
+          background:radial-gradient(circle at 50% 42%, #fffbe2 0%, #f8e27e 30%, #F2D766 55%, #c99f2c 100%);
+          box-shadow:
+            inset 0 1px 1.5px rgba(80,55,0,0.6), inset 0 -1px 1px rgba(255,250,220,0.85),
+            0 0 0 1.5px #d4d4d1, 0 0 0 2px rgba(0,0,0,0.22), 0 1px 0 2px rgba(255,255,255,0.95),
+            0 0 9px 2px rgba(242,215,102,0.75);
+          animation:bl-bio-glow 2.6s ease-in-out infinite;
         }
-        @keyframes bl-cut-in {
-          0% { opacity:0; transform:translateY(0.5em) rotateX(-70deg); filter:blur(7px); color:#b9b7b0; }
-          55% { opacity:1; filter:blur(0.6px); }
-          100% { opacity:1; transform:none; filter:blur(0); color:#3a3936; }
+        @keyframes bl-bio-glow { 50% { opacity:0.72; } }
+        .bl-bio-avail-sep { width:1px; height:12px; background:rgba(18,18,16,0.22); box-shadow:1px 0 0 rgba(255,255,255,0.7); }
+        .bl-bio-avail a { color:#141413; font-weight:600; text-decoration:none; }
+        .bl-bio-avail a:hover { text-decoration:underline; text-underline-offset:3px; }
+        .bl-bio-avail a:focus-visible { outline:2px solid #141413; outline-offset:2px; border-radius:4px; }
+        .bl-bio-head {
+          margin:0; font-family:${t.sans}; font-size:clamp(30px, calc(1.7vw + 14px), 50px); font-weight:400;
+          line-height:1.08; letter-spacing:-0.03em; text-wrap:balance; color:#2c2b28;
+          text-shadow:0 1px 0 rgba(255,255,255,0.9), 0 1.5px 1px rgba(255,255,255,0.35), 0 -1px 0 rgba(0,0,0,0.22);
         }
-        @keyframes bl-glint {
-          0%, 100% { color:#3a3936; }
-          45% {
-            color:#8d8a82;
-            text-shadow:0 1px 0 rgba(255,255,255,1), 0 0 10px rgba(255,255,255,0.95), 0 -1px 0 rgba(0,0,0,0.2);
-          }
+        .bl-bio-w { display:inline-block; }
+        /* "trust": the dot font, sitting on a band of the yellow light */
+        .bl-bio-mark {
+          font-family:"Doto", ${t.sans}; font-weight:800; letter-spacing:0; text-transform:uppercase; color:#141413;
+          padding:0 0.08em; text-shadow:none;
+          background:linear-gradient(180deg, transparent 58%, rgba(242,215,102,0.85) 58%, rgba(242,215,102,0.85) 94%, transparent 94%);
         }
-        @media (prefers-reduced-motion: reduce) { .bl-c { animation:none; } }
-        .bl-spread-bio[data-still="true"] .bl-c { animation:none; }
+        .bl-bio-sub {
+          margin:0; max-width:52ch; font-family:${t.sans}; font-size:clamp(16px, calc(0.55vw + 11px), 21px); line-height:1.5;
+          color:rgba(18,18,16,0.64); text-wrap:balance;
+        }
+        .bl-bio-sub strong { font-weight:600; color:#141413; }
+        .bl-bio-ctas { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px 22px; margin-top:2px; }
+        /* "See my work": a plain link, not a button. Four round project
+           covers overlap in front of it and fan apart on hover; the label
+           underlines */
+        .bl-bio-work {
+          display:inline-flex; align-items:center; gap:10px; height:44px; padding:0 4px; border:0; background:none; cursor:pointer;
+          font-family:${t.sans}; font-size:14px; font-weight:500; color:#141413;
+        }
+        .bl-bio-faces { display:inline-flex; }
+        .bl-bio-faces img {
+          width:30px; height:30px; border-radius:50%; object-fit:cover; display:block;
+          box-shadow:0 2px 6px -2px rgba(0,0,0,0.4);
+          transition:margin 260ms cubic-bezier(.22,.72,.24,1);
+        }
+        .bl-bio-faces img + img { margin-left:-10px; }
+        .bl-bio-work:hover .bl-bio-faces img + img { margin-left:-4px; }
+        .bl-bio-work-label { text-decoration:underline; text-decoration-color:rgba(18,18,16,0.25); text-underline-offset:4px; transition:text-decoration-color 200ms ease; }
+        .bl-bio-work:hover .bl-bio-work-label { text-decoration-color:#141413; }
+        .bl-bio-work svg { transition:transform 200ms cubic-bezier(.22,.72,.24,1); }
+        .bl-bio-work:hover svg { transform:translateX(3px); }
+        .bl-bio-work:focus-visible { outline:2px solid #141413; outline-offset:3px; border-radius:999px; }
+        /* the arrival: the headline word by word, then the rest block by
+           block, each rising a little and fading in. Only opacity and
+           transform move, and nothing is held once it has landed */
+        .bl-bio-w { animation:bl-bio-up 700ms cubic-bezier(.16,.84,.24,1) backwards; animation-delay:calc(var(--i) * 55ms + 120ms); }
+        .bl-bio-in { animation:bl-bio-up 700ms cubic-bezier(.16,.84,.24,1) backwards; animation-delay:calc(var(--d) * 80ms + 220ms); }
+        @keyframes bl-bio-up { from { opacity:0; transform:translateY(14px); } }
+        @media (prefers-reduced-motion: reduce) { .bl-bio-w, .bl-bio-in { animation:none; } }
+        .bl-bio[data-still="true"] :is(.bl-bio-w, .bl-bio-in) { animation:none; }
         .bl-spread-label {
           margin:0; font-family:${t.sans}; font-size:11px; font-weight:600;
           letter-spacing:0.02em; text-transform:uppercase; color:#121210;
@@ -5676,6 +5734,8 @@ function Dashboard() {
           width:calc(var(--card-w0, 50vw) + (100% - var(--card-w0, 50vw)) * var(--p));
           bottom:var(--foot);
           height:calc(var(--card0) + (var(--room) - var(--foot) - var(--card0)) * var(--p));
+          /* its growth re-lays out only what is inside it */
+          contain:layout style;
         }
         /* small: the first design, the rolling strip, set on the foot of
            the box just above the film; it fades over the first third of the grow */
@@ -5828,6 +5888,12 @@ function Dashboard() {
           pointer-events:none;
         }
         .bl-story[data-widgets="true"] .bl-wpage { pointer-events:auto; }
+        /* off screen, out of painting: the widget page until it starts to
+           rise, the glass sheet once it has lifted away */
+        .bl-story[data-wshow="false"] .bl-wpage { visibility:hidden; }
+        .bl-story[data-glass="false"] .bl-story-area { visibility:hidden; }
+        /* the achievements strip stops rolling once the card has grown */
+        .bl-story[data-big="true"] .bl-reel-track { animation-play-state:paused; }
         /* the left part: a sheet of dark translucent glass, the film dim
            and soft behind it, set like a catalogue page: a bento of small
            cells in three columns, no icons, no ornament. Each cell is a
@@ -5844,8 +5910,8 @@ function Dashboard() {
           padding:clamp(22px, 4vh, 40px) clamp(24px, 2.8vw, 44px);
           border-radius:28px;
           background:linear-gradient(180deg, rgba(20,20,19,0.58), rgba(12,12,11,0.68));
-          -webkit-backdrop-filter:blur(30px) saturate(1.1);
-          backdrop-filter:blur(30px) saturate(1.1);
+          -webkit-backdrop-filter:blur(20px) saturate(1.1);
+          backdrop-filter:blur(20px) saturate(1.1);
           box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), inset 0 0 0 1px rgba(255,255,255,0.06), 0 24px 50px -24px rgba(0,0,0,0.6);
           color:#f2f1ed;
         }
@@ -5888,7 +5954,16 @@ function Dashboard() {
         .bl-wskillgrid > div { min-width:0; padding:10px 0 12px; border-top:1px solid rgba(255,255,255,0.1); }
         .bl-wskillgrid dt { font-family:${t.sans}; font-size:12.5px; font-weight:500; color:#fff; }
         .bl-wskillgrid dd { margin:3px 0 0; font-family:${t.sans}; font-size:11.5px; line-height:1.4; color:rgba(255,255,255,0.55); }
-        .bl-wpara-how { font-size:12.5px; line-height:1.55; max-width:56ch; }
+        /* how I work: four steps, one to a column, each a number, a short
+           line and its story */
+        .bl-whow {
+          list-style:none; margin:0; padding:0;
+          display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); column-gap:clamp(16px, 2vw, 32px);
+        }
+        .bl-whow li { display:flex; flex-direction:column; gap:6px; min-width:0; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1); }
+        .bl-whow-n { font-family:"Doto", ${t.sans}; font-size:13px; font-weight:800; color:#F2D766; text-shadow:0 0 8px rgba(242,215,102,0.45); }
+        .bl-whow h4 { margin:0; font-family:${t.sans}; font-size:13px; font-weight:500; letter-spacing:-0.01em; line-height:1.3; color:#fff; }
+        .bl-whow p { margin:0; font-family:${t.sans}; font-size:11.5px; line-height:1.5; color:rgba(255,255,255,0.58); text-wrap:pretty; }
         .bl-wsec-head small {
           display:block; margin-bottom:4px;
           font-family:${t.sans}; font-size:10px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase; color:rgba(255,255,255,0.45);
@@ -5927,7 +6002,7 @@ function Dashboard() {
           background:
             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px,
             linear-gradient(180deg, rgba(250,249,246,0.8) 0%, rgba(244,243,239,0.7) 100%);
-          -webkit-backdrop-filter:blur(26px) saturate(1.25); backdrop-filter:blur(26px) saturate(1.25);
+          -webkit-backdrop-filter:blur(18px) saturate(1.25); backdrop-filter:blur(18px) saturate(1.25);
           box-shadow:0 0 0 1px rgba(255,255,255,0.55), 0 4px 14px -4px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.95);
         }
         .bl-wpill .bl-pad-head { justify-content:center; gap:10px; padding:0; }
@@ -6572,7 +6647,9 @@ function Dashboard() {
           line-height:1; word-spacing:-0.18em; text-transform:uppercase;
         }
         .bl-how-body p { margin:0 0 14px; font-size:18px; line-height:1.55; max-width:60ch; color:rgba(18,18,16,0.86); }
-        .bl-how-placeholder { color:rgba(18,18,16,0.45) !important; font-style:italic; }
+        .bl-how-step { padding:16px 0 4px; border-top:1px solid rgba(18,18,16,0.1); }
+        .bl-how-step h3 { margin:0 0 6px; display:flex; align-items:baseline; gap:12px; font-family:${t.sans}; font-size:20px; font-weight:500; letter-spacing:-0.015em; color:#141413; }
+        .bl-how-step h3 span { font-family:"Doto", ${t.sans}; font-size:14px; font-weight:800; color:rgba(18,18,16,0.45); }
         .bl-how-close {
           position:absolute; top:16px; right:16px; width:40px; height:40px; border-radius:50%;
           display:grid; place-items:center; border:1px solid rgba(18,18,16,0.15); background:#fff; cursor:pointer;
@@ -10574,7 +10651,7 @@ function Dashboard() {
                   }}
                 />
               )}
-              {view === "about" && <AboutBento />}
+              {view === "about" && <AboutBento onWork={() => setView("work")} />}
             </div>
 
             {open && open.layout === "article" && (
@@ -10645,8 +10722,8 @@ function Dashboard() {
    The front door is the live 3D garden from src/stillworld.
 ---------------------------------------------------------------- */
 
-/* the How I work page, opened from "shipped product" on the Tools page.
-   TEXT TO COME: replace the placeholder paragraph with your own copy */
+/* the How I work page, opened from "shipped product" on the Tools page:
+   the same four steps as the About page's widget screen */
 function HowIWork({ open, onClose }) {
   const closeRef = useRef(null);
   useEffect(() => {
@@ -10666,9 +10743,12 @@ function HowIWork({ open, onClose }) {
         </button>
         <h2 className="bl-how-title" id="bl-how-title">How I work</h2>
         <div className="bl-how-body">
-          <p className="bl-how-placeholder">
-            Your “How I work” text goes here. Send it over and it replaces this paragraph.
-          </p>
+          {HOW_I_WORK.map((h, i) => (
+            <section className="bl-how-step" key={h.title}>
+              <h3><span>{String(i + 1).padStart(2, "0")}</span>{h.title}</h3>
+              <p>{h.body}</p>
+            </section>
+          ))}
         </div>
       </article>
     </div>
@@ -10808,8 +10888,12 @@ export default function PortfolioDashboard() {
             /* About me: the same three-step story, sized for the screen */
             /* the film shows along the foot of the first screen: 10% of it here */
             .bl-site .bl-story { --card-w0:92vw; --pad-x:18px; --a:calc(var(--vh) * 0.9); }
-            .bl-site .bl-spread-bio { width:100%; }
-            .bl-site .bl-spread-bio p { font-size:clamp(17px, calc(2.4vw + 8px), 25px); line-height:1.4; }
+            /* the bio, a little smaller */
+            .bl-site .bl-bio { width:100%; }
+            .bl-site .bl-bio-head { font-size:clamp(26px, calc(3.4vw + 12px), 44px); }
+            .bl-site .bl-bio-sub { font-size:clamp(15px, calc(0.9vw + 11px), 18px); }
+            /* very short screens drop the tag */
+            @media (max-height:560px) { .bl-site .bl-bio-avail { display:none; } }
             .bl-site .bl-proud-frame {
               grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center;
               gap:calc(10px + 8px * var(--p)); padding:calc(10px + 14px * var(--p)) calc(12px + 12px * var(--p));
@@ -10837,6 +10921,7 @@ export default function PortfolioDashboard() {
             .bl-site .bl-wgroup-career::after { display:none; }
             .bl-site .bl-wgroup-skills { padding-bottom:0; }
             .bl-site .bl-wgroup-how { padding-top:22px; justify-content:flex-start; }
+            .bl-site .bl-whow { grid-template-columns:repeat(2, minmax(0,1fr)); row-gap:18px; }
             .bl-site .bl-wskillgrid { grid-template-columns:repeat(2, minmax(0,1fr)); }
             .bl-site .bl-lq.bl-wrim { position:relative; top:auto; right:auto; bottom:auto; width:100%; flex:none; border-radius:40px; }
             .bl-site .bl-wpill { border-radius:32px; padding:24px 20px 22px; }
