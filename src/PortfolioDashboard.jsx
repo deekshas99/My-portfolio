@@ -3446,9 +3446,8 @@ const socialIcons = {
   ),
 };
 const aboutLinks = [
-  { id: "instagram", label: "Instagram", url: "" },
-  { id: "twitter", label: "X (Twitter)", url: "" },
-  { id: "linkedin", label: "LinkedIn", url: "" },
+  { id: "twitter", label: "X (Twitter)", url: "https://x.com/hey_deeksha" },
+  { id: "linkedin", label: "LinkedIn", url: "https://www.linkedin.com/in/deeksha-satapathy/" },
 ];
 
 /* skills for the About footer: pick one and the other two fields fill in.
@@ -3861,7 +3860,7 @@ function ResumeWidget() {
     <section className="bl-sk bl-resume" aria-label="Résumé">
       <span className="bl-sk-arcs" aria-hidden="true" />
       <div className="bl-sk-metal" aria-hidden="true"><span className="bl-sk-sheen" /></div>
-      <a className="bl-resume-link" href="/resume.pdf" target="_blank" rel="noreferrer" download>
+      <a className="bl-resume-link" href="/resume.pdf" target="_blank" rel="noreferrer" download="Deeksha_Satapathy_Resume.pdf">
         <span className="bl-resume-copy">
           <span className="bl-resume-title">Download résumé</span>
           <span className="bl-resume-sub">PDF · updated 2026</span>
@@ -5045,7 +5044,8 @@ function Dashboard() {
       // leaving clear space below
       const cap = list[0].nextElementSibling;
       const capH = cap ? cap.getBoundingClientRect().height + 14 : 0;
-      const h = Math.round(room * 0.92 - capH);
+      // brands: cards 15% shorter than the rest
+      const h = Math.round((room * 0.92 - capH) * (workCat === "site" ? 0.85 : 1));
       list.forEach((c) => { c.style.aspectRatio = "auto"; c.style.height = `${h}px`; });
     };
     fit();
@@ -5248,6 +5248,9 @@ function Dashboard() {
         }
         /* the tools I have designed get bigger cards: two to a row */
         .bl-workrow[data-cat="tool"] { grid-template-columns:repeat(2, minmax(0,1fr)); gap:22px; }
+        /* brands: cards 15% shorter (3/4 becomes 3/3.4; desktop sets the
+           height in the card fitter instead) */
+        :is(.bl-workrow, .bl-grid)[data-cat="site"] .bl-card { aspect-ratio:30 / 34; }
         .bl-workcol-cards { display:flex; flex-direction:column; gap:16px; }
         .bl-workcol-article {
           display:flex; flex-direction:column; gap:10px; padding:0; border:none; cursor:pointer;
@@ -10522,7 +10525,7 @@ function Dashboard() {
               {view === "work" && narrow && (
                 <>
                   {visible.length > 0 ? (
-                    <div className="bl-grid">
+                    <div className="bl-grid" data-cat={filter}>
                       {visible.map((p) => (
                         <Card
                           key={p.id}
