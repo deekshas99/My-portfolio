@@ -1,3 +1,11 @@
+/* the site draws its own light and dark looks: opt out of browsers that
+   force a dark mode (Chrome / Edge auto dark) and of Windows contrast
+   themes repainting the colours */
+:root {
+  color-scheme: only light;
+  forced-color-adjust: none;
+}
+
 *,
 *::before,
 *::after {

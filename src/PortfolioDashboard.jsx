@@ -4529,9 +4529,6 @@ function WidgetPage() {
         <div className="bl-wpill">
           <header className="bl-pad-head">
             <h3 className="bl-pad-label">My range</h3>
-            <span className="bl-pad-chips" aria-hidden="true">
-              <span className="bl-pad-chip">Self-rated</span>
-            </span>
           </header>
           <div className="bl-wpill-range">
             <BentoRange />
@@ -4787,18 +4784,49 @@ function BoardCard({ onOpen, bar = false }) {
    as browsers require, and taps closer than 35ms apart make one sound */
 let clickAudio = null;
 let lastClickAt = 0;
+// the recorded click: public/hover-sound-btn.mp3. Until it loads (or if the
+// file is missing) the made-in-browser tick below plays instead
+const CLICK_FILE = "/hover-sound-btn.mp3";
+let clickBuf = null;
+// the same file as a plain audio element, fetched as the page loads, so the
+// very first press (before the Web Audio copy is decoded) plays it too
+const clickEl = typeof Audio !== "undefined" ? new Audio(CLICK_FILE) : null;
+if (clickEl) { clickEl.preload = "auto"; clickEl.volume = 0.7; }
+function loadClickFile(ctx) {
+  fetch(CLICK_FILE)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+    .then((ab) => ctx.decodeAudioData(ab))
+    .then((buf) => { clickBuf = buf; })
+    .catch(() => {});
+}
 function playClick() {
   try {
     if (!clickAudio) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       clickAudio = new AC();
+      loadClickFile(clickAudio);
     }
     const ctx = clickAudio;
     if (ctx.state === "suspended") ctx.resume();
     const now = performance.now();
     if (now - lastClickAt < 35) return;
     lastClickAt = now;
+    if (clickBuf) {
+      const src = ctx.createBufferSource();
+      const vol = ctx.createGain();
+      vol.gain.value = 0.7;
+      src.buffer = clickBuf;
+      src.connect(vol).connect(ctx.destination);
+      src.start();
+      return;
+    }
+    if (clickEl && clickEl.readyState >= 2) {
+      const el = clickEl.cloneNode();
+      el.volume = 0.7;
+      el.play().catch(() => {});
+      return;
+    }
     const t = ctx.currentTime;
     const out = ctx.createGain();
     out.gain.value = 0.55;
@@ -5891,7 +5919,7 @@ function Dashboard() {
         .bl-wpill {
           flex:1; min-width:0; min-height:0; box-sizing:border-box;
           display:flex; flex-direction:column; gap:12px;
-          padding:58px 26px 92px;
+          padding:58px 26px 19px;
           border-radius:999px;
           background:
             url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px,
@@ -6025,6 +6053,29 @@ function Dashboard() {
           font-family:${t.sans}; font-size:9px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:rgba(18,18,16,0.5);
         }
         .bl-talk-stats small::before { content:""; width:5px; height:5px; border-radius:50%; background:var(--silver-bead); box-shadow:0 0.5px 1px rgba(0,0,0,0.4); }
+        /* in the pill the four figures are round coins, set edge to edge and
+           sunk into the foot: with the pill 328px across, 19px of padding puts
+           the lower two 120px coins against its curve */
+        .bl-wpill .bl-talk-stats { grid-template-columns:repeat(2, 120px); justify-content:center; gap:0; margin-top:auto; }
+        .bl-wpill .bl-talk-stats li {
+          aspect-ratio:1; border-radius:50%; padding:12%; align-items:center; justify-content:center; text-align:center; gap:3px;
+        }
+        .bl-wpill .bl-talk-stats strong { font-size:21px; }
+        .bl-wpill .bl-talk-stats span { font-size:10px; line-height:1.25; }
+        .bl-wpill .bl-talk-stats small { justify-content:center; font-size:8px; letter-spacing:0.05em; }
+        /* desktop: the four coins as a chain. The lower two sit in the
+           pill's round foot, against its curve and each other; the upper two
+           ride up against the straight sides, each touching the coin below,
+           which leaves the middle open. Geometry for a 328px pill and 120px
+           coins: lower centres 79px up from the foot, upper 191px up */
+        @media (min-width:1081px) {
+          .bl-wpill .bl-talk-stats { display:block; position:relative; height:232px; margin:auto -26px 0; }
+          .bl-wpill .bl-talk-stats li { position:absolute; width:120px; height:120px; padding:14px; box-sizing:border-box; }
+          .bl-wpill .bl-talk-stats li:nth-child(1) { left:0; bottom:112px; }
+          .bl-wpill .bl-talk-stats li:nth-child(2) { right:0; bottom:112px; }
+          .bl-wpill .bl-talk-stats li:nth-child(3) { left:calc(50% - 120px); bottom:0; }
+          .bl-wpill .bl-talk-stats li:nth-child(4) { left:50%; bottom:0; }
+        }
         .bl-pad-glass {
           position:absolute; inset:0; z-index:-1; pointer-events:none; border-radius:inherit;
           background:
@@ -10787,6 +10838,7 @@ export default function PortfolioDashboard() {
             .bl-site .bl-lq.bl-wrim { position:relative; top:auto; right:auto; bottom:auto; width:100%; flex:none; border-radius:40px; }
             .bl-site .bl-wpill { border-radius:32px; padding:24px 20px 22px; }
             .bl-site .bl-wpill-range { flex:none; height:340px; }
+            .bl-site .bl-wpill .bl-talk-stats { grid-template-columns:repeat(2, minmax(0, 150px)); }
             .bl-site .bl-lq.bl-navc-end { width:100%; }
 
             /* My work: the contact closes the page, clear of the flower menu */
