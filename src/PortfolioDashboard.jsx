@@ -25,6 +25,7 @@ import StillworldHome from "./StillworldHome";
 import { COVER } from "./stillworld/cover";
 import { supportsWebGL2 } from "./lib/webgl";
 import CaseStudy from "./CaseStudy";
+import { CustomCursor, MusicToggle } from "./SiteExtras.jsx";
 import MindMap, { mindMapThreadCount } from "./MindMap";
 import { caseStudyCover } from "./caseStudyChapters.mjs";
 
@@ -3934,12 +3935,29 @@ const CONTACT_EMAIL = "deekshasatapathy@gmail.com";
    liquid glass. On My work, where there is no film behind the page, the
    rim carries the film itself (film) so the glass has something to show */
 function NavContact({ film = false, className = "" }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    const done = () => { setCopied(true); setTimeout(() => setCopied(false), 1600); };
+    if (navigator.clipboard) navigator.clipboard.writeText(CONTACT_EMAIL).then(done, () => {});
+  };
   return (
     <div className={`bl-lq bl-navc ${className}`.trim()} role="group" aria-label="Contact">
       {film && <video className="bl-lq-film" src={ABOUT_FILM} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />}
       <div className="bl-navc-body">
-        <a className="bl-navc-mail" href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        {/* the way in: a yellow light set in silver, the ask, and the availability under it */}
+        <a className="bl-navc-talk" href={`mailto:${CONTACT_EMAIL}`}>
+          <span className="bl-navc-lamp" aria-hidden="true"><i /></span>
+          <span className="bl-navc-text">
+            <span className="bl-navc-label">Hiring? Let's talk</span>
+            <span className="bl-navc-sub">Open to full-time remote roles</span>
+          </span>
+        </a>
         <span className="bl-navc-icons">
+          <button type="button" className="bl-navc-ico" onClick={copy} aria-label={copied ? "Email copied" : `Copy email ${CONTACT_EMAIL}`} title={copied ? "Copied" : CONTACT_EMAIL}>
+            {copied
+              ? <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" /></svg>
+              : <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="2" /><path d="M2.5 4.5L8 9l5.5-4.5" /></svg>}
+          </button>
           {aboutLinks.map((s) => (
             <a
               key={s.id}
@@ -4000,6 +4018,7 @@ function SidePill() {
        under each (clear and lens-bright through the rim, softly blurred
        through the pill's frosted glass) */
     <div className="bl-sidecol">
+      <MusicToggle className="bl-music-top bl-music-by-side" />
       <NavContact film />
       <div className="bl-lq bl-sidepill-rim">
         <video className="bl-lq-film" src={ABOUT_FILM} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
@@ -4365,15 +4384,7 @@ function AboutBento({ onWork }) {
               {/* the bio, one quiet column in the centre: availability, the
                  headline, what I do, who I am, and the way to my work */}
               <div className="bl-bio" data-still={bioStill ? "true" : "false"}>
-                {/* a small plate of liquid silver: a yellow light set into it,
-                   the availability, and the way to get in touch */}
-                <div className="bl-bio-avail bl-bio-in" style={{ "--d": 0 }}>
-                  <i aria-hidden="true" />
-                  <span>Open to full-time remote roles</span>
-                  <span className="bl-bio-avail-sep" aria-hidden="true" />
-                  <a href={`mailto:${CONTACT_EMAIL}`}>Hiring? Let's talk <span aria-hidden="true">→</span></a>
-                </div>
-                <h1 className="bl-bio-head">
+<h1 className="bl-bio-head">
                   {BIO_HEAD.map((w, i) => (
                     <React.Fragment key={i}>
                       <span className={`bl-bio-w${w[0] === "*" ? " bl-bio-mark" : ""}`} style={{ "--i": i }}>
@@ -4383,9 +4394,9 @@ function AboutBento({ onWork }) {
                   ))}
                 </h1>
                 <p className="bl-bio-sub bl-bio-in" style={{ "--d": 5 }}>
-                  Sometimes it's a confusing screen. Sometimes it's a brand speaking to the wrong person.
-                  I find it, redesign it, and build the fix. I'm <strong>Deeksha</strong>, a brand and
-                  product designer who codes.
+                  <span className="bl-bio-l">Sometimes it's a confusing screen. Sometimes it's a brand speaking to the wrong person.</span>{" "}
+                  <span className="bl-bio-l bl-bio-l-fix">I find it, redesign it, and build the fix.</span>{" "}
+                  <span className="bl-bio-l">I'm <b>Deeksha</b>, a brand and product designer who codes.</span>
                 </p>
                 {/* the work: a quiet link, led by a stack of round project covers */}
                 <div className="bl-bio-ctas bl-bio-in" style={{ "--d": 7 }}>
@@ -5652,28 +5663,6 @@ function Dashboard() {
           width:min(100%, 860px); display:flex; flex-direction:column; align-items:center; text-align:center;
           gap:clamp(10px, 2vh, 18px);
         }
-        .bl-bio-avail {
-          display:inline-flex; align-items:center; gap:9px; padding:6px 14px 6px 10px; border-radius:999px;
-          font-family:${t.sans}; font-size:11.5px; font-weight:500; letter-spacing:0.01em; color:#2a2a27;
-          background:${BL_LIQUID_SILVER};
-          box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -4px 8px rgba(40,40,40,0.18), 0 0 0 0.5px rgba(0,0,0,0.28), 0 3px 8px -4px rgba(0,0,0,0.45);
-          text-shadow:0 1px 0 rgba(255,255,255,0.7);
-        }
-        /* the light: lit yellow, sunk into a pit in the plate, glowing */
-        .bl-bio-avail i {
-          flex:none; width:8px; height:8px; border-radius:50%;
-          background:radial-gradient(circle at 50% 42%, #fffbe2 0%, #f8e27e 30%, #F2D766 55%, #c99f2c 100%);
-          box-shadow:
-            inset 0 1px 1.5px rgba(80,55,0,0.6), inset 0 -1px 1px rgba(255,250,220,0.85),
-            0 0 0 1.5px #d4d4d1, 0 0 0 2px rgba(0,0,0,0.22), 0 1px 0 2px rgba(255,255,255,0.95),
-            0 0 9px 2px rgba(242,215,102,0.75);
-          animation:bl-bio-glow 2.6s ease-in-out infinite;
-        }
-        @keyframes bl-bio-glow { 50% { opacity:0.72; } }
-        .bl-bio-avail-sep { width:1px; height:12px; background:rgba(18,18,16,0.22); box-shadow:1px 0 0 rgba(255,255,255,0.7); }
-        .bl-bio-avail a { color:#141413; font-weight:600; text-decoration:none; }
-        .bl-bio-avail a:hover { text-decoration:underline; text-underline-offset:3px; }
-        .bl-bio-avail a:focus-visible { outline:2px solid #141413; outline-offset:2px; border-radius:4px; }
         .bl-bio-head {
           margin:0; font-family:${t.sans}; font-size:clamp(30px, calc(1.7vw + 14px), 50px); font-weight:400;
           line-height:1.08; letter-spacing:-0.03em; text-wrap:balance; color:#2c2b28;
@@ -5686,11 +5675,15 @@ function Dashboard() {
           padding:0 0.08em; text-shadow:none;
           background:linear-gradient(180deg, transparent 58%, rgba(242,215,102,0.85) 58%, rgba(242,215,102,0.85) 94%, transparent 94%);
         }
+        /* what I do, as one paragraph set in three lines: the problem
+           (quiet), the fix (in ink), and who I am (quiet, my name in ink) */
         .bl-bio-sub {
-          margin:0; max-width:52ch; font-family:${t.sans}; font-size:clamp(16px, calc(0.55vw + 11px), 21px); line-height:1.5;
-          color:rgba(18,18,16,0.64); text-wrap:balance;
+          margin:0; max-width:none; font-family:${t.sans}; font-size:clamp(15px, calc(0.42vw + 11px), 18px);
+          font-weight:400; line-height:1.6; letter-spacing:-0.005em; color:rgba(18,18,16,0.56); text-wrap:pretty;
         }
-        .bl-bio-sub strong { font-weight:600; color:#141413; }
+        .bl-bio-l { display:block; }
+        .bl-bio-l-fix { color:#141413; font-weight:500; }
+        .bl-bio-sub b { font-weight:500; color:#141413; }
         .bl-bio-ctas { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px 22px; margin-top:2px; }
         /* "See my work": a plain link, not a button. Four round project
            covers overlap in front of it and fan apart on hover; the label
@@ -6334,26 +6327,48 @@ function Dashboard() {
         .bl-navc-body {
           height:100%; box-sizing:border-box;
           display:flex; align-items:center; justify-content:space-between; gap:8px;
-          padding:0 9px 0 16px; border-radius:999px;
+          padding:0 9px 0 7px; border-radius:999px;
           background:linear-gradient(180deg, rgba(255,255,255,0.62), rgba(246,245,242,0.48));
           -webkit-backdrop-filter:blur(18px) saturate(1.3); backdrop-filter:blur(18px) saturate(1.3);
           box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 1px rgba(255,255,255,0.5), 0 2px 6px -2px rgba(0,0,0,0.25);
         }
-        .bl-navc-mail {
-          min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-          font-family:${t.sans}; font-size:12.5px; font-weight:500; letter-spacing:-0.01em; color:#141413; text-decoration:none;
-          border-bottom:1px solid rgba(18,18,16,0.28);
+        .bl-navc-talk {
+          display:flex; align-items:center; gap:11px; min-width:0; height:100%;
+          color:#141413; text-decoration:none; border-radius:999px;
         }
-        .bl-navc-mail:hover { border-bottom-color:#141413; }
+        /* the lamp: a silver disc with the yellow light sunk into it, glowing */
+        .bl-navc-lamp {
+          flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:50%;
+          background:${BL_LIQUID_SILVER};
+          box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -3px 6px rgba(40,40,40,0.2), 0 0 0 0.5px rgba(0,0,0,0.3), 0 2px 5px -2px rgba(0,0,0,0.45);
+        }
+        .bl-navc-lamp i {
+          width:12px; height:12px; border-radius:50%;
+          background:radial-gradient(circle at 50% 42%, #fffbe2 0%, #f8e27e 30%, #F2D766 55%, #c99f2c 100%);
+          box-shadow:inset 0 1px 1.5px rgba(80,55,0,0.6), inset 0 -1px 1px rgba(255,250,220,0.85),
+            0 0 0 1.5px #d4d4d1, 0 0 0 2px rgba(0,0,0,0.22), 0 0 12px 3px rgba(242,215,102,0.9);
+          animation:bl-bio-glow 2.6s ease-in-out infinite;
+        }
+        @keyframes bl-bio-glow { 50% { opacity:0.72; } }
+        @media (prefers-reduced-motion: reduce) { .bl-navc-lamp i { animation:none; } }
+        .bl-navc-text { display:flex; flex-direction:column; gap:2px; min-width:0; }
+        .bl-navc-label {
+          font-family:${t.sans}; font-size:12.5px; font-weight:600; text-transform:uppercase; letter-spacing:0; white-space:nowrap;
+          display:inline-flex; align-items:center; gap:5px;
+        }
+        .bl-navc-label::after { content:"→"; font-weight:500; transition:transform 200ms cubic-bezier(.22,.72,.24,1); }
+        .bl-navc-talk:hover .bl-navc-label::after { transform:translateX(3px); }
+        .bl-navc-sub { font-family:${t.sans}; font-size:10.5px; line-height:1.3; color:rgba(20,19,15,0.55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .bl-navc-icons { display:flex; gap:4px; flex:none; }
         .bl-navc-ico {
+          border:0; padding:0; cursor:pointer;
           display:grid; place-items:center; width:36px; height:36px; border-radius:50%;
           background:#14130f; color:#f4f2ee; text-decoration:none;
           box-shadow:inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 5px -2px rgba(0,0,0,0.5);
           transition:transform 160ms ease;
         }
         .bl-navc-ico:hover { transform:translateY(-1px); }
-        .bl-navc-ico:focus-visible, .bl-navc-mail:focus-visible { outline:2px solid #141413; outline-offset:3px; }
+        .bl-navc-ico:focus-visible, .bl-navc-talk:focus-visible { outline:2px solid #141413; outline-offset:3px; }
         .bl-navc-ico svg { width:15px; height:15px; }
         /* the floating contact is a desktop thing; phones and tablets get it at the end of the page */
         @media (max-width: 1080px) { .bl-navc-float { display:none; } }
@@ -6362,6 +6377,7 @@ function Dashboard() {
            in its own rim; the column stands where the pill always did, the
            contact level with the menus at the top left */
         .bl-sidecol {
+          position:relative;
           display:none; flex-direction:column; gap:0; flex-shrink:0; width:344px; min-height:0;
           margin-top:2px;
         }
@@ -10450,6 +10466,7 @@ function Dashboard() {
                     <span className="bl-topnav-sub">Tools, brands and games I've shipped, and the articles I write along the way.</span>
                   </span>
                 </button>
+                <MusicToggle className="bl-music-top bl-music-narrow" />
               </div>
               <button
                 className="bl-range-btn"
@@ -10708,7 +10725,7 @@ function Dashboard() {
 
           {/* case studies, articles and About me take the full width: no pill beside them */}
           {!narrow && !(open || article) && view !== "about" && <SidePill />}
-          {!narrow && !(open || article) && view === "about" && <NavContact className="bl-navc-float" />}
+          {!narrow && !(open || article) && view === "about" && <><MusicToggle className="bl-music-top bl-music-by-float" /><NavContact className="bl-navc-float" /></>}
           {narrow && <TestimonialSheet open={profile} onClose={() => setProfile(false)} />}
           <HowIWork open={howOpen} onClose={() => setHowOpen(false)} />
       </div>
@@ -10767,6 +10784,7 @@ export default function PortfolioDashboard() {
   if (entered) {
     return (
       <div className="bl-site" data-theme={lightPreview ? "light" : undefined}>
+        <CustomCursor />
         {/* these live here too: the intro's stylesheet isn't on the page once you've entered */}
         <style>{`
           .bl-site { position:relative; height:100vh; height:100dvh; overflow:hidden; background:#06070A; }
@@ -10891,9 +10909,9 @@ export default function PortfolioDashboard() {
             /* the bio, a little smaller */
             .bl-site .bl-bio { width:100%; }
             .bl-site .bl-bio-head { font-size:clamp(26px, calc(3.4vw + 12px), 44px); }
-            .bl-site .bl-bio-sub { font-size:clamp(15px, calc(0.9vw + 11px), 18px); }
+            .bl-site .bl-bio-sub { font-size:clamp(15px, calc(0.9vw + 11px), 17px); max-width:46ch; text-wrap:balance; }
+            .bl-site .bl-bio-l { display:inline; }
             /* very short screens drop the tag */
-            @media (max-height:560px) { .bl-site .bl-bio-avail { display:none; } }
             .bl-site .bl-proud-frame {
               grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center;
               gap:calc(10px + 8px * var(--p)); padding:calc(10px + 14px * var(--p)) calc(12px + 12px * var(--p));
