@@ -4597,7 +4597,7 @@ function WidgetPage() {
    film. A trial: set it to "" to bring the film back */
 const ABOUT_BACKDROP = "";
 // the film behind the page when there is no still
-const ABOUT_FILM = "/about-film.mp4";
+const ABOUT_FILM = "/about-video.mp4";
 
 function AboutPhoto() {
   // the film waits on plain black (its own tone) and fades in once its
@@ -5608,32 +5608,41 @@ function Dashboard() {
         .bl-story-pin { position:sticky; top:0; height:var(--vh); overflow:hidden; }
         /* the stage above the band: no panel of its own, the bio and the
            achievements sit straight on the page */
-        /* the stage is a sheet of frosted glass over the film (which now
-           runs behind the whole page): pale and milky, the film moving
-           softly blurred through it, a bright cut edge along its rounded
-           foot. Its two lower corners curve away, so the film rises into
-           them at the far left and right. On the last scroll it slides up
-           off the screen and leaves the film, with the widgets, edge to edge */
+        /* the stage is a sheet of liquid glass over the film (which now
+           runs behind the whole page): clear rather than milky, the film
+           showing through only lightly softened, brighter and richer in
+           colour, as if seen through a thick lens. A bright cut edge runs
+           round its rounded foot, and a slow streak of glare slides across
+           it like light on water. Its two lower corners curve away, so the
+           film rises into them at the far left and right. On the last
+           scroll it slides up off the screen and leaves the film, with the
+           widgets, edge to edge */
         .bl-story-area {
           position:absolute; left:0; right:0; top:0; height:var(--a); z-index:2;
           border-radius:0 0 var(--r) var(--r);
           background:
-            linear-gradient(180deg, rgba(250,249,246,0.8) 0%, rgba(244,243,239,0.7) 100%);
-          -webkit-backdrop-filter:blur(18px) saturate(1.25);
-          backdrop-filter:blur(18px) saturate(1.25);
+            radial-gradient(90% 75% at 50% 40%, rgba(255,255,255,0.66) 0%, rgba(255,255,255,0.5) 45%, rgba(255,255,255,0.2) 80%, rgba(255,255,255,0.08) 100%),
+            linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 100%);
+          -webkit-backdrop-filter:blur(13px) saturate(1.8) brightness(1.15) contrast(0.85);
+          backdrop-filter:blur(13px) saturate(1.8) brightness(1.15) contrast(0.85);
           box-shadow:
-            inset 0 -1px 0 rgba(255,255,255,0.85),
-            inset 0 -10px 22px -16px rgba(255,255,255,0.9),
-            0 18px 40px -20px rgba(0,0,0,0.55);
+            inset 0 -2px 1px rgba(255,255,255,0.95),
+            inset 2px 0 1px -1px rgba(255,255,255,0.5),
+            inset -2px 0 1px -1px rgba(255,255,255,0.5),
+            inset 0 -18px 26px -18px rgba(255,255,255,0.95),
+            inset 0 -40px 50px -40px rgba(120,140,160,0.35),
+            0 22px 44px -22px rgba(0,0,0,0.5);
           transform:translateY(calc(var(--w) * -102%));
           will-change:transform;
         }
-        /* a faint grain in the glass */
+        /* the glare: a soft diagonal streak drifting slowly across the glass */
         .bl-story-area::before {
           content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-          background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-          background-size:160px 160px;
+          background:
+            linear-gradient(110deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.26) 44%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0) 58%) 0 0 / 280% 100% no-repeat;
+          animation:bl-rim-glare 14s ease-in-out infinite alternate;
         }
+        @media (prefers-reduced-motion: reduce) { .bl-story-area::before { animation:none; background-position:60% 0; } }
         /* About me runs edge to edge on every side: the page loses its
            margins and its rounded frame, and the top bar floats over it (in
            the same place as on the other pages; only its pills take clicks),
@@ -5679,7 +5688,7 @@ function Dashboard() {
            (quiet), the fix (in ink), and who I am (quiet, my name in ink) */
         .bl-bio-sub {
           margin:0; max-width:none; font-family:${t.sans}; font-size:clamp(15px, calc(0.42vw + 11px), 18px);
-          font-weight:400; line-height:1.6; letter-spacing:-0.005em; color:rgba(18,18,16,0.56); text-wrap:pretty;
+          font-weight:400; line-height:1.6; letter-spacing:-0.005em; color:rgba(18,18,16,0.64); text-wrap:pretty;
         }
         .bl-bio-l { display:block; }
         .bl-bio-l-fix { color:#141413; font-weight:500; }
