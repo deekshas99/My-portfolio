@@ -10,30 +10,22 @@ import React, { useEffect, useRef, useState } from "react";
  * ------------------------------------------------------------------ */
 const PRESSABLE = 'a, button, [role="button"], label, summary, select, .bl-card, [data-cursor="press"]';
 const TEXTY = 'input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), textarea, [contenteditable="true"]';
-// what the chip says: a hint for whatever is under the pointer, and when
-// nothing is, a few lines that take turns. Put data-cursor-msg on any
-// element to give it its own words
-const IDLE = ["Hi, I'm Deeksha", "Designer who codes", "Have a look around", "Open to work", "Made by hand, in code"];
+// what the chip says, and only in a few places: the way to my work, the
+// ways to reach me, the résumé, the music and the project cards. Anywhere
+// else there is no chip. Put data-cursor-msg on any element to give it words
 function msgFor(el) {
+  if (!el) return null;
   const own = el.closest("[data-cursor-msg]");
   if (own) return own.getAttribute("data-cursor-msg");
   if (el.matches(".bl-music")) return el.getAttribute("data-on") === "true" ? "Hush the music" : "Play the music";
   if (el.matches(".bl-card")) return "Open project";
-  const label = (el.getAttribute("aria-label") || "").toLowerCase();
-  if (label.startsWith("copy email")) return "Copy my email";
-  if (label.includes("close")) return "Close";
+  if ((el.getAttribute("aria-label") || "").toLowerCase().startsWith("copy email")) return "Copy my email";
   const href = el.getAttribute("href") || "";
   if (href.startsWith("mailto:")) return "Write to me";
   if (el.hasAttribute("download")) return "Grab my resume";
   if (/linkedin\.com/.test(href)) return "Say hi on LinkedIn";
   if (/(x|twitter)\.com/.test(href)) return "Follow me on X";
-  if (/^https?:/.test(href) && !href.startsWith(window.location.origin)) return "Opens in a new tab";
-  const text = (el.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
-  if (text.startsWith("about me")) return "Who I am";
-  if (text.startsWith("my work")) return "What I've made";
-  if (text.startsWith("see my work")) return "Things I've built";
-  const words = el.getAttribute("aria-label") || text;
-  return words && words.length <= 22 ? words.charAt(0).toUpperCase() + words.slice(1) : "Click";
+  return null;
 }
 
 export function CustomCursor() {
@@ -44,10 +36,13 @@ export function CustomCursor() {
   useEffect(() => {
     if (!window.matchMedia("(pointer: fine)").matches) return undefined;
     const site = root.current?.closest(".bl-site");
-    let x = -100, y = -100, raf = 0, shown = false, target = null, idle = 0;
-    const say = (m) => { if (chip.current && chip.current.textContent !== m) chip.current.textContent = m; };
-    say(IDLE[0]);
-    const turn = setInterval(() => { if (!target) { idle += 1; say(IDLE[idle % IDLE.length]); } }, 3200);
+    let x = -100, y = -100, raf = 0, shown = false, target = null;
+    const say = (m) => {
+      const c = chip.current;
+      if (!c) return;
+      if (m && c.textContent !== m) c.textContent = m;
+      c.dataset.on = m ? "true" : "false";
+    };
     const draw = () => {
       raf = 0;
       if (cross.current) cross.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
@@ -80,7 +75,7 @@ export function CustomCursor() {
       }
       const t = e.target instanceof Element ? e.target : null;
       const press = t?.closest(PRESSABLE) || null;
-      if (press !== target || press) say(press ? msgFor(press) : IDLE[idle % IDLE.length]);
+      say(msgFor(press));
       target = press;
       setMode(t?.closest(TEXTY) ? "text" : press ? "press" : "rest");
       kick();
@@ -95,7 +90,6 @@ export function CustomCursor() {
     document.documentElement.addEventListener("mouseleave", leave);
     return () => {
       cancelAnimationFrame(raf);
-      clearInterval(turn);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerdown", down);
       window.removeEventListener("pointerup", up);
@@ -135,8 +129,9 @@ export function CustomCursor() {
           font-family:"Doto", ui-monospace, monospace; font-size:10px; font-weight:800; letter-spacing:0.02em; line-height:1.2;
           color:#F2D766; background:rgba(20,19,15,0.88);
           box-shadow:0 0 0 1px rgba(255,255,255,0.12), 0 4px 10px -4px rgba(0,0,0,0.5);
-          transition:opacity 160ms ease;
+          opacity:0; transform-origin:0 0; transition:opacity 160ms ease;
         }
+        .bl-cur-chip[data-on="true"] { opacity:1; }
         /* the brackets that snap round whatever you can press */
         .bl-cur-frame {
           left:0; top:0; width:0; height:0; opacity:0; mix-blend-mode:difference;

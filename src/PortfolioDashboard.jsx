@@ -4254,7 +4254,6 @@ const BIO_HEAD = ["I", "design", "the", "moment", "someone", "decides", "to", "*
 // whether the bio's arrival has already played in this visit
 let bioPlayed = false;
 // the round covers in front of "See my work"
-const BIO_COVERS = ["/mayfair-cover.webp", "/borderwallets-cover.webp", "/podcaster-cover.webp", "/raya-cover.webp"];
 /* desktop "About me": one pinned stage played through by scrolling. A
    sheet of frosted glass holds the bio and the achievements over the film,
    which runs behind the whole page; the last scroll lifts the glass away
@@ -4398,16 +4397,6 @@ function AboutBento({ onWork }) {
                   <span className="bl-bio-l bl-bio-l-fix">I find it, redesign it, and build the fix.</span>{" "}
                   <span className="bl-bio-l">I'm <b>Deeksha</b>, a brand and product designer who codes.</span>
                 </p>
-                {/* the work: a quiet link, led by a stack of round project covers */}
-                <div className="bl-bio-ctas bl-bio-in" style={{ "--d": 7 }}>
-                  <button type="button" className="bl-bio-work" onClick={onWork}>
-                    <span className="bl-bio-faces" aria-hidden="true">
-                      {BIO_COVERS.map((src) => <img key={src} src={src} alt="" loading="lazy" decoding="async" />)}
-                    </span>
-                    <span className="bl-bio-work-label">See my work</span>
-                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg>
-                  </button>
-                </div>
               </div>
             </div>
 
@@ -5219,7 +5208,7 @@ function Dashboard() {
         /* desktop: two white menu cards at the top-left replace the rail */
         .bl-topnav { display:none; gap:12px; align-items:flex-start; }
         .bl-topnav-btn {
-          display:flex; align-items:center; gap:13px; padding:9px 26px 9px 10px;
+          display:flex; align-items:center; gap:13px; height:65px; box-sizing:border-box; padding:0 26px 0 10px;
           border:none; border-radius:999px; cursor:pointer; text-align:left;
           background:#f4f2ee; color:#14130f;
           box-shadow:0 16px 38px -20px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(12,12,10,0.05);
@@ -5238,7 +5227,7 @@ function Dashboard() {
           font-family:${t.sans}; font-size:13px; font-weight:600; letter-spacing:0;
           text-transform:uppercase; color:#17150f;
         }
-        .bl-topnav-sub { font-family:${t.sans}; font-size:10.5px; line-height:1.4; letter-spacing:0; color:rgba(20,19,15,0.5); max-width:26ch; }
+        .bl-topnav-sub { font-family:${t.sans}; font-size:10.5px; line-height:1.3; letter-spacing:0; color:rgba(20,19,15,0.55); white-space:nowrap; }
 
         /* desktop "My work": a row of four category headings, then the selected
            category's cards lined up horizontally underneath */
@@ -5693,27 +5682,6 @@ function Dashboard() {
         .bl-bio-l { display:block; }
         .bl-bio-l-fix { color:#141413; font-weight:500; }
         .bl-bio-sub b { font-weight:500; color:#141413; }
-        .bl-bio-ctas { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:10px 22px; margin-top:2px; }
-        /* "See my work": a plain link, not a button. Four round project
-           covers overlap in front of it and fan apart on hover; the label
-           underlines */
-        .bl-bio-work {
-          display:inline-flex; align-items:center; gap:10px; height:44px; padding:0 4px; border:0; background:none; cursor:pointer;
-          font-family:${t.sans}; font-size:14px; font-weight:500; color:#141413;
-        }
-        .bl-bio-faces { display:inline-flex; }
-        .bl-bio-faces img {
-          width:30px; height:30px; border-radius:50%; object-fit:cover; display:block;
-          box-shadow:0 2px 6px -2px rgba(0,0,0,0.4);
-          transition:margin 260ms cubic-bezier(.22,.72,.24,1);
-        }
-        .bl-bio-faces img + img { margin-left:-10px; }
-        .bl-bio-work:hover .bl-bio-faces img + img { margin-left:-4px; }
-        .bl-bio-work-label { text-decoration:underline; text-decoration-color:rgba(18,18,16,0.25); text-underline-offset:4px; transition:text-decoration-color 200ms ease; }
-        .bl-bio-work:hover .bl-bio-work-label { text-decoration-color:#141413; }
-        .bl-bio-work svg { transition:transform 200ms cubic-bezier(.22,.72,.24,1); }
-        .bl-bio-work:hover svg { transform:translateX(3px); }
-        .bl-bio-work:focus-visible { outline:2px solid #141413; outline-offset:3px; border-radius:999px; }
         /* the arrival: the headline word by word, then the rest block by
            block, each rising a little and fading in. Only opacity and
            transform move, and nothing is held once it has landed */
@@ -10453,7 +10421,7 @@ function Dashboard() {
                   </span>
                   <span className="bl-topnav-text">
                     <span className="bl-topnav-label">About me</span>
-                    <span className="bl-topnav-sub">The bio, my range across disciplines, and the work I'm most proud of.</span>
+                    <span className="bl-topnav-sub">Bio, range and proudest moments</span>
                   </span>
                 </button>
                 <button
@@ -10472,7 +10440,7 @@ function Dashboard() {
                   </span>
                   <span className="bl-topnav-text">
                     <span className="bl-topnav-label">My work</span>
-                    <span className="bl-topnav-sub">Tools, brands and games I've shipped, and the articles I write along the way.</span>
+                    <span className="bl-topnav-sub">Tools, brands, games and writing</span>
                   </span>
                 </button>
                 <MusicToggle className="bl-music-top bl-music-narrow" />
@@ -10895,14 +10863,14 @@ export default function PortfolioDashboard() {
             /* the top bar: the two menus as compact pills (icon + name) */
             /* About me in the left corner, My work in the right */
             .bl-site .bl-stage .bl-topnav { display:flex; gap:8px; flex:1; justify-content:space-between; }
-            .bl-site .bl-stage .bl-topnav-btn { padding:5px 14px 5px 5px; gap:8px; }
+            .bl-site .bl-stage .bl-topnav-btn { height:44px; padding:0 16px 0 5px; gap:9px; }
             .bl-site .bl-stage .bl-topnav-blob { width:34px; height:34px; }
             .bl-site .bl-stage .bl-topnav-heart { width:22px; height:22px; }
             .bl-site .bl-stage .bl-topnav-sub { display:none; }
             .bl-site .bl-stage .bl-topnav-label { font-size:11.5px; }
             .bl-site .bl-stage .bl-top-contact { display:none !important; }
-            .bl-site .bl-stage .bl-topbar { height:62px; padding:0 10px 0 12px; border-bottom:none; }
-            .bl-site .bl-stage:has(.bl-story) .bl-topbar { top:6px; padding-left:12px; padding-right:10px; }
+            .bl-site .bl-stage .bl-topbar { height:62px; padding:0 clamp(14px, 2.7vw, 24px); border-bottom:none; }
+            .bl-site .bl-stage:has(.bl-story) .bl-topbar { top:6px; padding-left:clamp(14px, 2.7vw, 24px); padding-right:clamp(14px, 2.7vw, 24px); }
             /* no range / testimonials button in the bar: the testimonials open
                from the flower menu */
             .bl-site .bl-main .bl-range-btn:not(.bl-top-contact) { display:none !important; }
