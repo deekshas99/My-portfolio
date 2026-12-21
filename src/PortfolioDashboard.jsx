@@ -4340,6 +4340,27 @@ function AboutBento({ onWork }) {
       const n = credits.length;
       setIdx((i) => (i + (e.key === "ArrowRight" ? 1 : -1) + n) % n);
     };
+    // phones: the widget screen scrolls inside its own box, which keeps its
+    // swipes to itself. So a downward swipe made while that box is already
+    // at its top takes the page back a screen, to the big card
+    let touchY = 0, touchBox = null, touchTop = 0;
+    const onTouchStart = (e) => {
+      touchY = e.touches[0].clientY;
+      touchBox = e.target.closest?.(".bl-wpage") || null;
+      touchTop = touchBox ? touchBox.scrollTop : 0;
+    };
+    const onTouchEnd = (e) => {
+      if (!touchBox) return;
+      const dy = e.changedTouches[0].clientY - touchY;
+      if (dy > 40 && touchTop <= 1 && touchBox.scrollTop <= 1) {
+        const vh = sc.clientHeight;
+        const cur = Math.round(sc.scrollTop / vh);
+        if (cur > 0) sc.scrollTo({ top: (cur - 1) * vh, behavior: "smooth" });
+      }
+      touchBox = null;
+    };
+    sc.addEventListener("touchstart", onTouchStart, { passive: true });
+    sc.addEventListener("touchend", onTouchEnd, { passive: true });
     const ro = new ResizeObserver(() => { measured = false; onScroll(); });
     ro.observe(sc);
     sc.addEventListener("scroll", onScroll, { passive: true });
@@ -4351,6 +4372,8 @@ function AboutBento({ onWork }) {
       window.removeEventListener("keydown", onKey);
       sc.removeEventListener("scroll", onScroll);
       sc.removeEventListener("wheel", onWheel);
+      sc.removeEventListener("touchstart", onTouchStart);
+      sc.removeEventListener("touchend", onTouchEnd);
       sc.classList.remove("bl-scroll-story");
       ro.disconnect();
       if (raf) cancelAnimationFrame(raf);
@@ -4393,9 +4416,7 @@ function AboutBento({ onWork }) {
                   ))}
                 </h1>
                 <p className="bl-bio-sub bl-bio-in" style={{ "--d": 5 }}>
-                  <span className="bl-bio-l">Sometimes it's a confusing screen. Sometimes it's a brand speaking to the wrong person.</span>{" "}
-                  <span className="bl-bio-l bl-bio-l-fix">I find it, redesign it, and build the fix.</span>{" "}
-                  <span className="bl-bio-l">I'm <b>Deeksha</b>, a brand and product designer who codes.</span>
+                  I find where things break, redesign them, and build the fix. I'm Deeksha, a brand and product designer who codes.
                 </p>
               </div>
             </div>
@@ -5585,7 +5606,7 @@ function Dashboard() {
         .bl-scroll.bl-scroll-story { scroll-snap-type:y mandatory; }
         .bl-story {
           --vh:640px; --p:0; --w:0;
-          --a:calc(var(--vh) * 0.85); --top:82px; --r:28px;
+          --a:calc(var(--vh) * 0.93); --top:82px; --r:28px;
           --room:calc(var(--a) - var(--top));
           /* the achievements strip's box at rest, and its gap off the glass's foot */
           --card0:clamp(140px, 20.5vh, 178px); --foot:22px;
@@ -5667,21 +5688,16 @@ function Dashboard() {
           text-shadow:0 1px 0 rgba(255,255,255,0.9), 0 1.5px 1px rgba(255,255,255,0.35), 0 -1px 0 rgba(0,0,0,0.22);
         }
         .bl-bio-w { display:inline-block; }
-        /* "trust": the dot font, sitting on a band of the yellow light */
+        /* "trust": the same font as the rest, sitting on a band of the yellow light */
         .bl-bio-mark {
-          font-family:"Doto", ${t.sans}; font-weight:800; letter-spacing:0; text-transform:uppercase; color:#141413;
-          padding:0 0.08em; text-shadow:none;
+          color:#141413; padding:0 0.08em; text-shadow:none;
           background:linear-gradient(180deg, transparent 58%, rgba(242,215,102,0.85) 58%, rgba(242,215,102,0.85) 94%, transparent 94%);
         }
-        /* what I do, as one paragraph set in three lines: the problem
-           (quiet), the fix (in ink), and who I am (quiet, my name in ink) */
+        /* what I do: one short paragraph in the headline's font, one size, one colour */
         .bl-bio-sub {
-          margin:0; max-width:none; font-family:${t.sans}; font-size:clamp(15px, calc(0.42vw + 11px), 18px);
-          font-weight:400; line-height:1.6; letter-spacing:-0.005em; color:rgba(18,18,16,0.64); text-wrap:pretty;
+          margin:0; max-width:44ch; font-family:${t.sans}; font-size:clamp(15px, calc(0.42vw + 11px), 18px);
+          font-weight:400; line-height:1.55; letter-spacing:-0.005em; color:rgba(18,18,16,0.66); text-wrap:balance;
         }
-        .bl-bio-l { display:block; }
-        .bl-bio-l-fix { color:#141413; font-weight:500; }
-        .bl-bio-sub b { font-weight:500; color:#141413; }
         /* the arrival: the headline word by word, then the rest block by
            block, each rising a little and fading in. Only opacity and
            transform move, and nothing is held once it has landed */
@@ -10886,8 +10902,7 @@ export default function PortfolioDashboard() {
             /* the bio, a little smaller */
             .bl-site .bl-bio { width:100%; }
             .bl-site .bl-bio-head { font-size:clamp(26px, calc(3.4vw + 12px), 44px); }
-            .bl-site .bl-bio-sub { font-size:clamp(15px, calc(0.9vw + 11px), 17px); max-width:46ch; text-wrap:balance; }
-            .bl-site .bl-bio-l { display:inline; }
+            .bl-site .bl-bio-sub { font-size:clamp(15px, calc(0.9vw + 11px), 17px); }
             /* very short screens drop the tag */
             .bl-site .bl-proud-frame {
               grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center;
