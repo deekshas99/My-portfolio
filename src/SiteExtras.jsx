@@ -385,10 +385,12 @@ const ambient = new Ambient();
    phone one at the foot of the screen) */
 const listeners = new Set();
 let musicOn = false;
+let chosen = false; // the visitor has turned it on or off themselves
 // the button shows it playing only once sound is actually coming out
 const audible = () => musicOn && !!ambient.ctx && ambient.ctx.state === "running";
 const emit = () => listeners.forEach((fn) => fn(audible()));
 function setMusic(next, remember) {
+  if (remember) chosen = true;
   if (next) { ambient.start(); ambient.ctx?.resume(); } else ambient.stop();
   musicOn = next;
   if (ambient.ctx && !ambient.ctx.onstatechange) ambient.ctx.onstatechange = emit;
@@ -411,11 +413,12 @@ function armMusic() {
   // it starts on its own, slowly, 2.5s after the page opens. Most browsers
   // hold sound back until the visitor's first click or key, so if it was
   // held, that first press lets it out (the fade-in waits for it)
-  setTimeout(() => { if (!musicOn) setMusic(true, false); }, 2500);
+  setTimeout(() => { if (!musicOn && !chosen) setMusic(true, false); }, 2500);
   const first = (e) => {
     if (e.target instanceof Element && e.target.closest(".bl-music")) return;
     window.removeEventListener("pointerdown", first, true);
     window.removeEventListener("keydown", first, true);
+    if (chosen && !musicOn) return; // they switched it off: leave it off
     if (!musicOn) setMusic(true, false);
     else if (ambient.ctx && ambient.ctx.state !== "running") ambient.ctx.resume().then(() => { ambient.next = ambient.ctx.currentTime + 0.06; });
   };

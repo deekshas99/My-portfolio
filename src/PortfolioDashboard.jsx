@@ -19,6 +19,8 @@ import {
   Presentation,
   Users,
   ClipboardCheck,
+  Link2,
+  Check,
 } from "lucide-react";
 import { siMiro, siDovetail, siRhinoceros, siSketchup, siBlender } from "simple-icons";
 import StillworldHome from "./StillworldHome";
@@ -26,8 +28,12 @@ import { COVER } from "./stillworld/cover";
 import { supportsWebGL2 } from "./lib/webgl";
 import CaseStudy from "./CaseStudy";
 import { CustomCursor, MusicToggle } from "./SiteExtras.jsx";
+import ProcessStage, { STEPS } from "./ProcessStage.jsx";
 import MindMap, { mindMapThreadCount } from "./MindMap";
 import { caseStudyCover } from "./caseStudyChapters.mjs";
+import { NIGHT_CSS } from "./nightStyles.js";
+import Dock, { AT, GO, Sky, tell } from "./Dock.jsx";
+import { fromPath, slug, tabTitle, tidy, toPath } from "./pages.js";
 
 /* ----------------------------------------------------------------
    tokens
@@ -513,6 +519,9 @@ const projects = [
     highlights: ["40% less manual payout work for creators"],
     sector: "DeFi",
     layout: "article", // reads as one long article with a side index
+    night: true, // opens in the dark, like About me (src/nightStyles.js)
+    articleMark: "shared", // the word of the title in yellow
+    opening: { src: "/aurora/YqYMErJcD3yDdwohBA9N322JIU.jpg", w: 2880, h: 1620, alt: "The Aurora dashboard: balances, live prisms and every payment in one place." },
     nextId: "podcaster",
     wordmark: "aurora",
     hideOverviewClient: true,
@@ -526,10 +535,10 @@ const projects = [
     deliverables: "Product design, strategy, prototyping",
     team: "2-person team",
     figures: [
-      { label: "Bitcoin block confirmation, the delay every tip had to survive", value: "10+ min" },
-      { label: "Professional and semi-professional creators worldwide", value: "50M+" },
       { label: "Less manual payout work for creator teams", value: "40%" },
       { label: "Task completion in usability testing", value: "85%+" },
+      { label: "Professional and semi-professional creators worldwide", value: "50M+" },
+      { label: "Bitcoin block confirmation, the delay every tip had to survive", value: "10+ min" },
     ],
     subject: "Bitcoin payment distribution app",
     accent: "#E0A44A",
@@ -552,11 +561,6 @@ const projects = [
       {
         type: "p",
         text: "I was the product designer in a team of two. I owned the research, the information architecture, every flow, the visual system and the prototypes we tested and pitched with. Every decision came back to one goal: make Bitcoin more usable for people, not just for protocols.",
-      },
-      {
-        type: "image",
-        src: "/aurora/YqYMErJcD3yDdwohBA9N322JIU.jpg",
-        caption: "The Aurora dashboard. Balances, live prisms and every payment in one place.",
       },
 
       {
@@ -1690,9 +1694,10 @@ function cardHoverImage(project) {
 function Card({ project, onOpen, below = false }) {
   const cover = project.cardCover || project.widget;
   const hover = cover ? cardHoverImage(project) : null;
-  const open = () => project.href
-    ? window.open(project.href, "_blank", "noopener,noreferrer")
-    : onOpen(project);
+  // a real link, so it can be copied, or opened in a new tab
+  const link = project.href
+    ? { href: project.href, target: "_blank", rel: "noopener noreferrer" }
+    : { href: toPath({ project }), onClick: here(() => onOpen(project)) };
   const chips = (
     <span className="bl-card-chips">
       {project.disciplines.map((d) => (
@@ -1744,7 +1749,7 @@ function Card({ project, onOpen, below = false }) {
      whole block opens it */
   if (below) {
     return (
-      <button className="bl-cardx" onClick={open}>
+      <a className="bl-cardx" {...link}>
         <span className="bl-card" data-swap={hover ? "true" : undefined}>
           {face}
           <span className="bl-card-tags">{chips}</span>
@@ -1753,14 +1758,14 @@ function Card({ project, onOpen, below = false }) {
           <span className="bl-card-name">{project.title}</span>
           {project.sector && <span className="bl-card-sector">{project.sector}</span>}
         </span>
-      </button>
+      </a>
     );
   }
   return (
-    <button className="bl-card" data-swap={hover ? "true" : undefined} onClick={open}>
+    <a className="bl-card" data-swap={hover ? "true" : undefined} {...link}>
       {face}
       {foot}
-    </button>
+    </a>
   );
 }
 
@@ -1955,11 +1960,43 @@ function ContactButton({ onClick, className = "" }) {
   );
 }
 
-function CaseStudyActions({ backRef, onBack }) {
+/* copies this page's address; on phones it opens the share sheet */
+function ShareLink({ className = "" }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!done) return undefined;
+    const id = setTimeout(() => setDone(false), 2200);
+    return () => clearTimeout(id);
+  }, [done]);
+  const share = async () => {
+    const url = window.location.origin + window.location.pathname;
+    if (navigator.share && window.matchMedia("(pointer:coarse)").matches) {
+      try { await navigator.share({ title: document.title, url }); } catch { /* closed without sharing */ }
+      return;
+    }
+    try { await navigator.clipboard.writeText(url); }
+    catch {
+      const box = Object.assign(document.createElement("textarea"), { value: url });
+      document.body.appendChild(box); box.select(); document.execCommand("copy"); box.remove();
+    }
+    setDone(true);
+  };
   return (
-    <button ref={backRef} type="button" className="bl-case-metal bl-case-back" onClick={onBack} aria-label="Go back">
-      <SilverArrow />
+    <button type="button" className={`bl-share ${className}`.trim()} onClick={share} aria-label={done ? "Link copied" : "Copy link"}>
+      {done ? <Check size={16} strokeWidth={1.7} aria-hidden="true" /> : <Link2 size={16} strokeWidth={1.7} aria-hidden="true" />}
+      <span>{done ? "Link copied" : "Copy link"}</span>
     </button>
+  );
+}
+
+function CaseStudyActions({ backRef, onBack, share = false }) {
+  return (
+    <>
+      <button ref={backRef} type="button" className="bl-case-metal bl-case-back" onClick={onBack} aria-label="Go back">
+        <SilverArrow />
+      </button>
+      {share && <ShareLink className="is-round" />}
+    </>
   );
 }
 
@@ -2846,9 +2883,12 @@ function ReadBar({ onClose, onNavigate, current }) {
           </span>
         ))}
       </nav>
-      <button type="button" className="bl-read-nav bl-read-contact" onClick={() => onNavigate("about")}>
-        Contact
-      </button>
+      <span className="bl-read-contact">
+        <ShareLink />
+        <button type="button" className="bl-read-nav" onClick={() => onNavigate("about")}>
+          Contact
+        </button>
+      </span>
     </header>
   );
 }
@@ -2915,6 +2955,101 @@ function ArticlePage({ piece, onClose, onNavigate }) {
       </div>
     </div>
   );
+}
+
+/* the dark opening of a case study, set like About me's first screen: what
+   it is on the left, its numbers on the right, the facts, then the product.
+   It holds still while the light page slides up over it */
+function CaseOpening({ project, facts, onClose }) {
+  const box = useRef(null);
+  useEffect(() => {
+    const el = box.current, view = el?.parentElement;
+    if (!el || !view) return undefined;
+    // taller than the screen: it stops once its foot is reached
+    const fit = () => el.style.setProperty("--stick", `${Math.min(0, view.clientHeight - el.offsetHeight)}px`);
+    const ro = new ResizeObserver(fit);
+    ro.observe(el); ro.observe(view);
+    return () => ro.disconnect();
+  }, []);
+  // reading down puts the menu away; any move up brings it back
+  useEffect(() => {
+    const view = box.current?.parentElement, stage = view?.closest(".bl-stage");
+    if (!stage) return undefined;
+    let last = view.scrollTop;
+    const onScroll = () => {
+      const y = view.scrollTop;
+      if (Math.abs(y - last) < 6) return;
+      stage.dataset.bar = y > last && y > 80 ? "away" : "here";
+      last = y;
+    };
+    view.addEventListener("scroll", onScroll, { passive: true });
+    return () => { view.removeEventListener("scroll", onScroll); delete stage.dataset.bar; };
+  }, []);
+  const title = project.articleTitle || project.tagline || project.title;
+  const [before, after] = project.articleMark ? title.split(project.articleMark) : [title];
+  return (
+    <header className="bl-co" ref={box}>
+      <div className="bl-co-screen">
+        <div className="bl-co-acts">
+          <button type="button" onClick={onClose}><ArrowLeft size={17} strokeWidth={1.4} aria-hidden="true" />My work</button>
+          <ShareLink />
+        </div>
+        <div className="bl-co-main">
+          <div>
+            <h1>{before}{after !== undefined && <><em>{project.articleMark}</em>{after}</>}</h1>
+            {project.brief && <p className="bl-co-brief">{project.brief}</p>}
+          </div>
+          {project.figures?.length > 0 && (
+            <ul className="bl-co-stats">
+              {project.figures.map((f, i) => {
+                const [, n, sign, unit] = f.value.match(/^([^+%]*)([+%]*)(.*)$/);
+                return (
+                  <li key={f.label} style={{ "--i": i }}>
+                    <strong>{n}{sign && <i>{sign}</i>}{unit && <small>{unit}</small>}</strong>
+                    <span>{f.label}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+        {facts.length > 0 && (
+          <dl className="bl-co-facts">
+            {facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+        )}
+      </div>
+      {project.opening && (
+        <figure className="bl-co-pic"><img src={project.opening.src} width={project.opening.w} height={project.opening.h} alt={project.opening.alt} /></figure>
+      )}
+    </header>
+  );
+}
+
+/* the film behind My work and the case study openings, under dark glass.
+   Blurring a full-screen film live, under a page of cards, halves the frame
+   rate; so it is drawn very small, already blurred, and stretched to fit */
+function Dusk() {
+  const canvas = useRef(null);
+  useEffect(() => {
+    const el = canvas.current, c = el.getContext("2d", { alpha: false });
+    const film = Object.assign(document.createElement("video"), { src: ABOUT_FILM, muted: true, loop: true, playsInline: true, preload: "auto" });
+    const draw = () => {
+      if (film.readyState < 2 || document.hidden) return;
+      const W = el.width, H = el.height, k = Math.max((W + 12) / film.videoWidth, (H + 12) / film.videoHeight), w = film.videoWidth * k, h = film.videoHeight * k;
+      c.filter = "blur(2px)";
+      c.drawImage(film, (W - w) / 2, (H - h) * 0.28, w, h);
+      el.dataset.ready = "true";
+    };
+    // small, and in the screen's own proportions
+    const fit = () => { const W = el.clientWidth || 1, H = el.clientHeight || 1, k = 160 / Math.max(W, H); el.width = Math.max(1, Math.round(W * k)); el.height = Math.max(1, Math.round(H * k)); draw(); };
+    const ro = new ResizeObserver(fit); ro.observe(el);
+    film.addEventListener("loadeddata", draw);
+    let id = 0;
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) { film.play().catch(() => {}); id = setInterval(draw, 50); }
+    return () => { clearInterval(id); ro.disconnect(); film.pause(); film.removeAttribute("src"); film.load(); };
+  }, []);
+  return <div className="bl-dusk" aria-hidden="true"><canvas ref={canvas} /></div>;
 }
 
 /* a case study read as one long article: a title and facts up top, a
@@ -3032,18 +3167,19 @@ function CaseArticle({ project, onClose, onContact, onOpen }) {
   };
 
   return (
-    <div className="bl-detail bl-article bl-ca" data-open="true">
+    <div className="bl-detail bl-article bl-ca" data-open="true" data-night={project.night ? "true" : undefined}>
       {/* the same silver back arrow and Contact pill as the other case studies */}
-      <div className="bl-ca-bar">
+      {!project.night && <div className="bl-ca-bar">
         <CaseStudyActions onBack={onClose} />
         <ContactButton onClick={onContact} />
-      </div>
+        <ShareLink />
+      </div>}
       <div className="bl-read-scroll bl-ca-scroll" ref={scroller}>
-        <header className="bl-ca-top">
+        {project.night ? <CaseOpening project={project} facts={facts} onClose={onClose} /> : <header className="bl-ca-top">
           <p className="bl-ca-kicker">{project.title}</p>
           <h1>{project.articleTitle || project.tagline || project.title}</h1>
           {project.brief && <p className="bl-ca-brief">{project.brief}</p>}
-        </header>
+        </header>}
 
         <div className="bl-ca-sheet">
           <nav className="bl-ca-index" aria-label="Sections">
@@ -3062,7 +3198,7 @@ function CaseArticle({ project, onClose, onContact, onOpen }) {
           </nav>
 
           <article className="bl-ca-body">
-            {facts.length > 0 && (
+            {!project.night && facts.length > 0 && (
               <dl className="bl-ca-facts">
                 {facts.map(([k, v]) => (
                   <div key={k}>
@@ -3073,7 +3209,7 @@ function CaseArticle({ project, onClose, onContact, onOpen }) {
               </dl>
             )}
 
-            {project.figures?.length > 0 && (
+            {!project.night && project.figures?.length > 0 && (
               <div className="bl-ca-stats">
                 {project.figures.map((f) => (
                   <div key={f.label}>
@@ -3934,6 +4070,15 @@ const CONTACT_EMAIL = "deekshasatapathy@gmail.com";
    three social links in a translucent capsule, ringed with its own rim of
    liquid glass. On My work, where there is no film behind the page, the
    rim carries the film itself (film) so the glass has something to show */
+/* the glass block in the desktop menu: the three tools and three skills I
+   lean on most, and two wins, a sentence each */
+const DOCK_BEST = {
+  tools: ["Figma", "Framer", "Three.js"],
+  skills: ["Prototyping", "Brand identity", "Front-end"],
+  // TODO: name the winning site in the second one
+  wins: [["Won the", "Bitcoin Design Hackathon", "2025."], ["Won at", "Awwwards", "for website design."]],
+};
+
 function NavContact({ film = false, className = "" }) {
   const [copied, setCopied] = useState(false);
   const copy = () => {
@@ -4011,17 +4156,14 @@ function TestimonialSheet({ open, onClose }) {
   );
 }
 
-function SidePill() {
+function SidePill({ bare = false }) {
   return (
     /* on My work, down the right: the contact capsule, then the pill, each
-       in its own rim of liquid glass following its shape, the film playing
-       under each (clear and lens-bright through the rim, softly blurred
-       through the pill's frosted glass) */
+       in its own rim of liquid glass following its shape, with the page's
+       film (Dusk) showing through the rims */
     <div className="bl-sidecol">
-      <MusicToggle className="bl-music-top bl-music-by-side" />
-      <NavContact film />
+      {!bare && <><MusicToggle className="bl-music-top bl-music-by-side" /><NavContact /></>}
       <div className="bl-lq bl-sidepill-rim">
-        <video className="bl-lq-film" src={ABOUT_FILM} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
         <div className="bl-sidepill-wrap">
           <aside className="bl-sidepill" aria-label="About and contact">
             <RangeDisc paused={false} />
@@ -4151,7 +4293,7 @@ const TALK_STATS = [
   { value: "100+", label: "Screens designed and shipped", org: "Border Wallets" },
   { value: "40%", label: "Less manual payout work", org: "Bitshala" },
   { value: "85%+", label: "Task completion in testing", org: "Bitshala" },
-  { value: "$5K", label: "Hackathon prize, as winners", org: "Split Prism" },
+  { value: "6", label: "Clients at my own studio", org: "Black Lotus" },
 ];
 
 function TalkWidget() {
@@ -4251,36 +4393,52 @@ function ProfileStack() {
 /* the About bio. The headline arrives word by word (only the first time
    About me opens in a visit); "trust" is set in the dot font */
 const BIO_HEAD = ["I", "design", "the", "moment", "someone", "decides", "to", "*trust", "you."];
+/* the first screen's numbers: from the résumé and the case studies, each a
+   link to the work behind it (`open` is a project's id) */
+const BIO_STATS = [
+  { value: "15", sign: "+", label: "Projects designed", more: "Products, brands and games", href: "/work", tab: "tool" },
+  { value: "100", sign: "+", label: "Screens shipped", more: "Border Wallets, donor engagement up 7%", href: "/work/border-wallets", tab: "tool", open: "border-wallets" },
+  { value: "40", sign: "%", label: "Less manual payout work", more: "Aurora, for creator teams", href: "/work/aurora", tab: "tool", open: "aurora" },
+  { value: "6", sign: "", label: "Clients at my own studio", more: "Including Mayfair Hotels and Nexion", href: "/work/brands", tab: "site" },
+];
 // whether the bio's arrival has already played in this visit
 let bioPlayed = false;
-// the round covers in front of "See my work"
-/* desktop "About me": one pinned stage played through by scrolling. A
-   sheet of frosted glass holds the bio and the achievements over the film,
-   which runs behind the whole page; the last scroll lifts the glass away
-   and brings up the career, range and skills widgets */
+// screens before the achievements: the headline, then the steps of the process
+const BUILD = STEPS.length;
+/* "About me": one pinned stage played through by scrolling. A full page of
+   smoky glass over the film tells how I work: one screen is drawn,
+   reshaped and built in three steps, one to a scroll; then the achievements grow to fill
+   the glass; the last scroll lifts the glass away and brings up the
+   career, range and skills widgets */
 function AboutBento({ onWork }) {
   const ref = useRef(null);
   const [idx, setIdx] = useState(0);
+  const [part, setPart] = useState(0); // which step of the story is up
   // the bio's headline arrives word by word only the first time About me opens
   // in a visit; coming back to it later, it is simply there
   const [bioStill] = useState(() => bioPlayed);
   useEffect(() => { bioPlayed = true; }, []);
   // the whole page is one stage pinned in .bl-scroll, one screen (--vh)
-  // tall, played through by scrolling two screens' worth:
-  //   --p (first screen, 0 to 1): the bio lifts away and the achievement
-  //       card grows from half the screen's width to fill the stage;
-  //   --w (second screen, 0 to 1): the band of film with the widgets,
-  //       peeking up from the foot all along, slides up over everything
+  // tall, played through by scrolling:
+  //   data-part (0 to 3): the headline, then each step of the process;
+  //   --p (next screen, 0 to 1): the achievement card grows from half the
+  //       screen's width to fill the stage;
+  //   --w (last screen, 0 to 1): the glass lifts away and the widgets rise
   useEffect(() => {
     const el = ref.current;
     const sc = el?.closest(".bl-scroll");
     if (!el || !sc) return undefined;
     let raf = 0;
     let measured = false;
+    let told = -1; // the screen the menu was last told about
     const update = () => {
       raf = 0;
       const vh = sc.clientHeight;
-      const q = Math.min(2, Math.max(0, sc.scrollTop / vh));
+      const at = Math.max(0, sc.scrollTop / vh);
+      const q = Math.min(2, Math.max(0, at - BUILD));
+      const screen = Math.min(BUILD + 2, Math.round(at));
+      if (screen !== told) { told = screen; tell(AT, screen); }
+      setPart(Math.min(BUILD + 1, Math.round(at)));
       // sizes are read only on the first frame and on resize, never on every
       // scroll frame (reading layout while scrolling makes it stutter)
       if (!measured) {
@@ -4288,7 +4446,7 @@ function AboutBento({ onWork }) {
         el.style.setProperty("--vh", `${vh}px`);
         // the top bar floats over the page here: the stage starts below it
         const bar = sc.closest(".bl-main")?.querySelector(".bl-topbar");
-        const top = bar ? bar.getBoundingClientRect().bottom - sc.getBoundingClientRect().top : 0;
+        const top = bar ? bar.getBoundingClientRect().bottom - sc.getBoundingClientRect().top : 24;
         el.style.setProperty("--top", `${Math.max(0, Math.round(top))}px`);
       }
       el.style.setProperty("--p", Math.min(1, q).toFixed(4));
@@ -4334,7 +4492,7 @@ function AboutBento({ onWork }) {
     // while the big card is on screen, the arrow keys move along it
     const onKey = (e) => {
       if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-      const q = sc.scrollTop / sc.clientHeight;
+      const q = sc.scrollTop / sc.clientHeight - BUILD;
       if (q < 0.45 || q > 1.5 || e.target.closest?.("input, textarea")) return;
       e.preventDefault();
       const n = credits.length;
@@ -4366,10 +4524,13 @@ function AboutBento({ onWork }) {
     sc.addEventListener("scroll", onScroll, { passive: true });
     sc.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
+    const onGo = (e) => sc.scrollTo({ top: e.detail * sc.clientHeight, behavior: "smooth" });
+    window.addEventListener(GO, onGo);
     sc.classList.add("bl-scroll-story");
     update();
     return () => {
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener(GO, onGo);
       sc.removeEventListener("scroll", onScroll);
       sc.removeEventListener("wheel", onWheel);
       sc.removeEventListener("touchstart", onTouchStart);
@@ -4380,6 +4541,10 @@ function AboutBento({ onWork }) {
     };
   }, []);
 
+  const toScreen = (k) => {
+    const sc = ref.current?.closest(".bl-scroll");
+    sc?.scrollTo({ top: k * sc.clientHeight, behavior: "smooth" });
+  };
   const n = credits.length;
   const go = (d) => setIdx((i) => (i + d + n) % n);
   const c = credits[idx];
@@ -4394,65 +4559,61 @@ function AboutBento({ onWork }) {
   };
 
   return (
-    <div className="bl-story" ref={ref}>
+    <div className="bl-story" ref={ref} data-part={part} style={{ "--screens": BUILD + 3 }}>
       <div className="bl-story-run">
-        {/* three resting places: the bio, the big card, the widgets */}
-        <span className="bl-snap" style={{ top: 0 }} aria-hidden="true" />
-        <span className="bl-snap" style={{ top: "var(--vh)" }} aria-hidden="true" />
-        <span className="bl-snap" style={{ top: "calc(var(--vh) * 2)" }} aria-hidden="true" />
+        {/* the resting places: the headline, the three steps, the big card,
+           the widgets */}
+        {Array.from({ length: BUILD + 3 }, (_, i) => (
+          <span className="bl-snap" key={i} style={{ top: `calc(var(--vh) * ${i})` }} aria-hidden="true" />
+        ))}
         <div className="bl-story-pin">
           <div className="bl-story-area">
-            <div className="bl-story-bio">
-              {/* the bio, one quiet column in the centre: availability, the
-                 headline, what I do, who I am, and the way to my work */}
-              <div className="bl-bio" data-still={bioStill ? "true" : "false"}>
-<h1 className="bl-bio-head">
-                  {BIO_HEAD.map((w, i) => (
-                    <React.Fragment key={i}>
-                      <span className={`bl-bio-w${w[0] === "*" ? " bl-bio-mark" : ""}`} style={{ "--i": i }}>
-                        {w[0] === "*" ? w.slice(1) : w}
-                      </span>{" "}
-                    </React.Fragment>
-                  ))}
-                </h1>
-                <p className="bl-bio-sub bl-bio-in" style={{ "--d": 5 }}>
-                  I find where things break, redesign them, and build the fix. I'm Deeksha, a brand and product designer who codes.
-                </p>
-              </div>
+            <ProcessStage part={part} />
+            <div className="bl-bio" data-still={bioStill ? "true" : "false"}>
+              <h1 className="bl-bio-head">
+                {BIO_HEAD.map((w, i) => (
+                  <React.Fragment key={i}>
+                    <span className={`bl-bio-w${w[0] === "*" ? " bl-lit" : ""}`} style={{ "--i": i }}>
+                      {w[0] === "*" ? w.slice(1) : w}
+                    </span>{" "}
+                  </React.Fragment>
+                ))}
+              </h1>
+              <p className="bl-bio-line">
+                I'm Deeksha Satapathy, a design engineer. I take products and brands from the first user
+                interview to finished, working front-end, and I'm at my best when the subject is hard,
+                like Bitcoin, fintech or air quality.{" "}
+                <span className="bl-bio-more2">Today I run my own studio, Black Lotus.</span>
+              </p>
+              <ul className="bl-bio-stats">
+                {BIO_STATS.map((f, i) => (
+                  <li key={f.label} style={{ "--i": i }}>
+                    <a href={f.href} onClick={here(() => onWork(f.tab, f.open))}>
+                      <span className="bl-bio-num">{f.value}{f.sign && <i>{f.sign}</i>}</span>
+                      <span className="bl-bio-what"><b>{f.label}</b><small>{f.more}</small></span>
+                      <ArrowUpRight aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                className="bl-bio-cue"
+                onClick={() => toScreen(1)}
+              >
+                Scroll to see how I work
+              </button>
             </div>
 
-            {/* the achievements: small under the bio at first, half the
-               screen wide, as the rolling strip; the box grows in place to
-               fill the stage, the strip giving way to the card (one
-               achievement at a time inside four corner brackets, buttons to
-               move along at its foot) */}
+            {/* the achievements: the box grows to fill the stage as the story
+               shrinks away: one achievement at a time inside four corner
+               brackets, buttons to move along at its foot */}
             <section
               className="bl-proud"
               aria-label="Things I am proud of"
               onPointerDown={onDown}
               onPointerUp={onUp}
             >
-              {/* small: the first design, the slim strip of frames rolling
-                 slowly sideways on a loop (repeated, so the seam never
-                 shows); it fades as the box grows and the card takes over */}
-              <div className="bl-proud-strip">
-                <h3 className="bl-spread-label">Things I am proud of</h3>
-                <div className="bl-reel bl-reel-min">
-                  <ol className="bl-reel-track">
-                    {[0, 1, 2, 3].map((copy) =>
-                      credits.map((cr, i) => (
-                        <li className="bl-reel-frame" key={`${copy}-${cr.title}`} aria-hidden={copy > 0 ? "true" : undefined}>
-                          <span className="bl-reel-img">{cr.img && <img src={cr.img} alt="" />}</span>
-                          <span className="bl-reel-cap">
-                            <b>{String(i + 1).padStart(2, "0")}</b> {cr.role}, {cr.title}
-                          </span>
-                        </li>
-                      ))
-                    )}
-                  </ol>
-                </div>
-              </div>
-              {/* big: the card */}
               <div className="bl-proud-card">
               <header className="bl-proud-head">
                 <h3 className="bl-spread-label">Things I am proud of</h3>
@@ -4495,9 +4656,8 @@ function AboutBento({ onWork }) {
             </section>
           </div>
 
-          {/* the band of background film with the career / range / skills
-             bento over it: its top 15% shows below the stage from the
-             start, and the last scroll brings the whole of it up */}
+          {/* the film, behind everything, with the career / range / skills
+             bento over it, which the last scroll brings up */}
           <div className="bl-story-widgets">
             <AboutPhoto />
           </div>
@@ -4522,7 +4682,7 @@ const HOW_I_WORK = [
    on the right, a pill of frosted glass set in a rim of liquid glass that
    runs to the screen's edges, holding the range map and the numbers from
    client work */
-function WidgetPage() {
+function WidgetPage({ small }) {
   return (
     <div className="bl-wpage">
       <section className="bl-wpanel" aria-label="Career, specialties and how I work">
@@ -4559,6 +4719,13 @@ function WidgetPage() {
               </div>
             ))}
           </dl>
+          {!small && (
+            <ul className="dk-nums" aria-label="Numbers from client work">
+              {TALK_STATS.map((s) => (
+                <li key={s.value + s.label}><strong>{s.value}</strong><span>{s.label}</span><small>{s.org}</small></li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="bl-wgroup bl-wgroup-how">
           <header className="bl-wsec-head">
@@ -4577,7 +4744,8 @@ function WidgetPage() {
         </div>
       </section>
 
-      <aside className="bl-lq bl-wrim" aria-label="My range and numbers">
+      {/* on desktop the range is a tile of the menu (Dock.jsx) */}
+      {small && <aside className="bl-lq bl-wrim" aria-label="My range and numbers">
         <div className="bl-wpill">
           <header className="bl-pad-head">
             <h3 className="bl-pad-label">My range</h3>
@@ -4595,9 +4763,9 @@ function WidgetPage() {
             ))}
           </ul>
         </div>
-      </aside>
+      </aside>}
       {/* phones and tablets: the contact closes the page */}
-      <NavContact className="bl-navc-end" />
+      {small && <NavContact className="bl-navc-end" />}
     </div>
   );
 }
@@ -4614,9 +4782,17 @@ function AboutPhoto() {
   // first frame is ready, so no placeholder picture flashes up first; the
   // still fades in the same way once it has loaded
   const [playing, setPlaying] = useState(false);
+  // desktop has the gradient (Sky) behind it instead
+  const [small, setSmall] = useState(isSmall);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1080px)");
+    const on = () => setSmall(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
   return (
     <figure className="bl-spread-photo">
-      {ABOUT_BACKDROP ? (
+      {!small ? null : ABOUT_BACKDROP ? (
         <img
           src={ABOUT_BACKDROP}
           alt=""
@@ -4639,7 +4815,7 @@ function AboutPhoto() {
           onPlaying={() => setPlaying(true)}
         />
       )}
-      <WidgetPage />
+      <WidgetPage small={small} />
     </figure>
   );
 }
@@ -4915,8 +5091,21 @@ function playClick() {
 }
 const CLICKABLE = 'button, a[href], [role="button"], [role="tab"], summary';
 
+/* what the address asks for */
+const readAddress = () => fromPath(window.location.pathname, { projects, writing, tabOf: projectCategory });
+/* a plain click opens a link here; with ctrl, shift or the middle button it
+   is left to the browser (a new tab) */
+const here = (go) => (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+  e.preventDefault();
+  go();
+};
+
+const isSmall = () => window.matchMedia("(max-width: 1080px)").matches;
+
 function Dashboard() {
-  const [view, setView] = useState("about");
+  const [start] = useState(readAddress);
+  const [view, setView] = useState(isSmall() && start.tab === "articles" ? "writing" : start.view);
   // narrow screens: the flower menu rests folded as one small button at the
   // foot of the screen and blooms open when tapped. It starts open.
   const [bloom, setBloom] = useState(true);
@@ -4943,24 +5132,65 @@ function Dashboard() {
       document.removeEventListener("keydown", esc);
     };
   }, [bloom]);
-  const [filter, setFilter] = useState("tool");
-  const [workCat, setWorkCat] = useState("tool"); // desktop "My work": selected category column
+  const [filter, setFilter] = useState(start.tab === "articles" ? "tool" : start.tab);
+  const [workCat, setWorkCat] = useState(start.tab); // desktop "My work": selected category column
   const [howOpen, setHowOpen] = useState(false); // the How I work page
   const [sort, setSort] = useState("recent");
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(null);
-  const [article, setArticle] = useState(null);
+  const [open, setOpen] = useState(start.project);
+  const [article, setArticle] = useState(start.article);
   const [board, setBoard] = useState(false);
   // the Range panel starts closed; it opens when the visitor reaches the
   // bottom of the About page, or from the "My range" button
   const [profile, setProfile] = useState(false);
   const [railPinned, setRailPinned] = useState(false);
-  const [narrow, setNarrow] = useState(false);
+  const [narrow, setNarrow] = useState(isSmall);
   const [short, setShort] = useState(false);
   const [dial, setDial] = useState(false);
   const [menu, setMenu] = useState(false);
   const [leaving, setLeaving] = useState(null);
   const hubRef = useRef(null);
+
+  /* every page has its own address (src/pages.js): the address follows what
+     is on screen, and Back and Forward put the screen back */
+  const wasNarrow = useRef(narrow), addressed = useRef(narrow);
+  const tab = narrow ? filter : workCat;
+  useEffect(() => {
+    // phones show writing as its own page, the desktop as a column of My
+    // work: resizing from one to the other stays on the same thing
+    if (narrow === wasNarrow.current) return;
+    wasNarrow.current = narrow;
+    if (narrow) { if (workCat !== "articles") setFilter(workCat); else if (view === "work") setView("writing"); }
+    else if (view === "writing") { setWorkCat("articles"); setView("work"); } else setWorkCat(filter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [narrow]);
+  const address = toPath({ view, tab, project: open, article });
+  const firstAddress = useRef(true);
+  useEffect(() => {
+    document.title = tabTitle(address, (open || article)?.title);
+    if (addressed.current !== narrow) { addressed.current = narrow; return; } // still changing over
+    const first = firstAddress.current;
+    firstAddress.current = false;
+    // the first one is only read, or an old or mistyped address put right
+    if (first && readAddress().view !== "about") return;
+    if (tidy(window.location.pathname) === address) return;
+    window.history[first ? "replaceState" : "pushState"](null, "", address + window.location.search);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address]);
+  useEffect(() => {
+    const onPop = () => {
+      const at = readAddress();
+      setProfile(false);
+      setOpen(at.project);
+      setArticle(at.article);
+      setView(isSmall() && at.tab === "articles" ? "writing" : at.view);
+      if (at.view === "about") return;
+      setWorkCat(at.tab);
+      if (at.tab !== "articles") setFilter(at.tab);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // a soft click on every press of a button or link (pointer or keyboard)
   useEffect(() => {
@@ -5068,43 +5298,30 @@ function Dashboard() {
   const BRAND_ORDER = ["nexion", "thoughtculture", "bitcoin-research-day", "black-lotus", "raya", "vyomaan", "mayfair"];
   const brandRank = (p) => { const i = BRAND_ORDER.indexOf(p.id); return i < 0 ? BRAND_ORDER.length : i; };
   const workColumns = [
-    { key: "tool", glyph: "web", label: "Tools I have designed", note: "I help teams reduce the gap between specs and shipped product.", items: byCat("tool") },
-    { key: "site", glyph: "branding", label: "Brands I have worked on", note: "Designing brands on how people actually think and feel.", items: byCat("site").sort((a, b) => brandRank(a) - brandRank(b)) },
-    { key: "game", glyph: "games", label: "Games out of my passion", note: "Building games as my side passion project.", items: byCat("game") },
-    { key: "articles", glyph: "articles", label: "Articles I have written", note: "Notes and essays on design, product and bitcoin.", articles: writing },
+    { key: "tool", glyph: "web", short: "Tools", label: "Tools I have designed", note: "I help teams reduce the gap between specs and shipped product.", items: byCat("tool") },
+    { key: "site", glyph: "branding", short: "Brands", label: "Brands I have worked on", note: "Designing brands on how people actually think and feel.", items: byCat("site").sort((a, b) => brandRank(a) - brandRank(b)) },
+    { key: "game", glyph: "games", short: "Games", label: "Games out of my passion", note: "Building games as my side passion project.", items: byCat("game") },
+    { key: "articles", glyph: "articles", short: "Articles", label: "Articles I have written", note: "Notes and essays on design, product and bitcoin.", articles: writing },
   ];
   const workSelected = workColumns.find((c) => c.key === workCat) || workColumns[0];
 
-  /* desktop: the work cards are sized to the screen: 92% of the room under
-     the headings, so the height suits any screen and nothing peeks in
-     below them; any further rows are the same height and come in on scroll */
+  /* desktop: the work is a bento, two rows to a screen; any further rows are
+     the same height and come in on scroll */
   const workRowRef = useRef(null);
   useEffect(() => {
     const row = workRowRef.current;
     if (!row || narrow) return undefined;
     const sc = row.closest(".bl-scroll");
     if (!sc) return undefined;
-    // the picture part of each card (its name and services sit below it)
-    const cards = () => [...row.querySelectorAll(":scope > .bl-cardx > .bl-card, :scope > .bl-card")];
+    // the bento's row: two of them fill the room under the heading exactly
     const fit = () => {
-      const list = cards();
-      if (!list.length) return;
-      list.forEach((c) => { c.style.height = ""; c.style.aspectRatio = ""; c.style.marginTop = ""; });
-      const top = list[0].getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
-      const room = sc.clientHeight - top;
-      if (room < 300) return; // too short a screen: keep the usual card shape
-      // each card with its caption takes 92% of the room under the headings,
-      // leaving clear space below
-      const cap = list[0].nextElementSibling;
-      const capH = cap ? cap.getBoundingClientRect().height + 14 : 0;
-      // brands: cards 15% shorter than the rest
-      const h = Math.round((room * 0.92 - capH) * (workCat === "site" ? 0.85 : 1));
-      list.forEach((c) => { c.style.aspectRatio = "auto"; c.style.height = `${h}px`; });
+      const top = row.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop + 18;
+      row.style.setProperty("--rowh", `${Math.max(210, Math.floor((sc.clientHeight - top - 14 - 6) / 2))}px`);
     };
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(sc);
-    return () => { ro.disconnect(); cards().forEach((c) => { c.style.height = ""; c.style.aspectRatio = ""; c.style.marginTop = ""; }); };
+    return () => { ro.disconnect(); };
   }, [workCat, narrow, view]);
 
   // an inline link inside a page heading that opens the About page
@@ -5134,6 +5351,10 @@ function Dashboard() {
       "Brand identity, digital product, games and the occasional room, from a studio of one in India.",
     ],
   };
+
+  const deskHead = workCat === "articles" ? ["Notes and essays on design, product and Bitcoin", "New pieces land on Substack first."] : workHeadings[workCat];
+  // desktop: the menu and its gradient are on every page but the long reads
+  const dock = narrow || article || (open && !open.night) ? undefined : open ? "case" : view === "about" ? "about" : "work";
 
   const heading = {
     work: workHeadings[filter],
@@ -5301,16 +5522,16 @@ function Dashboard() {
         }
         /* the tools I have designed get bigger cards: two to a row */
         .bl-workrow[data-cat="tool"] { grid-template-columns:repeat(2, minmax(0,1fr)); gap:22px; }
-        /* brands: cards 15% shorter (3/4 becomes 3/3.4; desktop sets the
+        /* brands, games and articles share one card shape (desktop sets the
            height in the card fitter instead) */
-        :is(.bl-workrow, .bl-grid)[data-cat="site"] .bl-card { aspect-ratio:30 / 34; }
+        :is(.bl-workrow, .bl-grid):is([data-cat="site"], [data-cat="game"]) .bl-card { aspect-ratio:30 / 34; }
         .bl-workcol-cards { display:flex; flex-direction:column; gap:16px; }
         .bl-workcol-article {
           display:flex; flex-direction:column; gap:10px; padding:0; border:none; cursor:pointer;
-          background:transparent; text-align:left;
+          background:transparent; text-align:left; color:inherit; text-decoration:none; font-size:13.333px;
         }
         .bl-workcol-article img, .bl-workcol-article-ph {
-          width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:16px; display:block;
+          width:100%; aspect-ratio:30 / 34; object-fit:cover; border-radius:52px; display:block;
           background:linear-gradient(150deg, #39393b, #1b1b1d);
         }
         .bl-workcol-article-body { display:flex; flex-direction:column; gap:4px; padding:0 2px; }
@@ -5591,68 +5812,45 @@ function Dashboard() {
           .bl-bento-h { margin-bottom:8px; }
           .bl-bio-lead, .bl-bio-more { font-size:clamp(18px, 1.6vw, 24px); }
         }
-        /* About me (desktop) as one stage, pinned while you scroll through
-           it, with three resting places (the page snaps to each, and one
-           turn of the wheel moves one place):
-           1. the bio, large, over a small achievement card (half the
-              screen wide), with a sliver of the widget band (15%) showing
-              along the foot;
-           2. the bio lifts away and the card grows in place, in its
-              layout, not by zooming, until it fills the stage above the
-              band (--p, 0 to 1);
-           3. the band slides up over everything (--w, 0 to 1).
-           --vh is the scroll box's height, measured; --a the stage above
-           the band, 85% of it */
+        /* About me as one stage, pinned while you scroll through it (the
+           page snaps to each stop, one turn of the wheel moves one):
+           the headline; the three steps of the story; the
+           achievements card grown to fill the stage (--p, 0 to 1); the
+           glass lifted away and the widgets up (--w, 0 to 1).
+           --vh is the scroll box's height, measured; --a the glass's */
         .bl-scroll.bl-scroll-story { scroll-snap-type:y mandatory; }
         .bl-story {
           --vh:640px; --p:0; --w:0;
-          --a:calc(var(--vh) * 0.93); --top:82px; --r:28px;
+          --a:var(--vh); --top:82px; --r:28px;
           --room:calc(var(--a) - var(--top));
           /* the achievements strip's box at rest, and its gap off the glass's foot */
           --card0:clamp(140px, 20.5vh, 178px); --foot:22px;
           --pad-x:clamp(20px, 2.6vw, 44px);
           position:relative;
         }
-        .bl-story-run { position:relative; height:calc(var(--vh) * 3); }
+        .bl-story-run { position:relative; height:calc(var(--vh) * var(--screens, 8)); }
         .bl-snap { position:absolute; left:0; width:1px; height:1px; scroll-snap-align:start; scroll-snap-stop:always; pointer-events:none; }
         .bl-story-pin { position:sticky; top:0; height:var(--vh); overflow:hidden; }
-        /* the stage above the band: no panel of its own, the bio and the
-           achievements sit straight on the page */
-        /* the stage is a sheet of liquid glass over the film (which now
-           runs behind the whole page): clear rather than milky, the film
-           showing through only lightly softened, brighter and richer in
-           colour, as if seen through a thick lens. A bright cut edge runs
-           round its rounded foot, and a slow streak of glare slides across
-           it like light on water. Its two lower corners curve away, so the
-           film rises into them at the far left and right. On the last
-           scroll it slides up off the screen and leaves the film, with the
-           widgets, edge to edge */
+        /* the stage is one full page of smoky frosted glass over the film:
+           dark, so the white drawing and the type stand out, the film a
+           slow soft movement behind it. On the last scroll it slides up
+           off the screen (its foot rounding as it goes, with a bright cut
+           edge) and leaves the film, with the widgets, edge to edge */
         .bl-story-area {
-          position:absolute; left:0; right:0; top:0; height:var(--a); z-index:2;
-          border-radius:0 0 var(--r) var(--r);
+          position:absolute; left:0; right:0; top:0; height:var(--a); z-index:2; overflow:hidden;
+          --round:clamp(0px, calc(var(--w) * 400px), var(--r));
+          border-radius:0 0 var(--round) var(--round);
           background:
-            radial-gradient(90% 75% at 50% 40%, rgba(255,255,255,0.66) 0%, rgba(255,255,255,0.5) 45%, rgba(255,255,255,0.2) 80%, rgba(255,255,255,0.08) 100%),
-            linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0.04) 100%);
-          -webkit-backdrop-filter:blur(13px) saturate(1.8) brightness(1.15) contrast(0.85);
-          backdrop-filter:blur(13px) saturate(1.8) brightness(1.15) contrast(0.85);
-          box-shadow:
-            inset 0 -2px 1px rgba(255,255,255,0.95),
-            inset 2px 0 1px -1px rgba(255,255,255,0.5),
-            inset -2px 0 1px -1px rgba(255,255,255,0.5),
-            inset 0 -18px 26px -18px rgba(255,255,255,0.95),
-            inset 0 -40px 50px -40px rgba(120,140,160,0.35),
-            0 22px 44px -22px rgba(0,0,0,0.5);
+            radial-gradient(75% 60% at 50% 52%, rgba(120,126,138,0.16) 0%, rgba(60,63,70,0.08) 55%, rgba(0,0,0,0) 100%),
+            linear-gradient(180deg, rgba(12,12,14,0.6) 0%, rgba(12,12,14,0.5) 60%, rgba(12,12,14,0.66) 100%);
+          -webkit-backdrop-filter:blur(18px) saturate(1.2) brightness(0.8);
+          backdrop-filter:blur(18px) saturate(1.2) brightness(0.8);
+          box-shadow:inset 0 -1.5px 0 rgba(255,255,255,calc(0.5 * min(1, var(--w) * 12)));
           transform:translateY(calc(var(--w) * -102%));
           will-change:transform;
+          color:#f5f5f2;
         }
-        /* the glare: a soft diagonal streak drifting slowly across the glass */
-        .bl-story-area::before {
-          content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
-          background:
-            linear-gradient(110deg, rgba(255,255,255,0) 30%, rgba(255,255,255,0.26) 44%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0) 58%) 0 0 / 280% 100% no-repeat;
-          animation:bl-rim-glare 14s ease-in-out infinite alternate;
-        }
-        @media (prefers-reduced-motion: reduce) { .bl-story-area::before { animation:none; background-position:60% 0; } }
+        .bl-stage:has(.bl-story) .bl-topnav-btn[data-on="false"] { opacity:0.86; }
         /* About me runs edge to edge on every side: the page loses its
            margins and its rounded frame, and the top bar floats over it (in
            the same place as on the other pages; only its pills take clicks),
@@ -5665,47 +5863,64 @@ function Dashboard() {
         }
         .bl-stage:has(.bl-story) .bl-topbar > * { pointer-events:auto; }
         .bl-main[data-view="about"] .bl-scroll:has(.bl-story) { margin:0; border-radius:0; }
-        /* the bio: centred in the room between the top bar and the
-           achievements, lifting and fading away as the card grows */
-        .bl-story-bio {
-          position:absolute; left:var(--pad-x); right:var(--pad-x); top:var(--top);
-          height:calc(var(--room) - var(--card0) - var(--foot));
-          display:grid; place-items:center;
-          transform:translateY(calc(var(--p) * -36%));
-          opacity:clamp(0, calc(1 - var(--p) * 1.7), 1);
-          will-change:transform, opacity;
-        }
-        /* the bio: one centred column on the glass: the silver plate, the
-           headline (engraved into the glass like the rest of the type), two
-           lines, and the link to my work */
+        /* the first screen: the headline and what I do on the left, the
+           numbers on the right, and the way on at its foot */
         .bl-bio {
-          width:min(100%, 860px); display:flex; flex-direction:column; align-items:center; text-align:center;
-          gap:clamp(10px, 2vh, 18px);
+          position:absolute; z-index:1; left:50%; top:var(--top); bottom:0; translate:-50% 0; box-sizing:border-box;
+          width:min(100% - 2 * clamp(24px, 6vw, 120px), 1480px); padding:0 0 clamp(64px, 11vh, 110px);
+          display:grid; grid-template-columns:minmax(0, 1.22fr) minmax(0, 1fr); column-gap:clamp(48px, 7.5vw, 150px); align-content:center;
+          font-family:${t.sans}; color:#f7f7f4; pointer-events:none;
+          transition:opacity 420ms ease, transform 620ms cubic-bezier(.16,.84,.24,1), visibility 0s 420ms;
         }
+        .bl-story:not([data-part="0"]) .bl-bio { opacity:0; transform:translateY(-34px); visibility:hidden; }
+        .bl-story[data-part="0"] .bl-bio { transition-delay:0s; }
         .bl-bio-head {
-          margin:0; font-family:${t.sans}; font-size:clamp(30px, calc(1.7vw + 14px), 50px); font-weight:400;
-          line-height:1.08; letter-spacing:-0.03em; text-wrap:balance; color:#2c2b28;
-          text-shadow:0 1px 0 rgba(255,255,255,0.9), 0 1.5px 1px rgba(255,255,255,0.35), 0 -1px 0 rgba(0,0,0,0.22);
+          margin:0; font-family:${t.sans}; font-size:clamp(34px, min(9.4vh, 4.3vw), 88px); font-weight:300; align-self:end;
+          line-height:1.08; letter-spacing:-0.035em; text-wrap:balance; color:#f7f7f4; word-spacing:0.05em;
         }
+        .bl-bio-line {
+          margin:clamp(18px, 3.6vh, 38px) 0 0; max-width:33em; font-size:clamp(16px, calc(0.5vw + 10px), 22px); font-weight:300;
+          line-height:1.5; letter-spacing:-0.005em; text-wrap:pretty; color:rgba(247,247,244,0.78);
+        }
+        .bl-bio-stats { list-style:none; margin:0; padding:0; grid-column:2; grid-row:1 / span 2; align-self:center; }
+        .bl-bio-stats li { border-top:1px solid rgba(247,247,244,0.16); }
+        .bl-bio-stats li:last-child { border-bottom:1px solid rgba(247,247,244,0.16); }
+        .bl-bio-stats a {
+          all:unset; box-sizing:border-box; display:grid; grid-template-columns:clamp(112px, 10.4vw, 200px) minmax(0, 1fr) auto; align-items:center; width:100%;
+          padding:clamp(11px, 2.1vh, 24px) 0; pointer-events:auto; cursor:inherit; color:#f7f7f4;
+        }
+        .bl-bio-stats a:focus-visible { outline:2px solid #f7f7f4; outline-offset:4px; border-radius:6px; }
+        .bl-bio-num { font-size:clamp(38px, min(7.6vh, 3.7vw), 74px); font-weight:300; line-height:1; letter-spacing:-0.045em; font-variant-numeric:lining-nums; }
+        .bl-bio-num i { font-style:normal; color:#F2D766; margin-left:0.04em; }
+        .bl-bio-what { display:grid; gap:3px; line-height:1.3; }
+        .bl-bio-what b { font-weight:400; font-size:clamp(15.5px, calc(0.4vw + 11px), 20px); letter-spacing:-0.008em; }
+        .bl-bio-what small { font-weight:300; font-size:clamp(13.5px, calc(0.25vw + 10.5px), 17px); color:rgba(247,247,244,0.66); text-wrap:balance; }
+        .bl-bio-stats svg { width:20px; height:20px; stroke-width:1.4; color:rgba(247,247,244,0.5); transition:transform 300ms cubic-bezier(.2,.8,.2,1), color 200ms; }
+        .bl-bio-stats a:hover svg { transform:translate(3px, -3px); color:#F2D766; }
+        .bl-bio-cue {
+          all:unset; position:absolute; left:50%; bottom:calc(clamp(10px, 2vh, 24px) + 24px); translate:-50% 0; padding:10px 24px;
+          pointer-events:auto; cursor:inherit; white-space:nowrap; font-size:clamp(14px, calc(0.2vw + 11.5px), 17px); font-weight:300;
+        }
+        .bl-bio-cue:focus-visible { outline:2px solid #f7f7f4; outline-offset:-2px; border-radius:99px; }
+        .bl-bio-cue::after {
+          content:""; position:absolute; left:50%; top:calc(100% - 4px); width:1px; height:26px;
+          background:linear-gradient(#F2D766, #F2D766) no-repeat 0 0 / 1px 12px, rgba(247,247,244,0.28); animation:bl-bio-fall 1.9s cubic-bezier(.6,0,.3,1) infinite;
+        }
+        @keyframes bl-bio-fall { from { background-position:0 -12px, 0 0; } 75%, to { background-position:0 26px, 0 0; } }
         .bl-bio-w { display:inline-block; }
-        /* "trust": the same font as the rest, sitting on a band of the yellow light */
-        .bl-bio-mark {
-          color:#141413; padding:0 0.08em; text-shadow:none;
-          background:linear-gradient(180deg, transparent 58%, rgba(242,215,102,0.85) 58%, rgba(242,215,102,0.85) 94%, transparent 94%);
-        }
-        /* what I do: one short paragraph in the headline's font, one size, one colour */
-        .bl-bio-sub {
-          margin:0; max-width:44ch; font-family:${t.sans}; font-size:clamp(15px, calc(0.42vw + 11px), 18px);
-          font-weight:400; line-height:1.55; letter-spacing:-0.005em; color:rgba(18,18,16,0.66); text-wrap:balance;
-        }
-        /* the arrival: the headline word by word, then the rest block by
-           block, each rising a little and fading in. Only opacity and
+        /* the word that counts in each line, in the yellow light */
+        .bl-lit { color:#F2D766; }
+        /* the arrival: the headline word by word. Only opacity and
            transform move, and nothing is held once it has landed */
-        .bl-bio-w { animation:bl-bio-up 700ms cubic-bezier(.16,.84,.24,1) backwards; animation-delay:calc(var(--i) * 55ms + 120ms); }
-        .bl-bio-in { animation:bl-bio-up 700ms cubic-bezier(.16,.84,.24,1) backwards; animation-delay:calc(var(--d) * 80ms + 220ms); }
+        .bl-bio-w { animation:bl-bio-up 700ms cubic-bezier(.16,.84,.24,1) backwards; animation-delay:calc(var(--i) * 35ms + 60ms); }
         @keyframes bl-bio-up { from { opacity:0; transform:translateY(14px); } }
-        @media (prefers-reduced-motion: reduce) { .bl-bio-w, .bl-bio-in { animation:none; } }
-        .bl-bio[data-still="true"] :is(.bl-bio-w, .bl-bio-in) { animation:none; }
+        .bl-bio-line { animation:bl-bio-up 600ms 300ms cubic-bezier(.16,.84,.24,1) backwards; }
+        .bl-bio-stats li { animation:bl-bio-up 600ms cubic-bezier(.16,.84,.24,1) backwards; animation-delay:calc(var(--i) * 60ms + 320ms); }
+        .bl-bio[data-still="true"] :is(.bl-bio-w, .bl-bio-line, .bl-bio-stats li) { animation:none; }
+        @media (prefers-reduced-motion: reduce) {
+          .bl-bio-w, .bl-bio-line, .bl-bio-stats li, .bl-bio-cue::after { animation:none; }
+          .bl-bio { transition:none !important; }
+        }
         .bl-spread-label {
           margin:0; font-family:${t.sans}; font-size:11px; font-weight:600;
           letter-spacing:0.02em; text-transform:uppercase; color:#121210;
@@ -5722,27 +5937,10 @@ function Dashboard() {
           height:calc(var(--card0) + (var(--room) - var(--foot) - var(--card0)) * var(--p));
           /* its growth re-lays out only what is inside it */
           contain:layout style;
+          opacity:clamp(0, calc(var(--p) * 2 - 0.4), 1);
         }
-        /* small: the first design, the rolling strip, set on the foot of
-           the box just above the film; it fades over the first third of the grow */
-        .bl-proud-strip {
-          position:absolute; left:0; right:0; bottom:0;
-          overflow:hidden;
-          opacity:clamp(0, calc(1 - var(--p) * 3), 1);
-        }
-        .bl-proud-strip .bl-spread-label { margin:0 0 10px; }
-        .bl-reel.bl-reel-min { --h:clamp(64px, 10.5vh, 104px); }
-        .bl-reel.bl-reel-min::before { display:none; }
-        /* every frame at least 150px wide, so a caption fits on one or two
-           lines however narrow its photo (a right margin, not a gap, keeps
-           every repeat exactly the same width so the loop is seamless) */
-        .bl-reel-min .bl-reel-frame { margin-right:14px; min-width:150px; }
-        .bl-reel-min .bl-reel-img { padding:0; border-radius:4px; }
-        .bl-reel-min .bl-reel-cap {
-          padding:6px 0 0; font-size:10px; font-weight:500; letter-spacing:0; text-transform:none;
-          color:rgba(18,18,16,0.6); line-height:1.3;
-        }
-        .bl-reel-min .bl-reel-cap b { font-weight:600; color:#121210; margin-right:2px; }
+        .bl-story:not([data-part="4"], [data-part="3"]) .bl-proud { visibility:hidden; }
+        .bl-story-area .bl-spread-label { color:#f7f7f4; }
         /* big: the card, fading in over the middle of the grow */
         .bl-proud-card {
           position:absolute; inset:0; box-sizing:border-box;
@@ -5754,7 +5952,6 @@ function Dashboard() {
           pointer-events:none;
         }
         .bl-story[data-big="true"] .bl-proud-card { pointer-events:auto; }
-        .bl-story[data-big="true"] .bl-proud-strip { pointer-events:none; }
         .bl-proud-head { display:flex; justify-content:center; }
         .bl-proud-stage { min-height:0; display:grid; place-items:center; }
         .bl-proud-frame {
@@ -5768,7 +5965,7 @@ function Dashboard() {
         @media (prefers-reduced-motion: reduce) { .bl-proud-frame { animation:none; } }
         .bl-bracket {
           position:absolute; width:calc(16px + 12px * var(--p)); height:calc(16px + 12px * var(--p));
-          border:0 solid #121210; pointer-events:none;
+          border:0 solid #f7f7f4; pointer-events:none;
         }
         .bl-bracket[data-c="tl"] { top:0; left:0; border-top-width:1.5px; border-left-width:1.5px; border-top-left-radius:10px; }
         .bl-bracket[data-c="tr"] { top:0; right:0; border-top-width:1.5px; border-right-width:1.5px; border-top-right-radius:10px; }
@@ -5790,7 +5987,7 @@ function Dashboard() {
         .bl-proud-meta {
           display:flex; align-items:center; gap:8px;
           font-family:"Doto", ${t.sans}; font-size:calc(12px + 2px * var(--p)); font-weight:800; letter-spacing:0.01em;
-          word-spacing:-0.18em; text-transform:uppercase; color:rgba(18,18,16,0.62);
+          word-spacing:-0.18em; text-transform:uppercase; color:rgba(247,247,244,0.78);
         }
         .bl-proud-meta::before {
           content:""; flex:none; width:7px; height:7px; border-radius:50%;
@@ -5799,11 +5996,11 @@ function Dashboard() {
         }
         .bl-proud-title {
           font-family:${t.sans}; font-size:calc(17px + 15px * var(--p)); font-weight:500;
-          line-height:1.12; letter-spacing:-0.015em; color:#121210; text-wrap:balance;
+          line-height:1.12; letter-spacing:-0.015em; color:#f7f7f4; text-wrap:balance;
         }
         .bl-proud-note {
           font-family:${t.sans}; font-size:calc(12px + 3px * var(--p)); line-height:1.45;
-          color:rgba(18,18,16,0.62); text-wrap:pretty;
+          color:rgba(247,247,244,0.76); text-wrap:pretty;
         }
         /* the foot: round silver buttons either side of a row of dots, the
            current one a lit yellow bar */
@@ -5826,7 +6023,7 @@ function Dashboard() {
         }
         .bl-proud-btn:hover { filter:brightness(1.06); }
         .bl-proud-btn:active { filter:brightness(0.96); }
-        .bl-proud-btn:focus-visible { outline:2px solid #121210; outline-offset:3px; }
+        .bl-proud-btn:focus-visible { outline:2px solid #f7f7f4; outline-offset:3px; }
         .bl-proud-dots { display:flex; align-items:center; gap:3px; }
         /* each dot is a button (a generous hit area round a small mark) */
         .bl-proud-dots button {
@@ -5834,16 +6031,15 @@ function Dashboard() {
           display:grid; place-items:center;
         }
         .bl-proud-dots button::before {
-          content:""; display:block; width:7px; height:7px; border-radius:999px; background:rgba(18,18,16,0.2);
-          box-shadow:inset 0 1px 1px rgba(0,0,0,0.25);
+          content:""; display:block; width:7px; height:7px; border-radius:999px; background:rgba(255,255,255,0.32);
           transition:width 240ms ease, background 240ms ease;
         }
-        .bl-proud-dots button:hover::before { background:rgba(18,18,16,0.38); }
+        .bl-proud-dots button:hover::before { background:rgba(255,255,255,0.6); }
         .bl-proud-dots button[data-on="true"]::before {
           width:22px; background:#F2D766;
           box-shadow:inset 0 1px 1.5px rgba(80,55,0,0.55), 0 0 8px rgba(242,215,102,0.8);
         }
-        .bl-proud-dots button:focus-visible { outline:2px solid #121210; outline-offset:1px; border-radius:6px; }
+        .bl-proud-dots button:focus-visible { outline:2px solid #f7f7f4; outline-offset:1px; border-radius:6px; }
         /* the film: the whole window, behind everything, always there; it
            shows blurred through the glass and plainly below it */
         .bl-story-widgets { position:absolute; inset:0; z-index:0; overflow:hidden; }
@@ -5878,8 +6074,6 @@ function Dashboard() {
            rise, the glass sheet once it has lifted away */
         .bl-story[data-wshow="false"] .bl-wpage { visibility:hidden; }
         .bl-story[data-glass="false"] .bl-story-area { visibility:hidden; }
-        /* the achievements strip stops rolling once the card has grown */
-        .bl-story[data-big="true"] .bl-reel-track { animation-play-state:paused; }
         /* the left part: a sheet of dark translucent glass, the film dim
            and soft behind it, set like a catalogue page: a bento of small
            cells in three columns, no icons, no ornament. Each cell is a
@@ -7519,7 +7713,7 @@ function Dashboard() {
         /* Full-bleed media; fixed geometry: 3/4, r52, foot 24/22/22, arrow 46 @ 18/18 */
         .bl-card {
           position:relative; width:100%; min-width:0; aspect-ratio: 3 / 4; overflow:hidden;
-          padding:0; border-radius:52px; cursor:pointer; font:inherit;
+          padding:0; border-radius:52px; cursor:pointer; font:inherit; display:block; color:inherit; text-decoration:none; text-align:center;
           border:none;
           /* keeps the rounded clip exact while the picture zooms (browsers can
              otherwise draw the corners square, or let a hairline of the layer
@@ -7652,7 +7846,7 @@ function Dashboard() {
            services set below it on the page in dark ink */
         .bl-cardx {
           display:flex; flex-direction:column; gap:14px; width:100%; min-width:0;
-          padding:0; border:0; background:none; cursor:pointer; text-align:left; font:inherit;
+          padding:0; border:0; background:none; cursor:pointer; text-align:left; font:inherit; color:inherit; text-decoration:none;
         }
         .bl-cardx > .bl-card { display:block; }
         .bl-cardx:hover > .bl-card { transform:translateY(-4px); }
@@ -7951,7 +8145,7 @@ function Dashboard() {
           border-bottom:1px solid rgba(255,255,255,0.16);
         }
         .bl-read-back { justify-self:start; }
-        .bl-read-contact { justify-self:end; }
+        .bl-read-contact { justify-self:end; display:flex; align-items:center; gap:18px; }
         .bl-read-cats {
           display:flex; align-items:center; justify-content:center; min-width:0;
         }
@@ -8197,6 +8391,24 @@ function Dashboard() {
           padding:16px 24px; pointer-events:none;
         }
         .bl-ca-bar > * { pointer-events:auto; }
+        .bl-share {
+          display:inline-flex; align-items:center; gap:8px; box-sizing:border-box; height:40px; padding:0 16px 0 13px; border:0; border-radius:99px; cursor:pointer;
+          font-family:${t.sans}; font-size:14px; line-height:1; white-space:nowrap; color:#18181b; background:#fff; box-shadow:0 0 0 1px rgba(24,24,27,0.09), 0 6px 18px -10px rgba(24,24,27,0.35); transition:background 160ms ease;
+        }
+        .bl-share:hover { background:#f1f1f0; }
+        .bl-share.is-round { width:40px; padding:0; justify-content:center; }
+        .bl-share.is-round span { display:none; }
+        .cs-topbar .bl-share { grid-column:1; grid-row:1; justify-self:start; margin-left:54px; }
+        /* tablets and phones: clear of the music button in the corner */
+        @media (max-width:1080px) {
+          .bl-ca-bar { padding-right:76px; }
+          .bl-read-contact { margin-right:52px; }
+        }
+        @media (max-width:700px) {
+          .bl-share { width:40px; padding:0; justify-content:center; }
+          .bl-share span, .bl-read-contact > .bl-read-nav { display:none; }
+        }
+        .bl-share:focus-visible { outline:2px solid #111; outline-offset:3px; }
         /* narrow screens hide the rail range buttons; this pill must stay, as in the other case studies */
         .bl-ca-bar .bl-case-contact { display:flex; }
         .bl-ca-scroll { background:#f4f4f5; scroll-behavior:auto; }
@@ -10160,7 +10372,27 @@ function Dashboard() {
         </defs>
       </svg>
 
-      <div className="bl-stage" data-case={open || article ? "true" : "false"}>
+      <style>{NIGHT_CSS}</style>
+      <div className="bl-stage" data-case={open || article ? "true" : "false"} data-night={view === "about" ? undefined : "true"} data-ca={open?.night && !article ? "true" : undefined} data-dock={dock}>
+        {dock ? <Sky place={dock} /> : view !== "about" && !article && (!open || open.night) && <Dusk />}
+        {dock && (
+          <Dock
+            view={view === "about" ? "about" : "work"}
+            fold={dock === "case"}
+            onView={(v) => { setOpen(null); setArticle(null); setProfile(false); setView(v); }}
+            heart={<ContactHeart />}
+            columns={workColumns} cat={workCat} onCat={setWorkCat} Glyph={Glyph}
+            range={<BentoRange />}
+            pieces={writing.map((w) => {
+              const study = w.caseStudy && projects.find((q) => q.id === w.caseStudy);
+              return { title: w.title, date: w.date, image: w.images?.[0], href: study ? `/work/${w.caseStudy}` : `/writing/${slug(w.title)}`, onClick: here(() => { if (study) setOpen(study); else setArticle(w); }) };
+            })}
+            studio={{ src: "/blacklotus-dusk.webp", spot: "60% 60%", label: "Black Lotus", note: "My own design studio", href: projects.find((q) => q.id === "black-lotus")?.href || "https://blacklotus.solutions", target: "_blank", rel: "noopener noreferrer" }}
+            reel={[...credits.slice(1), credits[0]]}
+            best={DOCK_BEST}
+            talk={<NavContact />}
+          />
+        )}
         {/* a fine film grain over the white page (desktop, light) */}
         <div className="bl-art" aria-hidden="true">
           <span className="bl-art-grain" />
@@ -10418,7 +10650,7 @@ function Dashboard() {
             data-detail-open={open ? "true" : "false"}
             data-cards-condensed={open || profile ? "true" : "false"}
           >
-            <div className="bl-topbar">
+            {!dock && <div className="bl-topbar">
               {/* desktop: the two top-left menus that replace the rail, About me first */}
               <div className="bl-topnav">
                 <button
@@ -10512,7 +10744,7 @@ function Dashboard() {
                 </span>
                 <span className="bl-range-label">{view === "work" ? "My testimonials" : "My range"}</span>
               </button>
-            </div>
+            </div>}
 
             <div className="bl-scroll">
               {view !== "about" && !(view === "work" && !narrow) && (
@@ -10549,38 +10781,23 @@ function Dashboard() {
 
               {view === "work" && !narrow && (
                 <div className="bl-work">
-                  <div className="bl-workcols">
-                    {workColumns.map((col) => (
-                      <div
-                        className="bl-workcol"
-                        data-on={workCat === col.key ? "true" : "false"}
-                        key={col.key}
-                      >
-                        <button
-                          type="button"
-                          className="bl-workcol-head"
-                          onClick={() => setWorkCat(col.key)}
-                        >
-                          <h2 className="bl-workcol-title">{col.label}</h2>
-                          <span className="bl-workcol-ico"><Glyph name={col.glyph} size={17} /></span>
-                          <p className="bl-workcol-note">{col.note}</p>
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+                  <header className="dk-head">
+                    <h1>{deskHead[0]}</h1>
+                    <p>{deskHead[1]}</p>
+                  </header>
                   <div className="bl-workrow" ref={workRowRef} data-cat={workCat}>
                     {workSelected.articles
                       ? workSelected.articles.map((w) => (
-                          <button
-                            type="button"
+                          <a
                             className="bl-workcol-article"
                             key={w.title}
-                            onClick={() => {
+                            href={w.caseStudy ? `/work/${w.caseStudy}` : `/writing/${slug(w.title)}`}
+                            onClick={here(() => {
                               setProfile(false);
                               const study = w.caseStudy && projects.find((p) => p.id === w.caseStudy);
                               if (study) { setOpen(study); return; }
                               setArticle(w);
-                            }}
+                            })}
                           >
                             {w.images && w.images[0] ? (
                               <img src={w.images[0]} alt="" loading="lazy" />
@@ -10591,7 +10808,7 @@ function Dashboard() {
                               <span className="bl-workcol-article-date">{w.date}</span>
                               <span className="bl-workcol-article-title">{w.title}</span>
                             </span>
-                          </button>
+                          </a>
                         ))
                       : workSelected.items.map((p) => (
                           <Card
@@ -10661,7 +10878,10 @@ function Dashboard() {
                   }}
                 />
               )}
-              {view === "about" && <AboutBento onWork={() => setView("work")} />}
+              {view === "about" && <AboutBento onWork={(tab, id) => {
+                setWorkCat(tab); setFilter(tab); setView("work");
+                if (id) setOpen(projects.find((p) => p.id === id));
+              }} />}
             </div>
 
             {open && open.layout === "article" && (
@@ -10691,6 +10911,7 @@ function Dashboard() {
                 setView("about");
               }}
               renderActions={(backRef) => <CaseStudyActions
+                share
                 backRef={backRef}
                 onBack={() => setOpen(null)}
               />}
@@ -10717,8 +10938,9 @@ function Dashboard() {
           </main>
 
           {/* case studies, articles and About me take the full width: no pill beside them */}
-          {!narrow && !(open || article) && view !== "about" && <SidePill />}
-          {!narrow && !(open || article) && view === "about" && <><MusicToggle className="bl-music-top bl-music-by-float" /><NavContact className="bl-navc-float" /></>}
+          {dock === "work" && <SidePill bare />}
+          {dock && <MusicToggle className="bl-music-top bl-music-by-float" />}
+          {dock === "case" && <NavContact className="bl-navc-float" />}
           {narrow && <TestimonialSheet open={profile} onClose={() => setProfile(false)} />}
           <HowIWork open={howOpen} onClose={() => setHowOpen(false)} />
       </div>
@@ -10896,14 +11118,32 @@ export default function PortfolioDashboard() {
               box-shadow:inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -5px 10px rgba(40,40,40,0.25), 0 0 0 0.5px rgba(0,0,0,0.25), 0 10px 22px -10px rgba(0,0,0,0.7);
             }
 
-            /* About me: the same three-step story, sized for the screen */
-            /* the film shows along the foot of the first screen: 10% of it here */
-            .bl-site .bl-story { --card-w0:92vw; --pad-x:18px; --a:calc(var(--vh) * 0.9); }
-            /* the bio, a little smaller */
-            .bl-site .bl-bio { width:100%; }
-            .bl-site .bl-bio-head { font-size:clamp(26px, calc(3.4vw + 12px), 44px); }
-            .bl-site .bl-bio-sub { font-size:clamp(15px, calc(0.9vw + 11px), 17px); }
-            /* very short screens drop the tag */
+            /* About me: the same story, sized for the screen */
+            .bl-site .bl-story { --card-w0:92vw; --pad-x:18px; }
+            .bl-site .bl-bio-head { font-size:clamp(30px, calc(5vw + 13px), 62px); }
+            .bl-site .bl-bio { width:min(100% - 44px, 680px); grid-template-columns:minmax(0, 1fr); }
+            .bl-site .bl-bio-line { max-width:none; }
+            .bl-site .bl-bio-stats { grid-column:1; grid-row:auto; margin-top:clamp(20px, 5vh, 64px); }
+            /* phones: the numbers two by two */
+            @media (max-width:600px) {
+              .bl-site .bl-bio-line { margin-top:clamp(12px, 2vh, 20px); font-size:clamp(14.5px, 1.95vh, 16.5px); line-height:1.42; }
+              .bl-site .bl-bio-stats { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:20px; }
+              .bl-site .bl-bio-stats li:nth-child(3) { border-bottom:1px solid rgba(247,247,244,0.16); }
+              .bl-site .bl-bio-stats a { display:block; height:100%; padding:clamp(9px, 1.7vh, 16px) 0; }
+              .bl-site .bl-bio-num { display:block; font-size:clamp(30px, 5.2vh, 44px); margin-bottom:5px; }
+              .bl-site .bl-bio-what b { font-size:14.5px; }
+              .bl-site .bl-bio-what small { font-size:13px; }
+              .bl-site .bl-bio-stats svg { display:none; }
+            }
+            @media (max-width:600px) and (max-height:740px) { .bl-site .bl-bio-what small, .bl-site .bl-bio-more2 { display:none; } }
+            @media (max-height:560px) {
+              .bl-site .bl-bio-head { font-size:28px; }
+              .bl-site .bl-bio-stats { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); column-gap:16px; margin-top:12px; }
+              .bl-site .bl-bio-stats a { display:block; padding:8px 0; }
+              .bl-site .bl-bio-stats li:last-child { border-bottom:0; }
+              .bl-site .bl-bio-num { font-size:28px; }
+              .bl-site .bl-bio-stats svg, .bl-site .bl-bio-what small, .bl-site .bl-bio-more2 { display:none; }
+            }
             .bl-site .bl-proud-frame {
               grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center;
               gap:calc(10px + 8px * var(--p)); padding:calc(10px + 14px * var(--p)) calc(12px + 12px * var(--p));
