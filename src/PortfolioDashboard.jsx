@@ -28,6 +28,7 @@ import CaseStudy from "./CaseStudy";
 import { CustomCursor, MusicToggle } from "./SiteExtras.jsx";
 import MindMap, { mindMapThreadCount } from "./MindMap";
 import { caseStudyCover } from "./caseStudyChapters.mjs";
+import { fromPath, slug, tabTitle, tidy, toPath } from "./pages.js";
 
 /* ----------------------------------------------------------------
    tokens
@@ -1690,9 +1691,10 @@ function cardHoverImage(project) {
 function Card({ project, onOpen, below = false }) {
   const cover = project.cardCover || project.widget;
   const hover = cover ? cardHoverImage(project) : null;
-  const open = () => project.href
-    ? window.open(project.href, "_blank", "noopener,noreferrer")
-    : onOpen(project);
+  // a real link, so it can be copied, or opened in a new tab
+  const link = project.href
+    ? { href: project.href, target: "_blank", rel: "noopener noreferrer" }
+    : { href: toPath({ project }), onClick: here(() => onOpen(project)) };
   const chips = (
     <span className="bl-card-chips">
       {project.disciplines.map((d) => (
@@ -1744,7 +1746,7 @@ function Card({ project, onOpen, below = false }) {
      whole block opens it */
   if (below) {
     return (
-      <button className="bl-cardx" onClick={open}>
+      <a className="bl-cardx" {...link}>
         <span className="bl-card" data-swap={hover ? "true" : undefined}>
           {face}
           <span className="bl-card-tags">{chips}</span>
@@ -1753,14 +1755,14 @@ function Card({ project, onOpen, below = false }) {
           <span className="bl-card-name">{project.title}</span>
           {project.sector && <span className="bl-card-sector">{project.sector}</span>}
         </span>
-      </button>
+      </a>
     );
   }
   return (
-    <button className="bl-card" data-swap={hover ? "true" : undefined} onClick={open}>
+    <a className="bl-card" data-swap={hover ? "true" : undefined} {...link}>
       {face}
       {foot}
-    </button>
+    </a>
   );
 }
 
@@ -4915,8 +4917,21 @@ function playClick() {
 }
 const CLICKABLE = 'button, a[href], [role="button"], [role="tab"], summary';
 
+/* what the address asks for */
+const readAddress = () => fromPath(window.location.pathname, { projects, writing, tabOf: projectCategory });
+/* a plain click opens a link here; with ctrl, shift or the middle button it
+   is left to the browser (a new tab) */
+const here = (go) => (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+  e.preventDefault();
+  go();
+};
+
+const isSmall = () => window.matchMedia("(max-width: 1080px)").matches;
+
 function Dashboard() {
-  const [view, setView] = useState("about");
+  const [start] = useState(readAddress);
+  const [view, setView] = useState(isSmall() && start.tab === "articles" ? "writing" : start.view);
   // narrow screens: the flower menu rests folded as one small button at the
   // foot of the screen and blooms open when tapped. It starts open.
   const [bloom, setBloom] = useState(true);
@@ -4943,24 +4958,65 @@ function Dashboard() {
       document.removeEventListener("keydown", esc);
     };
   }, [bloom]);
-  const [filter, setFilter] = useState("tool");
-  const [workCat, setWorkCat] = useState("tool"); // desktop "My work": selected category column
+  const [filter, setFilter] = useState(start.tab === "articles" ? "tool" : start.tab);
+  const [workCat, setWorkCat] = useState(start.tab); // desktop "My work": selected category column
   const [howOpen, setHowOpen] = useState(false); // the How I work page
   const [sort, setSort] = useState("recent");
   const [query, setQuery] = useState("");
-  const [open, setOpen] = useState(null);
-  const [article, setArticle] = useState(null);
+  const [open, setOpen] = useState(start.project);
+  const [article, setArticle] = useState(start.article);
   const [board, setBoard] = useState(false);
   // the Range panel starts closed; it opens when the visitor reaches the
   // bottom of the About page, or from the "My range" button
   const [profile, setProfile] = useState(false);
   const [railPinned, setRailPinned] = useState(false);
-  const [narrow, setNarrow] = useState(false);
+  const [narrow, setNarrow] = useState(isSmall);
   const [short, setShort] = useState(false);
   const [dial, setDial] = useState(false);
   const [menu, setMenu] = useState(false);
   const [leaving, setLeaving] = useState(null);
   const hubRef = useRef(null);
+
+  /* every page has its own address (src/pages.js): the address follows what
+     is on screen, and Back and Forward put the screen back */
+  const wasNarrow = useRef(narrow), addressed = useRef(narrow);
+  const tab = narrow ? filter : workCat;
+  useEffect(() => {
+    // phones show writing as its own page, the desktop as a column of My
+    // work: resizing from one to the other stays on the same thing
+    if (narrow === wasNarrow.current) return;
+    wasNarrow.current = narrow;
+    if (narrow) { if (workCat !== "articles") setFilter(workCat); else if (view === "work") setView("writing"); }
+    else if (view === "writing") { setWorkCat("articles"); setView("work"); } else setWorkCat(filter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [narrow]);
+  const address = toPath({ view, tab, project: open, article });
+  const firstAddress = useRef(true);
+  useEffect(() => {
+    document.title = tabTitle(address, (open || article)?.title);
+    if (addressed.current !== narrow) { addressed.current = narrow; return; } // still changing over
+    const first = firstAddress.current;
+    firstAddress.current = false;
+    // the first one is only read, or an old or mistyped address put right
+    if (first && readAddress().view !== "about") return;
+    if (tidy(window.location.pathname) === address) return;
+    window.history[first ? "replaceState" : "pushState"](null, "", address + window.location.search);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address]);
+  useEffect(() => {
+    const onPop = () => {
+      const at = readAddress();
+      setProfile(false);
+      setOpen(at.project);
+      setArticle(at.article);
+      setView(isSmall() && at.tab === "articles" ? "writing" : at.view);
+      if (at.view === "about") return;
+      setWorkCat(at.tab);
+      if (at.tab !== "articles") setFilter(at.tab);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // a soft click on every press of a button or link (pointer or keyboard)
   useEffect(() => {
@@ -5307,7 +5363,7 @@ function Dashboard() {
         .bl-workcol-cards { display:flex; flex-direction:column; gap:16px; }
         .bl-workcol-article {
           display:flex; flex-direction:column; gap:10px; padding:0; border:none; cursor:pointer;
-          background:transparent; text-align:left;
+          background:transparent; text-align:left; color:inherit; text-decoration:none; font-size:13.333px;
         }
         .bl-workcol-article img, .bl-workcol-article-ph {
           width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:16px; display:block;
@@ -7650,6 +7706,7 @@ function Dashboard() {
         }
         /* desktop work page: the picture as its own card, its name and
            services set below it on the page in dark ink */
+        a:is(.bl-card, .bl-cardx) { color:buttontext; text-decoration:none; }
         .bl-cardx {
           display:flex; flex-direction:column; gap:14px; width:100%; min-width:0;
           padding:0; border:0; background:none; cursor:pointer; text-align:left; font:inherit;
@@ -10571,16 +10628,16 @@ function Dashboard() {
                   <div className="bl-workrow" ref={workRowRef} data-cat={workCat}>
                     {workSelected.articles
                       ? workSelected.articles.map((w) => (
-                          <button
-                            type="button"
+                          <a
                             className="bl-workcol-article"
                             key={w.title}
-                            onClick={() => {
+                            href={w.caseStudy ? `/work/${w.caseStudy}` : `/writing/${slug(w.title)}`}
+                            onClick={here(() => {
                               setProfile(false);
                               const study = w.caseStudy && projects.find((p) => p.id === w.caseStudy);
                               if (study) { setOpen(study); return; }
                               setArticle(w);
-                            }}
+                            })}
                           >
                             {w.images && w.images[0] ? (
                               <img src={w.images[0]} alt="" loading="lazy" />
@@ -10591,7 +10648,7 @@ function Dashboard() {
                               <span className="bl-workcol-article-date">{w.date}</span>
                               <span className="bl-workcol-article-title">{w.title}</span>
                             </span>
-                          </button>
+                          </a>
                         ))
                       : workSelected.items.map((p) => (
                           <Card
